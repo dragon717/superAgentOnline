@@ -51,6 +51,26 @@ def check(root):
         print(output.strip(),flush=True)
         return output
     run()
+    # Keep a reader on the old inode as a second writer publishes new
+    # tool binaries. Simulate live DCC consumers without altering a real cache.
+    test=r"""
+from pathlib import Path
+import os,sys
+sys.path.insert(0,'Plugins/AetherForge/Tools/Residents')
+from cache import publish_tools
+src=Path('replacement')
+dst=Path('concurrent')
+src.mkdir();dst.mkdir()
+name='Reduce.dylib' if sys.platform=='darwin' else 'Reduce.so'
+(src/name).write_bytes(b'next compiler output')
+(dst/name).write_bytes(b'current mapped pages')
+with (dst/name).open('rb') as before:
+    publish_tools(src,dst,[name])
+    assert before.read()==b'current mapped pages'
+    assert os.fstat(before.fileno()).st_ino!=(dst/name).stat().st_ino
+    assert (dst/name).read_bytes()==b'next compiler output'
+"""
+    subprocess.run([sys.executable,'-B','-c',test],cwd=root,env=env,check=True)
     before=snapshot()
     assert 'verified' in run()
     untouched(before,set())

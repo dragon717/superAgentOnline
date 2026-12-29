@@ -49,6 +49,30 @@ class Shape:
         front=gaussian_filter1d(front,1.24)
         back=gaussian_filter1d(back,1.72)
         self.contour=(z,front,back)
+        # Fit the exposed part of the lower face in a second pass. Exclude
+        # the pinnae, the back of the neck and the lower throat from the
+        # width measurement. These are points on the evaluated AF surface.
+        self.release=None
+        q=self.profile(q)
+        x,y,h=q.T
+        length=self.eye-self.chin
+        depth=y-self.socket
+        levels=np.array([0.,.20,.45,.59,.71,.81,.9,.966])
+        samples=[]
+        for t in levels:
+            valid=(abs(h-(self.eye-t*length))<1.55)&(depth>-41.+max(t-.74,0.)*175.)
+            if not valid.any():raise ValueError(('Missing jaw station',self.c.id,t))
+            samples.append(np.max(abs(x[valid])))
+        error=np.asarray(m.mandible)-samples
+        correction=gaussian_filter1d(np.clip(error,-4.8,6.4),.76)
+        # A small local profile freedom retains the philtrum and the
+        # labiomental crease. Only a central support affects the silhouette.
+        gap=[]
+        for t,h0 in enumerate(z[:10]):
+            high=depth[np.abs(h-h0)<1.55].max()
+            gap.append(table[t,1]-high)
+        relief=gaussian_filter1d(np.clip(gap,-6.5,5.5),.83)
+        self.release=(PchipInterpolator(levels,correction),PchipInterpolator(z[:10],relief))
     def profile(self,q):
         if self.contour is None:return q
         cuts,front,back=self.contour
@@ -65,6 +89,16 @@ class Shape:
         lateral=ramp(6.,31.,dx)*ramp(self.eye+32.,self.eye-24.,z)
         q[:,1]+=weight*(.82*a*frontal*(1.-.92*eye)*(1.-.74*lateral)+.81*b*(1.-frontal))
         q[:,1]-=1.38*bell(dx,0,19.)*bell(z,self.eye-self.m.bridge,10.3)
+        if self.release is not None:
+            lateral,projection=self.release
+            t=(self.eye-z)/(self.eye-self.chin)
+            face=y-self.socket
+            side=ramp(-71.,-24.,face)*ramp(6.,36.,dx)
+            w=ramp(-.28,.16,t)*ramp(1.108,.96,t)
+            q[:,0]+=np.sign(x)*side*lateral(np.clip(t,0.,.966))*w*.89
+            center=bell(dx,0.,23.+11.*ramp(.52,.87,t))*ramp(-14.,9.,face)
+            c=projection(np.clip(z,cuts[0],self.eye))
+            q[:,1]+=center*c*ramp(-.13,.28,t)*ramp(1.15,.985,t)*.77
         return q
     def face(self,p):
         m=self.m;ridge=m.ridge
@@ -254,7 +288,11 @@ class Shape:
         x,y,z=src['p'].T;z=z-EYE0;w=np.abs(x)
         alar=ramp(29.,15.,w)*bell(z,-33.,13.)*ramp(83.,99.,y)
         cheek=ramp(12.,27.,w)*ramp(63.,52.,w)*bell(z,-44.,29.)*ramp(14.,55.,y)
-        jaw=bell(z,-81,22)*ramp(6.,23.,w)*ramp(15.,41.,y)
+        jaw=bell(z,-81,24)*ramp(6.,23.,w)*ramp(15.,41.,y)
+        # A continuous transition across the cheek and masseter. Earlier
+        # the front filter stopped in front of the mandibular angle.
+        angle=bell(z,-61.,18.)*ramp(27.,51.,w)*ramp(1.,19.,y)
+        jaw=np.maximum(jaw,angle)
         influence=np.maximum.reduce([alar,cheek,jaw*.81])
         use=(influence>.004)&(src['rgba'][:,3]==0)
         mask=use[f].all(1)
@@ -263,7 +301,7 @@ class Shape:
         # The falloff reaches zero before the boundary. Neighbours are
         # never collected from an eyelash, globe, nostril rim or lip strip.
         weight=np.clip((influence[ids]-.006)*.63,0.,.68)[:,None]
-        for _ in range(16):at+=weight*(a@at-at)
+        for _ in range(24):at+=weight*(a@at-at)
         # A nostril sill and the edge of the closed lip sit on the skin.
         # Carry those attached strokes with the same local displacements.
         marks=np.where((src['rgba'][:,3]==14)&(y>65.)&(z>-46.))[0]
@@ -326,13 +364,23 @@ class Shape:
         shine=bell(dx,-2.15,1.01)*bell(dz,1.56,.916)+.76*bell(dx,2.13,.435)*bell(dz,-1.32,.49)
         eye=blend(eye,np.array([255,250,242]),np.clip(shine*1.6,0.,1.)[:,None])
         colors[optic]=eye[optic]
+        flush=bell(w,40.,20.)*bell(z,-21.,13.)*front*skin
+        ink('c86658',flush*(.068+.045*(1.-m.ridge)))
+        grit=.55*np.sin(3.73*x+.89*z+2*y)+.29*np.cos(5.83*x+z*2.48)+.16*np.sin(z*7.-x*1.47)
+        dots=ramp(.57,.925,grit)*flush*ramp(9.,26.,w)
+        ink('875546',dots*(.17+.24*(1.-m.ridge)))
         if m.mark:
             xx,zz=m.mark
             ink('512c2e',bell(q[:,0],xx,1.47)*bell(dz,zz,1.39)*skin*front)
         if m.scar:
             d=abs(q[:,0]-(28.+.19*(dz-17)))
             scar=ramp(1.99,.77,d)*ramp(3.,11.,dz)*ramp(37.,23.,dz)*front
-            ink('b3775e',scar*.87)
+            thin=bell(d,.02,.83)*ramp(3.,9.,dz)*ramp(39.,28.,dz)*front
+            ink('8a4e45',scar*.53)
+            ink('e7b69b',thin*.62)
+        if self.c.pattern=='leatherBib':
+            ash=bell(x,44.,12.3)*bell(z,-26.,6.2)*front*skin
+            ink('4c3838',ash*(.29+.13*grit))
         if self.detail and self.detail.sidewall:
             # Avoid a second black line across an increasingly inset sill.
             ink(.63*tint+.37*rgb('805342'),((kind==14)&(z>-49))*front*.62*self.detail.sidewall)

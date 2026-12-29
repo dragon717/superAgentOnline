@@ -18,9 +18,17 @@ def make_hair(shape,V,T):
     if i==6:
         from guard_crest import sculpt
         sculpt(h)
+    from ornaments import fitting,mount,settle,METALS
+    settle(h)
+    from wisps import finish
+    finish(h)
+    mount(h,sample)
     layers=[]
     for key in h.model.mesh:
         v,f,n=h.model.combined([key])
+        if fitting(key):
+            layers.append(view(v,f,rgb(METALS[key.split('.')[-1]]),5,1,n))
+            continue
         data,*_=groom(v,f,CODES[i],key)
         colors=np.clip(np.where(data<.0031308,data*12.92,1.055*np.power(np.clip(data,0,None),1/2.4)-.055)*255,0,255)
         decor=key.endswith(('Ribbon','Binding'))

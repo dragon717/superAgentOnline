@@ -118,6 +118,20 @@ def build_role(args):
     levels,_ = game(stream,actor,reducer)
     return code,(publish_role(work/'AF',actor,levels,reducer),stream.getvalue())
 
+def publish_tools(source, destination, names):
+    # dyld validates mapped code pages on demand. Rewriting a signed file
+    # through an open inode can kill a simultaneous reader, even when the
+    # completed file on disk passes verification. Publish by rename.
+    destination.mkdir(parents=True,exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=destination,prefix='.af-tools-') as folder:
+        pending=Path(folder)
+        for name in names:
+            shutil.copy2(source/name,pending/name)
+            if digest(pending/name)!=digest(source/name):
+                raise IOError('Incomplete AF native tool '+name)
+        for name in names:
+            (pending/name).replace(destination/name)
+
 def native_tools(work, revision):
     from build import prepare
     from levels import Reducer
@@ -139,10 +153,10 @@ def native_tools(work, revision):
         tmp = work/'native'
         prepare(work,tmp,cloth=True)
         Reducer(tmp)
-        native.mkdir(parents=True,exist_ok=True)
-        for name in files:
-            shutil.copy2(tmp/name,native/name)
-        stamp.write_bytes(encode(identity()))
+        publish_tools(tmp,native,files)
+        pending=stamp.with_suffix('.tmp')
+        pending.write_bytes(encode(identity()))
+        pending.replace(stamp)
     return native
 
 def generate(work, changed, records, revision):

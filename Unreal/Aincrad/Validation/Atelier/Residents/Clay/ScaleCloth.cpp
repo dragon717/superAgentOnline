@@ -216,11 +216,11 @@ struct Garment {
         }
         if(in.f.peek()!=EOF)throw std::runtime_error("extra rig bytes");
     }
-    void strainLimit(){
+    void strainLimit(int passes=14){
         // The GM has smaller and more strongly tapered panels than the
         // runtime overcoat. Repair both sides of every shared panel seam.
         const auto& p=dress.pattern;
-        for(int it=0;it<14;it++){
+        for(int it=0;it<passes;it++){
             for(size_t e=0;e<p.links.size();e++){
                 const auto& link=p.links[(it&1)?p.links.size()-1-e:e];
                 if(link.type!=EdgeKind::Warp && link.type!=EdgeKind::Weft)continue;
@@ -265,14 +265,23 @@ struct Garment {
                 if(!layers.probes.empty()&&frame>0){
                     unconstrained=offsets;
                     layers.project(offsets);
+                    double impulse=0.;
                     // Return contact to the integrator on every physics tick.
                     // Move the history too, cancelling only inward velocity.
                     for(size_t i=0;i<rest.size();++i){
                         const auto shift=offsets[i]-unconstrained[i];
                         if(dot(shift,shift)<1.e-18)continue;
+                        impulse=std::max(impulse,dot(shift,shift));
                         V n=unit(shift),v=dress.x[i]-dress.prev[i];
                         dress.x[i]=dress.x[i]+shift;
                         dress.prev[i]=dress.prev[i]+shift+n*std::min(0.,dot(v,n));
+                    }
+                    // The bag and lining push back on the solver. Reapply the
+                    // same body constraint to the integrated pose so the
+                    // reaction cannot wedge a guide inside the thigh.
+                    if(impulse>1.e-10){
+                        strainLimit(4);
+                        dress.freeTrapped(body);
                     }
                 }
             }

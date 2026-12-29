@@ -4,6 +4,8 @@ The source of the skin, trouser legs, shirt and boots is af_character.
 The surface charts and their support samples are rebuilt at these dimensions.
 """
 from shape import *
+import cuts as loom
+import needlework
 from atelier import Model,gl
 from tailor import Cloth,fill,ring
 from trade import Articles
@@ -18,6 +20,11 @@ class Draft(Cloth):
     def __init__(self,shape,shirt,pants):
         self.shape=shape;self.i=i=cuts.index(shape.c.pattern)
         b=shape.b;self.s=b.armZ;self.h=b.pelvisHeight;self.half=b.shoulders*.5
+        if i==2:self.apron_turn=0.
+        if i in (0,4):
+            self.apron_width=1.32 if i==0 else 1.57
+            self.tied_apron=(i==0)
+        if i==5:self.basket='Props.Basket'
         self.height=b.height;self.scale=self.height/1700;self.female=i<4
         self.m=Model(i);self.yd=19.
         self.shirt=shirt;self.pants=pants
@@ -44,6 +51,8 @@ class Draft(Cloth):
         a=self.lin[None,:];w=np.interp(height,[0,b.kneeHeight],[b.ankle,b.knee])
         r=b.calf[1]*.5+radius
         return np.stack(np.broadcast_arrays(w*side+r*np.sin(a),-3+r*np.cos(a),height),axis=-1)
+    def cut_cape(self,prototype,u,v):
+        return needlework.cape(self,prototype,u,v)
     def neckline(self):
         # Trace a fitted standing collar above the real shoulder junction.
         i=self.i;s=self.s
@@ -79,8 +88,13 @@ class Draft(Cloth):
             p[:,:,1]+=1.5*(1-w*w)
             shell(m,'Clothes.Neck',p,2.63,front=Y)
             if self.i in (2,7):tube(m,'Clothes.Edge',p[:,0],1.42,pole=X,cols=8)
+    def lower(self,a,u,shift=0.,end=None):
+        return loom.hem(self,a,u,shift,end)
     def cuffsT(self):
+        if loom.PATTERN[self.shape.c.pattern].roll<1.:
+            return loom.rolled(self)
         b=self.shape.b
+        if self.i==2:return
         # The same bands, rivets and armour plates used by the studio are
         # re-evaluated around the new tubular sleeve and its actual sections.
         adaptor=N(i=self.i,code=self.shape.c.id,sz=b.armZ,el=[b.elbow],wr=[b.wrist],shift=0,hip=b.pelvisHeight,sh=[self.half,-16.,b.armZ])
@@ -103,14 +117,19 @@ class Draft(Cloth):
                 self.m.mesh['Equip.Fixings']=self.m.mesh['Equip.Fixings'][:markers]
         self.accessories()
         if self.i<6:Articles(self).make()
+        loom.adapt(self)
+        needlework.insignia(self)
         return self.m
     def pigment(self,name,p):
         i=self.i
         pal=self.shape.c.swatch
         key=name.split('.')[-1]
+        tone=needlework.pigment(self,key) or loom.pattern_tone(self,key,p)
+        if tone is not None:return tone
         alloy=('Buckles','Clasp','Chain','Loops','Brocade','Braid','Fasten','Fixings','Edge','Rivets','PlateEdge','PlateInset','CuffBinding')
         if key in alloy:return rgb(pal.edge),4
         if key in ('Plate','PlateCuff','ShoulderPlate','Greaves'):return rgb('9badc1'),4
+        if key=='Basket':return rgb('805239'),5
         if key in ('Pot','Fruit','Phial','Spyglass','Hammer','Letter'):
             return rgb(['266897','59372c','488980','2c4b4d','85503b','ab322b'][i]),4 if i in [0,2,3]else 5
         if key in ('Tie','Lapels','Sash','Facing','Ribbon','Cord'):
@@ -126,7 +145,7 @@ class Draft(Cloth):
             v,f,n=m.combined([name])
             col,tag=self.pigment(name,v)
             yield view(v,f,col,tag,2,n)
-def worn(shape,src,f):
+def worn(shape,src,f,mannequin):
     # Keep whole native material islands. No authored body or apparel is
     # used as a shape key. Disconnected panels are replaced as entire pieces.
     before=src['p']
@@ -161,20 +180,13 @@ def worn(shape,src,f):
         q[:,1]=-16.+(q[:,1]+16.)*gain
         q[:,2]=b.armZ+(q[:,2]-b.armZ)*gain
         q[:,2]+=arm*np.sin(PI*along)*np.sin(9*np.arctan2(y+14,z-1304)+along*7)*1.21
-        heel=np.isin(m,[32,34,35,36,37,42,44])&(z<410)
-        q[heel,2]*=[.871,.99,.897,1.09,1.06,.96,1.14,.965][i]
-        q[heel,0]+=np.sign(q[heel,0])*(abs(q[heel,0])-b.ankle)*.065
-        q[heel,2]=np.maximum(q[heel,2],0.)
+    loom.native_cut(shape,v,q,m)
+    loom.fit_shell(shape,v,q,m,mannequin)
     colors=shape.finish(v,q);tags=np.ones(len(q),'u1')
     tags[(m>=4)&(m<=6)]=2;tags[(m==3)|(m==21)]=6
     tags[m>=29]=5;tags[m==43]=1;tags[np.isin(m,[8,11,18])]=5
     tags[np.isin(m,[9,24,25,36,42,48,51])]=4
-    if pattern!='postCape':
-        colors[m==31]=rgb(shape.c.swatch.shirt)
-        colors[m==41]=rgb('433539')
-        colors[m==32]=rgb(shape.c.swatch.cloth)
-        colors[m==35]=rgb('60382a')
-        colors[m==34]=rgb('7a4b35')
+    loom.dye(shape,v,q,m,colors)
     head=shape.finish_geometry(v,q,f,colors,tags,np.where(((m>=29)&(m!=43))|np.isin(m,[8,9,11,18,24,25]),2,0))
     if pattern=='postCape':return [head]
     shirt=select(q,f,m==31);pants=select(q,f,m==41)
@@ -184,7 +196,7 @@ if __name__=='__main__':
     src,f=native((root/'studio-full.buf').read_bytes())
     for code in (sys.argv[3:] or CODES):
         shape=Shape(getattr(db,code))
-        layers=worn(shape,src,f)
+        layers=worn(shape,src,f,read(stage/code/'left-head.buf')[0])
         d=stage/code
         h=read(d/'locks.buf')
         print(code,write(d/'left-full.buf',[*layers,h]),flush=True)

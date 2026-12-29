@@ -47,7 +47,9 @@ def audit(root,codes=CODES):
             block,values=response.split(b'\n',1);run=json.loads(block)
             assert run['mainAccepted']>0 and run['nodes']==binding['nodes'] and run['frames']==121
             assert np.isfinite(np.frombuffer(values,'<f4')).all() and len(values)==121*binding['nodes']*12
-            assert max(run[x] for x in ('pinMm','seamMm','bodyMm','contactMm'))<.5
+            assert max(run[x] for x in ('pinMm','seamMm','bodyMm','contactMm'))<.5,(key,fit,wind,run)
+            if key=='A02':
+                assert run['layerSamples']>0 and run['layerResidualMm']<.5 and run['stretch']<.19,(key,fit,wind,run)
         print('PASS',key,'max LOD change',round(change,3),'mm, guides',count,flush=True)
         return dict(id=key,spanMm=full['span'],crownMm=full['crown'],lodJumpMm=change,
                     guides=count,branches=int(np.sum(links[:,0]>=0)),clothNodes=binding['nodes'])

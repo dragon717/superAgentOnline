@@ -108,7 +108,7 @@ class Cast:
             if not np.array_equal(v,base) or not np.array_equal(tri,f):raise ValueError('Head not from current AF build '+code)
         pieces,h=make_hair(s,v,f)
         self.native,self.faces=native((self.root/'base/studio-full.buf').read_bytes())
-        items=worn(s,self.native,self.faces)
+        items=worn(s,self.native,self.faces,v)
         self.outfit=outfit(s,items)
         self.worn=items[0][0]
         if direct:

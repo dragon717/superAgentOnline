@@ -627,7 +627,7 @@ def scout(h):
         h.stroke('Hair.Windswept',q,5.8-2*f,3.1-f,follow=.58,clear=4.,roll=[0.,-.2,.94],split=1)
     for j in range(8):
         z=rng.uniform(-1.,1.)
-        path=[[9,-44,97.],[26,-36.,131.+10*z],[57,-39+12*z,121.+4*z],
+        path=[[9,-44,97.],[26,-36.,120.+8*z],[57,-39+12*z,115.+4*z],
               [83,-45.,91.+4*z],[87.+8*z,-70.,60.],[72.,-118.,41.]]
         h.stroke('Hair.Crest',path,4.+1.8*z,2.8,follow=.78,clear=5.,roll=.7*z,split=1)
     for j in range(6):
@@ -648,9 +648,9 @@ def braid(h,knot):
     outward=unit(np.cross(wide,tang))
     amp=np.interp(t,[0,.14,.38,.67,.84,1.],[.47,1.03,1.,.92,.81,.43])
     for j in range(3):
-        phase=2*PI*(t*1.23+j/3)+.38
-        q=path+wide*(amp*16.*np.sin(phase))[:,None]+outward*(amp*11.8*np.sin(phase*2))[:,None]
-        h.stroke('Hair.Plait',q[::3],16.8,13.6,pole=X,roll=[0.,.39,.91],
+        phase=2*PI*(t*2.08+j/3)+.38
+        q=path+wide*(amp*14.2*np.sin(phase))[:,None]+outward*(amp*10.4*np.sin(phase*2))[:,None]
+        h.stroke('Hair.Plait',q[::3],15.8,13.9,pole=X,roll=[0.,.52,1.1],
              profile=[.58,1.,1.05,.98,.94,.89,.82,.74,.46],steps=149,plant=False,split=0)
         for a in [-1,1]:
             loose(h,(q+wide*(amp*8.*a)[:,None]+outward*(amp*9.4)[:,None])[::3],1.1,X,False)
@@ -689,9 +689,9 @@ def bard(h):
     for j in range(16):
         a=j*2.4;u=np.cos(a);v=np.sin(a)
         q=[knot+[8*u,14.,8*v],knot+[13*u,-2,12*v],
-           [27+26*u,-173+8*v,118+16*v],
-           [39+40*u,-206+21*v,92.+16*u],[52+41*u,-217+30*v,2.+17*v],
-           [46.+51*u,-207.+34*v,-82.+22*v],[37.+48*u,-198+38*v,-172.+22*u],
+           [26+24*u,-167+6*v,109+9*v],
+           [38+41*u,-200+22*v,88.+14*u],[54+61*u,-214+26*v,9.+14*v],
+           [44.+61*u,-203.+46*v,-83.+19*v],[37.+48*u,-198+38*v,-172.+22*u],
            [-6.+56*u,-213.+34*v,-283.+27*v],
            [-16.+48*u,-221.+29*v,-405.+53*u]]
         for k0 in range(4,9):
@@ -750,6 +750,15 @@ def fringe(h):
         (7.,[[-20,-12,69],[-39,26,94],[-51,30,64],[-56,20,33],[-55,15,0],[-47,21,-24]]),
         (3.,[[-9,2,61],[12,36,87],[17,42,64],[14,45,32],[2,45,7],[-22,42,-20]])]}
     for j,(w,p) in enumerate(catalogue[h.i]):
+        if h.i==5:
+            # Off-centre strands with unequal lengths avoid a hard V over
+            # both irises. The shortest leading curl ends at the temple.
+            w*=.67
+            p=np.array(p,dtype=float)
+            t=np.linspace(0.,1.,len(p))
+            p[:,0]+=ramp(.18,.95,t)*(7.2*np.sin(t*5.+j)+[4.,-8.,13.,9.,-12.,-4.,-3.][j])
+            p[:,2]+=ramp(.28,.97,t)*[3.,8.,14.,14.,12.,11.,2.][j]
+            p[:,1]+=ramp(.28,.92,t)*np.sin(t*5.5+j)*6.7
         h.stroke('Hair.Fringe',p,w,w*.46,pole=Y,roll=[-.12,.4,-.33,.71],follow=.42,
                  clear=3.,profile=[.09,1.,.9,.77,.45,.21,.008],split=2,steps=51)
         for r in range(2):

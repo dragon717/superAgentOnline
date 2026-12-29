@@ -36,7 +36,7 @@ def build(out,profiles,codes):
         if card.id!=code:raise ValueError('Wrong card for '+code)
         v,t=read(folder/'left-head.buf')
         locks,groom=make_hair(shape,v,t)
-        body=worn(shape,src,f)
+        body=worn(shape,src,f,v)
         packet=folder/'left-full.buf'
         info=write(packet,[*body,*locks])
         bind_locks(folder,shape,groom,sum(len(section) for section,_ in body))

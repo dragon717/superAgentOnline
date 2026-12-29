@@ -142,7 +142,7 @@ class Map:
         x,y,z=v.T
         base=name.split('.')[-1]
         pressure=name=='Body' or name.startswith(('Suit.','Outfit.'))
-        layers={'Hem','Overlap','Tunic','Apron','Edge','Tie','Faulds'}
+        layers={'Hem','Overlap','Tunic','Apron','Edge','Tie','Faulds','HemGilt','Satchel','SatchelEdge','Pennon'}
         hard={'Sole','Welt','Last','Piping','Top','Fasten','Pauldron','Plate','ShoulderPlate','PlateInset','PlateEdge','Clasp','Chain','Greaves','Rivets','PlateCuff','Vambrace','Straps','Letter','Hammer','Pot','Spyglass','Phial','Fruit','Holder','Buckles','Fixings','CuffBinding'}
         if not pressure:return
         if name in self.uvmap:return self.uvmap[name].astype('<u2')
@@ -171,8 +171,8 @@ class Map:
                 if axis==0:strength*=ramp(23.,38.,abs(self.j['hand_r'][0])-abs(x[ids]))
                 if base in ('Belt','Loops','Sash'):strength=np.maximum(strength,.67)
                 w[ids,:2]=np.column_stack([1.-(angle-lo),angle-lo])*strength[:,None]
-        if self.code!='A02' and (base in layers or base in ('Cape','Braid')):
-            if base in ('Cape','Braid'):
+        if self.code!='A02' and (base in layers or base in ('Cape','Braid','CapeGilt')):
+            if base in ('Cape','Braid','CapeGilt'):
                 if not self.cape:return
                 tree=self.backTree;offset=self.capeBase
             else:tree=self.hemTree;offset=1
@@ -188,16 +188,19 @@ class Map:
             short=~full
             ix[short,2:]=marks[short,:2]+offset
             w[short,2:]=weight[short,:2]*np.sum(weight[short],1)[:,None]/np.maximum(weight[short,:2].sum(1)[:,None],1.e-8)
-        if name=='Outfit.Blouse':
+        if name=='Outfit.Blouse' or base in ('Drape','DrapeBand','DrapeGilt','Roll','RollEdge'):
             # Bind sleeves along the actual upper and lower humeral chains.
             for s,side in enumerate(['_l','_r']):
                 sg=1 if s else -1
                 for j,(pa,pb) in enumerate([('upperarm','lowerarm'),('lowerarm','hand')]):
                     a,b=self.j[pa+side],self.j[pb+side];delta=b-a
                     t=(x-a[0])/delta[0]
-                    ok=(t>=0)&(t<1.)&(abs(z-a[2])<155)
+                    drape=base in ('Drape','DrapeBand','DrapeGilt')
+                    ok=(t>=0)&(t<1.)&((abs(z-a[2])<155)|drape)
                     ids=np.flatnonzero(ok)
-                    arc=np.mod(np.arctan2(y[ids]-a[1],(z[ids]-a[2])*sg),TAU)*12/TAU
+                    height=z[ids]-a[2]
+                    if drape:height=np.maximum(-67.,height)
+                    arc=np.mod(np.arctan2(y[ids]-a[1],height*sg),TAU)*12/TAU
                     col=np.minimum(11,np.floor(arc).astype(int))
                     row=9*t[ids];r=np.minimum(8,np.floor(row).astype(int))
                     ix[ids,2:]=self.armBase+(s*2+j)*130+np.column_stack([r*13+np.rint(arc).astype(int),(r+1)*13+np.rint(arc).astype(int)])

@@ -202,7 +202,7 @@ def bind_figure(root,src,vert,settings,layered=False,*,template=None):
     header=np.asarray([len(upper),len(samples),*bag,hem_height],'<f4')
     return b''.join((rig.tobytes(),header.tobytes(),(upper*.001).astype('<f4').tobytes(),samples.astype('<f4').tobytes()))
 
-def bag_frame(src,mat):
+def bag_frame(src,mat,*,with_range=False):
     # Only the deep leather gusset spans both the width and height of the
     # satchel. Derive its bearing plane from the actual rotated part.
     leather=mat==35
@@ -218,7 +218,13 @@ def bag_frame(src,mat):
         right/=np.linalg.norm(right)
         up=np.cross(right,normal)
         local=pts@np.column_stack((right,normal,up))
-        return np.concatenate((normal,right,up,local.min(0),local.max(0)))
+        planes=np.concatenate((normal,right,up,local.min(0),local.max(0)))
+        if with_range:
+            # Figure.cpp emits the gusset followed by the flap, keeper,
+            # letter and seal as a single attached group.
+            end=np.flatnonzero(~np.isin(mat[start:],[34,35,36,37,38,40]))
+            return planes,slice(start,start+int(end[0]) if len(end) else len(mat))
+        return planes
     raise ValueError('missing satchel support')
 
 def generated(binary,root,full,settings=None,tier='preview',motion=True):

@@ -141,6 +141,7 @@ class Articles:
         d.stud(anchor+Y*4,Y,7.6)
     def fruit(self):
         m=self.m;key=self.name
+        key=getattr(self.d,'basket',key)
         pin,u,n=self.bracket(.67,-80.,41.,35.)
         c=pin+n*58.-Z*33.
         lathe(m,key,c,Z,[(-45,54),(-39,63),(26,90),(38,92),(39,84),(29,81),(-31,55)],steps=49)

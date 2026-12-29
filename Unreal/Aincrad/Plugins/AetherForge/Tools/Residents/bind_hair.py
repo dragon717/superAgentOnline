@@ -52,7 +52,8 @@ def bind(path,shape,groom,count,vertices=None):
         blocks.append(a)
         return len(blocks)-1
     secondary=('Hair.Wisp','Hair.Stray')
-    gd.generate(shape.c.id,[r for r in records if r[0]['name'] not in secondary],info,put)
+    from ornaments import fitting
+    gd.generate(shape.c.id,[r for r in records if r[0]['name'] not in secondary and not fitting(r[0]['name'])],info,put)
     src=blocks[info['guideOffset']]
     chains=[];zones=[];mobile=[];parent=[];attach=[]
     vi=[];gi=[];ti=[];order={};queued=[]
@@ -76,6 +77,7 @@ def bind(path,shape,groom,count,vertices=None):
     source={}
     for rec,v,f in records:
         key=rec['name'];offset=rec['base']
+        if fitting(key):continue
         if braid is not None and key in ('Hair.Plait','Hair.Binding'):
             link(offset,braid,along(v) if key=='Hair.Plait' else np.ones(len(v)))
             continue

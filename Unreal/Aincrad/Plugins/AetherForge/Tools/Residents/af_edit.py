@@ -80,7 +80,7 @@ class Room:
         (v,t),marks=self._head(shape)
         write(folder/'left-head.buf',[(v,t)])
         layers,h=make_hair(shape,v,t)
-        body=worn(shape,*self.base(True,'studio'))
+        body=worn(shape,*self.base(True,'studio'),v)
         write(folder/'left-full.buf',[*body,*layers])
         bind_locks(folder,shape,h,sum(len(v) for v,t in body))
         info=contact.write_binding(folder,folder/'bind.bin')

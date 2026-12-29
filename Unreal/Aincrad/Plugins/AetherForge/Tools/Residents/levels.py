@@ -80,6 +80,15 @@ def hair_level(cast,reducer,fine):
             anchors[p.name].add(int(best(p.v['p'][:,axis])))
     for p in cast.hair:
         key=p.name.split('.')[-1]
+        if p.name.startswith('Hair.Fitting.'):
+            # A gold wire and tiny pearl carry many more samples per
+            # millimetre than a hair bank. Preserve the main extremal points
+            # at both levels and spend triangles on their large outlines.
+            # Mantles with simulated lining and the long instrument rig
+            # have less room for new metalwork in the full actor draw.
+            ratio={'postCape':(.142,.112),'brocade':(.205,.18)}.get(cast.shape.c.pattern,(.48,.27))[0 if fine else 1]
+            result.append(reducer.simplify(p,max(32,int(len(p.f)*ratio))))
+            continue
         if key in ('Underlay','Knot','Parted','Ribbon','Binding'):
             target=(1300 if fine else 550) if key in ('Underlay','Parted') else (630 if fine else 250)
             # Paired ribbon surfaces and their planted loops stay distinct.

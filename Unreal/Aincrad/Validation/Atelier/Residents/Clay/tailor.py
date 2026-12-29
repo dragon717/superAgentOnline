@@ -481,7 +481,7 @@ class Cloth:
             for line in [robe[-1],robe[-3]]:path_ring(m,'Clothes.Edge',line,2.05 if i!=6 else 2.7)
         if i in (0,4):
             u=np.linspace(0,1,32)[None,:]
-            angle=(u*2.-1)*(.79+.18*v)
+            angle=(u*2.-1)*(.79+.18*v)*getattr(self,'apron_width',1.)
             reach=([.69,0,0,0,.98,0,0,0][i])*(1.-.042*np.cos((u-.5)*PI*2))
             panel=self.lower(angle,v*reach,9.,end=340 if i==0 else 503)
             panel[:,:,2]+=v**3*(17.*np.abs(u-.5)**3)
@@ -492,7 +492,7 @@ class Cloth:
         if i in (1,2,3):
             # A shorter overlapping outer skirt / riding panel.
             cut=[0,.79,.87,.81,0,.94,0,0][i]
-            offset={1:-.27,2:.64,3:.13,5:.0}[i]
+            offset=getattr(self,'apron_turn',{1:-.27,2:.64,3:.13,5:.0}[i])
             extent={1:.21,2:.39,3:.45,5:.18}[i]
             edge=extent+v**1.45*(.25 if i!=3 else .43)
             angle=offset+edge+(2*PI-edge*2)*np.linspace(0,1,147)[None,:]
@@ -531,7 +531,7 @@ class Cloth:
             for s in [-1,1]:
                 w=[17,16,21,16,25,19,19,17][i]
                 begin=p[-1,2 if s<0 else -3]
-                strip=self.shoulder_path(s,begin,w,i!=2)
+                strip=self.shoulder_path(s,begin,w,i!=2 and not getattr(self,'tied_apron',False))
                 deep=np.array([0.,0.,1.])+np.zeros_like(strip)
                 deep[:,:,1]=np.cos(np.linspace(0.,PI,len(strip)))[:,None]
                 deep[:,:,2]=np.sin(np.linspace(0.,PI,len(strip)))[:,None]
@@ -751,6 +751,7 @@ class Cloth:
         if i==6:y-=ramp(.29,.49,v)*ramp(.874,.7,v)*18.
         if i==3:z+=u*78.*v**2
         cloth=np.stack(np.broadcast_arrays(x,y,z),2)
+        if hasattr(self,'cut_cape'):cloth=self.cut_cape(cloth,u,v)
         shell(m,'Cover.Cape',cloth,4.6,front=-Y)
         for row in [cloth[:,0],cloth[:,-1],cloth[-1],cloth[-3]]:stitch(m,'Cover.Braid',row,2.65)
         # Attach the pin to both sides of the front opening.
