@@ -8,6 +8,10 @@ struct FFieldLook {
     FVector2D initialBankAim=FVector2D::ZeroVector;
     FString mode,showFolder;
     bool good=true;
+    double deathStamp=-1.,returnStamp=-1.;
+    int startFrame()const{
+        return mode==TEXT("cleavestone")?72:mode==TEXT("cleavewood")?55:mode==TEXT("cleavepot")?57:48;
+    }
     void Begin(){
         FParse::Value(FCommandLine::Get(),TEXT("FieldRun="),mode);
         if(mode.IsEmpty())mode=TEXT("menu");
@@ -41,31 +45,83 @@ struct FFieldLook {
             good&=ok;
             UE_LOG(LogTemp,Display,TEXT("FIELD_TAP id=%d ok=%d"),id,int(ok));
         };
-        if(frame==0)c.order=field::Order::Enter;
-        if(frame<48)return;
-        const int n=frame-48;
+        if(frame==0){
+            if(mode==TEXT("worldread")){
+                const auto& witness=s.sim.residents[0];
+                good&=witness.dead() && s.kept.task==field::Errand::Inspect &&
+                      ain::length(witness.foot-ain::people::town::home(s,0))<.001;
+                UE_LOG(LogTemp,Display,TEXT("MATTER_WITNESS dead=%d inspecting=%d ok=%d"),
+                    int(witness.dead()),int(s.kept.task==field::Errand::Inspect),int(good));
+            }
+            c.order=field::Order::Enter;
+        }
+        if(frame>=30 && frame<startFrame() && mode==TEXT("cleavepot")){
+            c.look=true;c.yaw=0.;
+            if(frame<51)c.strafe=1.;else c.drive=1.;
+        }
+        if(frame>=30 && frame<startFrame() && (mode==TEXT("cleavewood") || mode==TEXT("cleavestone"))){
+            // Walk around the tray at spawn, then approach from the side.
+            const bool rock=mode==TEXT("cleavestone");
+            c.look=true;c.yaw=0.;
+            if(frame<36)c.strafe=1.;
+            else if(frame<41)c.drive=1.;
+            else{
+                const auto delta=(rock?ain::V{2.13,12.4,0}:ain::V{4.89,4.75,0})-s.feet();
+                c.yaw=std::atan2(delta.x,delta.y);
+                if(ain::length(delta)>3.25)c.drive=.9;
+            }
+        }
+        if(frame<startFrame())return;
+        const int n=frame-startFrame();
         // Exercise the live first-floor camera and ordinary command edges.
         // Unlike the offline reel this also runs streaming, HUD and depth.
         if(mode==TEXT("singularity") || mode==TEXT("cleave") || mode==TEXT("cleaveworld") ||
-           mode==TEXT("wellshort") || mode==TEXT("wellside")){
-            const bool streamed=mode==TEXT("cleaveworld"),cut=mode==TEXT("cleave") || streamed;
+           mode==TEXT("cleavewood") || mode==TEXT("cleavestone") || mode==TEXT("wellshort") || mode==TEXT("wellside") ||
+           mode==TEXT("returning") || mode==TEXT("residentcut") || mode==TEXT("cleavepot")){
+            const bool returning=mode==TEXT("returning");
+            const bool residentCut=mode==TEXT("residentcut");
+            const bool closeWood=mode==TEXT("cleavewood"),closeStone=mode==TEXT("cleavestone");
+            const bool closePot=mode==TEXT("cleavepot"),streamed=mode==TEXT("cleaveworld");
+            const bool cut=mode==TEXT("cleave") || streamed || closeWood || closeStone || closePot;
             const bool brief=mode==TEXT("wellshort"),side=mode==TEXT("wellside");
             const bool film=FParse::Param(FCommandLine::Get(),TEXT("FieldFilm"));
             dt=1.f/30.f;
             c.source=field::InputType::Desktop;c.look=true;
             c.yaw=streamed?1.028:.17;c.pitch=streamed?.081:cut?.048:-.012;
+            if(closeWood || closeStone || closePot){
+                const auto target=closeStone?ain::V{2.13,12.4,.813}:closePot?ain::V{5.96,4.75,1.33}:ain::V{4.89,4.75,.584};
+                const auto delta=target-s.head();
+                c.yaw=std::atan2(delta.x,delta.y);
+                c.pitch=std::atan2(delta.z,ain::length(field::flat(delta)));
+                if(n>=16 && n<65 && ain::length(field::flat(delta))>1.43)c.drive=closeStone?1.:.36;
+            }
             if(side)c.yaw-=.32*field::smooth((n-19.)/56.);
             if(brief)c.yaw=.792;
+            if(returning){
+                c.yaw+=.49*field::smooth((n-231.)/41.);
+                c.pitch-=.083*field::smooth((n-231.)/41.);
+            }
             c.strafe=side && n>=19 && n<75?.75:!cut && !brief && n>=52 && n<67?.66:0.;
+            if(returning || residentCut)c.strafe=0.;
+            if(residentCut){
+                const auto& body=s.sim.residents[7];
+                const auto station=ain::people::town::home(s,7);
+                const auto follow=body.dead()?field::smooth((s.sim.now-body.lastHit-.36)/.8):0.;
+                const auto point=ain::people::town::mark(s,7)*(1.-follow)+station*follow;
+                const auto delta=point+field::Z*1.02-s.head();
+                c.yaw=std::atan2(delta.x,delta.y);
+                c.pitch=std::atan2(delta.z,ain::length(field::flat(delta)));
+            }
             const auto basis=field::axes(c.yaw,c.pitch);
             for(int j:{0,1}){
                 auto& hand=c.palms[j];hand.valid=true;
                 hand.grasp={s.head()+basis.world({j?.203:-.203,.436,-.187}),basis};
                 hand.tip=hand.grasp.p+basis.y*.086;
             }
-            if(n==1){c.choose=cut?8:5;c.book=field::Tool::Spell;}
-            c.press=n==8;c.release=n==(cut?10:brief?14:99);
-            const int finalFrame=cut?70:brief?106:191;
+            if(n==1){c.choose=cut || residentCut?8:5;c.book=field::Tool::Spell;}
+            c.press=n==8;c.release=n==(cut?10:brief?14:returning?204:99);
+            if(residentCut){c.press=n<=104 && n%24==8;c.release=n<=106 && n%24==10;}
+            const int finalFrame=cut?70:brief?106:returning?369:residentCut?299:191;
             auto take=[&](){Capture(FString::Printf(TEXT("%s-%03d"),*mode,n),L);};
             if(film && n<=finalFrame)take();
             const auto shot=[&](int k){
@@ -73,13 +129,36 @@ struct FFieldLook {
                 if(!film)take();
                 UE_LOG(LogTemp,Display,TEXT("SPELL_FRAME n=%d now=%.4f hold=%.4f pause=%.4f wells=%d blocks=%d sections=%d"),
                     n,s.sim.now,s.attack.charge,s.cutPause,int(s.sim.wells.size()),int(s.sim.blocks.size()),int(s.sim.breakage.sections.size()));
+                const auto& courier=s.sim.residents[7];
+                const auto mark=ain::people::town::mark(s,7);
+                UE_LOG(LogTemp,Display,TEXT("FIELD_RESIDENT n=%d A02=%.2f,%.2f,%.2f hp=%.1f air=%d"),
+                    n,mark.x,mark.y,mark.z,courier.health,int(courier.airborne));
             };
             shot(6);shot(9);shot(12);shot(16);shot(26);shot(47);
             if(cut){
-                shot(14);shot(19);shot(38);shot(70);
+                shot(14);shot(19);shot(23);shot(32);shot(38);shot(59);shot(70);
                 if(n==11)good&=s.cutPause>0. && s.sim.cleave.hit && !s.stopped;
                 if(streamed && n==11)good&=!s.sim.breakage.sections.empty();
+                if(closePot && n==11)good&=std::count_if(s.sim.blocks.begin(),s.sim.blocks.end(),
+                    [](const auto& b){return b.material==field::Material::Clay && b.solid;})==2;
                 if(n==finalFrame+1){good&=s.cutPause<=0. && !s.stopped;Complete();}
+            }else if(returning || residentCut){
+                const auto& body=s.sim.residents[7];
+                if(n==6)good&=L.People && L.People->Figures[8].Visible;
+                if(n==177 || n==(returning?312:252))good&=body.dead() && L.People && !L.People->Figures[8].Visible;
+                if(body.dead() && deathStamp<0.)deathStamp=body.lastHit;
+                if(!body.dead() && deathStamp>=0. && returnStamp<0.){
+                    returnStamp=s.sim.now;
+                    UE_LOG(LogTemp,Display,TEXT("RESIDENT_RETURN A02 death=%.4f returned=%.4f seconds=%.4f n=%d"),
+                           deathStamp,returnStamp,returnStamp-deathStamp,n);
+                }
+                if(returning)for(int k:{67,122,177,201,223,260,298,312,324,334,356,369})shot(k);
+                else for(int k:{39,62,86,103,105,112,119,128,177,252,258,261,273,299})shot(k);
+                if(n==finalFrame+1){
+                    good&=deathStamp>=0. && returnStamp-deathStamp>=4.999 && returnStamp-deathStamp<5.034 &&
+                          !body.displaced && body.health==100. && L.People && L.People->Figures[8].Visible;
+                    Complete();
+                }
             }else if(brief){
                 shot(31);shot(35);shot(75);shot(106);
                 if(n==16)good&=!s.attack.casting && s.sim.wells.size()==1;
@@ -87,6 +166,7 @@ struct FFieldLook {
             }else{
                 for(int k:{68,98,100,106,114,116,120,129,148,191})shot(k);
                 if(n==47)good&=s.attack.casting && s.attack.index==5;
+                if(n==98 && !side)good&=s.sim.residents[7].airborne && s.sim.residents[7].health<100.;
                 if(n==106)good&=!s.sim.wells.empty() && s.sim.wells.back().radius()>0.;
                 if(n==finalFrame+1){good&=s.sim.wells.empty() && !s.attack.casting;Complete();}
             }

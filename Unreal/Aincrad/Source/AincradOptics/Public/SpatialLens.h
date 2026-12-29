@@ -5,7 +5,7 @@
 // All geometry is expressed in UE world centimetres. None of this data
 // contains eye tracking. Stereo projection comes from the renderer's views.
 namespace SAOOptics {
-enum class EKind : uint8 { Panel, Water, Singularity, Air, HotAir, HoverOnly, Cleave, InkMask };
+enum class EKind : uint8 { Panel, Water, Singularity, Air, HotAir, HoverOnly, Cleave, InkMask, Burst };
 struct FPane {
     FVector Position,HalfWidth,HalfHeight;
     EKind Kind=EKind::Panel;

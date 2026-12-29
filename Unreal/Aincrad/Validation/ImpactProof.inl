@@ -104,6 +104,9 @@ if(mode==TEXT("worldwrite") || mode==TEXT("worldread")){
     if(n==5 && fresh){
         s.impactWorld(bridge-field::origin,field::Y,2.45,6.2,true);
         s.impactWorld(field::firewood,field::Y,.41,3.);
+        s.kept.salvage={2.2,5.4,0};s.kept.task=field::Errand::Inspect;
+        s.kept.noticed=s.kept.worldTime-2.34;s.offline(0.);
+        s.hurtResident(0,100.,s.head(),{},field::Element::Vortex);
         L.bWaitingSave=true;
     }
     if(n==24){

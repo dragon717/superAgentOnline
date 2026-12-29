@@ -10,26 +10,47 @@ inline void disc(Model& g,const Singularity& well,V eye){
     const V side=normal(view),up=unit(cross(side,view));
     g.ball(p,{r,r,r},shade(Pupil,.063),32,16);
     if(!g.sceneLens){
-        // Memoryless mobile targets still get a world-space disk, including
-        // the hot inner chord and the foreshortened rear images.
+        // Strong lensing folds the far side back over the shadow. Keep
+        // the near limb outside the sphere but away from the viewer even
+        // when the physical outer radius is larger than the eye distance.
         V u=unit(cross(view,well.axis));
         if(length(u)<.5)u=side;
-        const V v=unit(cross(well.axis,u)),sky=unit(cross(u,view));
-        Face rim{g,p,u,sky,r};
-        rim.arc(1.067,.026,Flare,0,1,80);
+        const V sky=unit(cross(u,view));
+        const double distance=length(eye-p);
         const double incidence=dot(well.axis,-view);
-        for(int j=0;j<12;++j){
-            const double d=1.35+2.89*j/11.,phase=3.2*t/std::pow(d,1.5)+j*2.4;
-            const int ink=j<3?Flare:j<8?Lamp:Ember;
-            const double w=.106-.0058*j;
-            Face disk{g,p,u,v,r};
-            disk.arc(d,w,ink,phase,.69,64);
-            disk.arc(d,w*.87,ink,phase+circle*.708,.27,64);
-            const double weight=1.-smooth((std::abs(incidence)-.14)/.66);
-            if(weight>.02){
-                const double a=incidence>=0.?0.:pi;
-                rim.arc(1.115+.032*j,w*.18*weight,ink,a,.5,80);
-                rim.arc(1.091+.012*j,w*.072*weight,ink,a+pi,.5,80);
+        const double nearHeight=std::max(.037,std::abs(incidence));
+        const double above=incidence<0.?-1.:1.;
+        const double edge=1.-smooth((nearHeight-.14)/.67);
+        auto at=[&](double x,double y,double z){
+            double depth=std::clamp(z*r,-.36*distance,.36*distance);
+            return p+view*depth+(u*x+sky*(above*y))*(r*(1.+depth/distance));
+        };
+        Face rim{g,p,u,sky,r};
+        rim.arc(1.058,.019,Flare,0,1,96);
+        rim.arc(1.097,.008,Lamp,0,1,96);
+        for(int j=0;j<17;++j){
+            const double band=j/16.,d=1.35+3.05*band,phase=3.2*t/std::pow(d,1.5)+j*2.4;
+            auto lineAt=[&](double a,double y){
+                const double x=d*std::cos(a),z=d*std::sin(a);
+                const double ripple=.012*std::sin(4.*a+phase)+.006*std::cos(9.*a-2.*phase);
+                const double bend=.51*edge*std::max(0.,std::sin(a))*std::exp(-std::abs(x)*.72);
+                return at(x,z*nearHeight+bend+ripple+y,std::clamp(z,-1.19,.85));
+            };
+            for(int i=0;i<64;++i){
+                const double a=i*circle/64.,b=a+circle/64.;
+                const double heat=(1.-.66*band)*(.89+.25*std::sin(4.*a+phase));
+                const int tone=heat>.84?Flare:heat>.54?Lamp:Ember;
+                const double w=(.006+.086*nearHeight)*(.39+heat);
+                g.quad(lineAt(a,-w),lineAt(b,-w),lineAt(b,w),lineAt(a,w),shade(tone,.26+.58*heat));
+            }
+            if(edge>.02){
+                const double bright=(1.-band*.89)*edge;
+                for(int k:{-1,1}){
+                    const double spread=k>0?.60:.162;
+                    const double end=1.11+spread*band;
+                    Face hoop{g,p,u,sky*(above*k),r};
+                    hoop.arc(end,.007*bright+.003*edge,j<2?Flare:j<7?Lamp:Ember,.016,.495,88);
+                }
             }
         }
     }
@@ -178,7 +199,7 @@ inline void strike(Model& g,const CleaveStroke& cut,V eye,double age,double paus
         if(age<.13)grain(g,p+d*((age/.13-.5)*reach),d*(reach*.42),scale*.027*(1.-age/.13),Foam);
         return;
     }
-    const double life=1.-smooth(age/.52),flash=std::exp(-age*15.);
+    const double life=1.-smooth(age/.26),flash=std::exp(-age*22.);
     const double progress=1.-pause/CleaveStroke::pause;
     // Hold the plane in the world while the fine marks catch up to it.
     // Only the observer and this short pulse advance during the contact beat.
@@ -196,17 +217,19 @@ inline void strike(Model& g,const CleaveStroke& cut,V eye,double age,double paus
         }
     }
     for(int j=0;j<3;j++){
-        const double w=scale*(j==0?.091*life*life:j==1?.039*life:.016*flash);
+        const double w=scale*(j==0?.047*life*life:j==1?.021*life:.008*flash);
         auto edge=[&](double x,double sign){
             return p+d*(x*reach)+n*(j*.009*scale)+v*(sign*w*(1.-x*x));
         };
         for(int i=0;i<24;i++){
             const double a=i/12.-1.,b=a+1./12.;
+            if(a>2.*smooth(.18+progress*2.8)-1.)break;
             g.quad(edge(a,-1),edge(b,-1),edge(b,1),edge(a,1),shade(j==0?Lamp:j==1?Flare:Foam));
         }
     }
     for(int i=0;i<72;i++){
         const double x=noise(i+341)*2.-1.,sign=i%2?1.:-1.;
+        if(x>2.*smooth(.18+progress*2.8)-1.)continue;
         const V dir=unit(d*(.17+noise(i*5)) + v*(sign*(.15+noise(i*13))));
         const double len=scale*(.038+noise(i+9)*.183)*life;
         const V q=p+d*(x*reach)+dir*(scale*(age*4.5+.12*progress)*(1.-std::abs(x)));

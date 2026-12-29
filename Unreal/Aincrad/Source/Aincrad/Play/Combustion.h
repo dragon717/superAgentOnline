@@ -40,6 +40,20 @@ struct Combustion{
             if(!full && cloud.size()>=12)return;
             cloud.push_back({p,radius,height,phase,gain,yaw,explosion,dust});
         };
+        // The flash dies first. A sparse ring of displaced dust keeps moving
+        // with the fragments after the central light has gone out.
+        for(const auto& well:s.sim.wells){
+            const double age=well.age-Singularity::collapse;
+            if(age<.025 || age>1.38)continue;
+            const double spread=1.-std::exp(-age*3.8);
+            const double density=smooth(age/.13)*(1.-smooth((age-.19)/1.19));
+            for(int i=0;i<(full?8:5);i++){
+                const double a=i*2.4+well.id*.731;
+                const double radius=(2.8+noise(i+3)*3.7)*spread;
+                const auto place=well.center+radial(a)*radius+Z*(age*(1.4+std::sin(a)*1.3)-age*age*.94);
+                gas(place,.37+1.28*spread,.47+.82*spread,age*31.,.37*density,a,false,true);
+            }
+        }
         auto core=[&](V p,double size,double local){
             if(size<=.01)return;
             gas(p+Z*(1.93*size),size*2.16,size*2.89,

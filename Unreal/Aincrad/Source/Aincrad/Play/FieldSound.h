@@ -28,12 +28,20 @@ inline constexpr const char* legacy[]={
 // Physical creek impacts share the regular bank on both platforms.
 inline constexpr int creekFoley=-7241;
 inline float spellPitch(const Event& e,float base){
-    if(e.element==Element::Vortex && e.cue==Sound::Wind)return float(.51+.55*e.level);
+    if(e.element==Element::Vortex && e.cue==Sound::Wind)return float(.72+.78*e.level);
     if(e.element==Element::Vortex && e.cue==Sound::Rumble)return .82f;
+    if(e.element==Element::Cleave){
+        if(e.cue==Sound::Arc)return 1.47f;
+        if(e.cue==Sound::Swipe)return 1.34f;
+        if(e.cue==Sound::Stone)return .78f;
+        if(e.cue==Sound::Timber)return 1.12f;
+    }
     if(e.element==Element::Physical && (e.cue==Sound::Stone || e.cue==Sound::Timber))
         return float(.88+.13*std::sin(e.serial*3.743));
     return base;
 }
+// Only these four legacy waves are needed for the two desktop skills.
+inline constexpr bool sharedImpact(int index){return index==0 || index==2 || index==5 || index==6;}
 inline int legacyIndex(const Event& e) {
     if(e.id==creekFoley)return -1;
     switch(e.cue) {

@@ -98,7 +98,10 @@ public:
         TArray<FVector4f> Data,Masks;
         FLensRegion Crop;
         FRDGTextureRef SceneDepth=nullptr;
-        if(View.bIsViewInfo && Panes.ContainsByPredicate([](const FPane& p){return p.Kind==EKind::Singularity || p.Kind==EKind::Cleave;})){
+        const auto spell=[](const FPane& p){
+            return p.Kind==EKind::Singularity || p.Kind==EKind::Cleave || p.Kind==EKind::Burst;
+        };
+        if(View.bIsViewInfo && Panes.ContainsByPredicate(spell)){
             const auto Textures=GetSceneTextureShaderParameters(View);
             if(const auto* scene=Textures.SceneTextures.GetUniformBuffer())SceneDepth=(*scene)->SceneDepthTexture;
             else if(const auto* mobile=Textures.MobileSceneTextures.GetUniformBuffer())SceneDepth=(*mobile)->SceneDepthTexture;
@@ -121,7 +124,7 @@ public:
 #endif
         for(const FPane& pane:Panes){
             FVector2D center,right,left,high,low;
-            if(pane.Kind==EKind::Singularity || pane.Kind==EKind::Cleave){
+            if(spell(pane)){
                 if(!SceneDepth || !project(pane.Position,center))continue;
                 const double z=View.WorldToScreen(pane.Position).W;
                 const double r=pane.HalfWidth.Size();

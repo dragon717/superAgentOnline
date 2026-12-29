@@ -125,6 +125,23 @@ void LensPS(FOpticVarying Input, out float4 OutColor : SV_Target0){
             color=d>5.2?scene:Accretion(pos,Input.ClockAndAxis.yzw,phase,pixel,scene,depth,z,R);
             color=lerp(source*(1.-.22*strength),color,OutsideInk(screen));
         }
+    }else if(kind>7.5){
+        float d=length(p);
+        clip(1.-d);
+        float visibility=smoothstep(.57,.89,FieldDepth(screen)/Input.Effect.y)*OutsideInk(screen);
+        float age=phase;
+        float wave=saturate(1.-age/.67);
+        float front=(.45+age*22.)/Input.Effect.z;
+        float pressure=exp2(-abs(d-front)*22.)*wave*wave;
+        float2 at=screen-p*radius*(.048*pressure);
+        float3 base=FetchBackdrop(screen);
+        float3 bent=lerp(base,FetchBackdrop(at),saturate(pressure*2.)*OutsideInk(at));
+        float pulse=exp2(-age*14.5);
+        float flash=exp2(-d*3.6)*pulse*3.6;
+        float rays=pow(abs(sin(atan2(p.y,p.x)*11.+sin(d*8.))),13.);
+        float halo=.52*pressure+flash*(.88+.33*rays);
+        float3 glow=halo*float3(1.,.59,.215)+pulse*exp2(-d*8.)*float3(.95,.92,.78);
+        color=lerp(base,bent+glow,visibility*strength*(1.-smoothstep(.86,1.,d)));
     }else if(kind>5.5){
         // A brief, local change of palette on the actual contact plane.
         // Neither eye, the camera, nor the hand in front of it is frozen.

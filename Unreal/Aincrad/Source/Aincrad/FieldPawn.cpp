@@ -180,6 +180,13 @@ FVector FieldCM(ain::V p){return FVector(p.y*100.,p.x*100.,p.z*100.);}
 void SpellPanes(TArray<SAOOptics::FPane>& panes,const field::Session& s){
     if(!s.hasTracking || s.mode!=field::Entry::Field)return;
     auto add=[&](const field::Singularity& well){
+        const double after=well.age-field::Singularity::collapse;
+        if(after>=0. && after<.67){
+            const double span=std::min(15.,2.9+after*24.);
+            panes.Add({FieldCM(well.center),FieldCM(field::X*span),FieldCM(well.axis),
+                       SAOOptics::EKind::Burst,1,0,float(.5+.5*well.power()),float(after)});
+            return;
+        }
         const auto r=well.radius();
         if(r<.002)return;
         // Submit one world radius. Each eye expands it in its own image plane.
@@ -260,6 +267,8 @@ void Triangle(FProcMeshSection& Buffer,const ain::Tri& T,int Shade,ain::V offset
         case Sand:case Dirt:surface=8;repeat=3.2;rough=.88f;break;
         case Brass:case DarkGold:case Iron:case Steel:case Silver:case Gold:surface=3;repeat=1.16;break;
         case Wood:case Grain:case Bark:case BarkFace:surface=7;repeat=2.16;break;
+        case FreshWood:surface=7;repeat=.93;rough=.81f;break;
+        case FreshStone:surface=2;repeat=1.28;rough=.84f;break;
         case Rough:case Basalt:case Slate:surface=4;repeat=3.1;rough=.86f;break;
         default:break;
     }
@@ -481,8 +490,6 @@ void AFieldPawn::BeginPlay(){
         std::vector<uint8_t> copy(File.GetData(),File.GetData()+File.Num());
         if(L.Game.load(copy)){
             loadedJourney=true;
-            FDateTime stamp=IFileManager::Get().GetTimeStamp(*ReadPath);
-            L.Game.offline(FMath::Clamp((FDateTime::UtcNow()-stamp).GetTotalSeconds(),0.,86400.*7.));
             L.SavedRevision=L.Game.kept.revision;
 #if AINCRAD_VISIONOS
             L.Vision.RestoreFacing=true;
@@ -537,10 +544,6 @@ void AFieldPawn::BeginPlay(){
     SpawnFieldShell(Stage,Finish,Material,L);
     if(L.Dressing && L.Dressing->Sky)View.Sky->SetMaterial(0,L.Dressing->Sky.Get());
     L.Vision.Props->SetMaterial(0,Surfaces);
-    for(const char* file:field::audio::legacy){
-        const FString Cue=UTF8_TO_TCHAR(file);
-        ImpactLibrary.Add(LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Runtime/Audio/%s.%s"),*Cue,*Cue)));
-    }
     UE_LOG(LogTemp,Display,TEXT("SAO_BOOT pages=%d collision=%d resume=%d near_cm=%.2f scale=%.2f"),
             int(View.HaveDisk),int(L.Base.faces.size()),int(View.RestoreFacing),float(GNearClippingPlane),
             GetWorld()->GetWorldSettings()->WorldToMeters);
@@ -586,6 +589,13 @@ void AFieldPawn::BeginPlay(){
     Panel->SRGB=true;
     Panel->NeverStream=true;Panel->Filter=TF_Bilinear;Panel->UpdateResource();
     Optics->SetTextureParameterValue(TEXT("Panel"),Panel);
+    for(const char* file:field::audio::legacy){
+#if !AINCRAD_VISIONOS
+        if(!field::audio::sharedImpact(ImpactLibrary.Num())){ImpactLibrary.Add(nullptr);continue;}
+#endif
+        const FString Cue=UTF8_TO_TCHAR(file);
+        ImpactLibrary.Add(LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Runtime/Audio/%s.%s"),*Cue,*Cue)));
+    }
     Library.Reserve(field::audio::cueCount*field::audio::width);
     for(int i=0;i<field::audio::cueCount;++i){
         const auto clips=field::audio::clips(field::Sound(i));
@@ -686,6 +696,12 @@ void AFieldPawn::BeginPlay(){
             break;
         }
         if(found && L.MatterSlot<0)UE_LOG(LogTemp,Warning,TEXT("SAO_BREAK ignored stale or incompatible world state"));
+    }
+    // The matching matter slot owns the residents' health and displacement.
+    // A dead or injured witness cannot complete an errand while reloading.
+    if(loadedJourney){
+        const FDateTime stamp=IFileManager::Get().GetTimeStamp(*ReadPath);
+        L.Game.offline(FMath::Clamp((FDateTime::UtcNow()-stamp).GetTotalSeconds(),0.,86400.*7.));
     }
     L.Creek=MakeShared<FFieldVisit>();
     L.Shrines=MakeShared<FWayfinderScene>();
@@ -1133,7 +1149,11 @@ void AFieldPawn::Compose(){
         const bool hud=S.page==field::Page::Hidden;
         if(hud){
             const double yaw=ui.windows.any()?ui.windows.baseYaw:S.player.yaw;
-            const auto frame=field::axes(yaw,ui.atCreek?S.player.pitch:0.);
+            // Looking down at a freshly sliced prop must not put the skill
+            // label over the opening. World-placed map/GM sheets stay put.
+            const bool aimed=(S.equipped==field::Tool::Spell && (S.magic==5 || S.magic==8)) ||
+                             (S.equipped==field::Tool::Sword && S.technique==8);
+            const auto frame=field::axes(yaw,ui.atCreek || (aimed && !ui.windows.any())?S.player.pitch:0.);
             const double lens=FMath::DegreesToRadians(ui.settings.desktopFov*.5);
             const double distance=(ui.atCreek?.59:.70)*.96569/std::tan(lens);
             ui.plane={S.head()+frame.y*distance-frame.z*(ui.atCreek?.009:.061),frame};
@@ -1186,34 +1206,33 @@ void AFieldPawn::Compose(){
         if(event.cue==field::Sound::Miss && event.id==0)continue;
         // The opening ground pulse has its own Rumble and no blade contact.
         if(event.cue==field::Sound::Edge && event.id==104)continue;
-#if AINCRAD_VISIONOS
-        const int old=field::audio::legacyIndex(event);
-        if(ImpactLibrary.IsValidIndex(old)&&ImpactLibrary[old]){
-            float pitch=old==0?float(.86+.38*event.level):float(.961+.079*field::noise(unsigned(event.serial)*677u));
-            UGameplayStatics::PlaySoundAtLocation(this,ImpactLibrary[old],FieldCM(event.pos),
-                float(event.level*.71),field::audio::spellPitch(event,pitch));
-            continue;
+        const bool signature=event.element==field::Element::Vortex || event.element==field::Element::Cleave;
+        const int old=(AINCRAD_VISIONOS || signature)?field::audio::legacyIndex(event):-1;
+        USoundBase* sound=ImpactLibrary.IsValidIndex(old)?ImpactLibrary[old].Get():nullptr;
+        const bool original=sound!=nullptr;
+        if(!sound){
+            const int I=L.Sounds.choose(event.cue,event.serial,Library);
+            if(I<0)continue;
+            sound=Library[I].Get();
         }
-#endif
-        const int I=L.Sounds.choose(event.cue,event.serial,Library);
-        if(I<0)continue;
         if(event.cue==field::Sound::Enter || event.cue==field::Sound::Touch ||
            event.cue==field::Sound::Dismiss || event.cue==field::Sound::Reveal)
-            UGameplayStatics::PlaySound2D(this,Library[I],float(event.level*.72));
+            UGameplayStatics::PlaySound2D(this,sound,float(event.level*.72));
         else {
-            const float gain=event.cue==field::Sound::Hit ? .97f : .61f;
-            const float pitch=field::audio::spellPitch(event,event.cue==field::Sound::Alert ?
-                float(.94+.12*field::noise(unsigned(event.serial)*349u)) : 1.f);
+            const float gain=original?.71f:event.cue==field::Sound::Hit?.97f:.61f;
+            float rate=event.cue==field::Sound::Alert?float(.94+.12*field::noise(unsigned(event.serial)*349u)):1.f;
+            if(original)rate=old==0?float(.86+.38*event.level):float(.961+.079*field::noise(unsigned(event.serial)*677u));
+            const float pitch=field::audio::spellPitch(event,rate);
 #if PLATFORM_MAC && !UE_BUILD_SHIPPING && !SAO_SPATIAL_UI
             // The proof runner may render screenshots slower than real time.
             // Record the chosen take and its listener-relative mix at dispatch.
             if(L.Look && FParse::Param(FCommandLine::Get(),TEXT("ImpactAudioTrace"))){
                 const auto relative=field::axes(S.player.yaw,S.player.pitch).local(event.pos-S.head())*100.;
                 UE_LOG(LogTemp,Display,TEXT("FIELD_SOUND %d,%s,%.4f,%.4f,%.4f,%.7f,%.6f,0"),
-                    L.Look->frame-48,*Library[I]->GetName(),relative.y,relative.x,relative.z,float(event.level)*gain,pitch);
+                    L.Look->frame-L.Look->startFrame(),*sound->GetName(),relative.y,relative.x,relative.z,float(event.level)*gain,pitch);
             }
 #endif
-            UGameplayStatics::PlaySoundAtLocation(this,Library[I],FieldCM(event.pos),float(event.level)*gain,pitch);
+            UGameplayStatics::PlaySoundAtLocation(this,sound,FieldCM(event.pos),float(event.level)*gain,pitch);
         }
     }
 }
