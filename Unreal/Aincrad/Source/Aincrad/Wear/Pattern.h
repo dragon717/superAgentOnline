@@ -1,5 +1,6 @@
 #pragma once
 #include "Protection.h"
+#include "../Play/AF/TravelerCards.h"
 #include <utility>
 namespace ain::wear {
 // All dimensions are metres. The two-dimensional stitch line is authoritative.
@@ -11,17 +12,19 @@ struct Tailoring {
     double turnUnder=.009,allowance=.008,sleeveEase=.006;
     int guides=9,rows=15;
     bool light=false;
+    double rearSlit=.097,wrap=0.,strap=.033;
     static Tailoring fitted(bool rapier){
         Tailoring d;
-        if(rapier){
-            d.light=true;d.waistX=.137;d.waistY=.101;d.aboveHip=.114;
-            d.front=.296;d.back=.429;d.flare=.111;d.opening=.062;
-            d.fold=.0178;d.sleeveEase=.005;d.sideSeam=.203;d.backSeam=.318;
-        }
+        const auto& card=afedit::travelCoats[rapier?1:0];
+        d.light=rapier;
+        d.waistX=card.halfWidth;d.waistY=card.halfDepth;d.aboveHip=card.waistHeight;
+        d.front=card.front;d.back=card.back;d.flare=card.flare;d.opening=card.opening;
+        d.fold=card.fold;d.sleeveEase=card.sleeveEase;d.sideSeam=card.sideSeam;d.backSeam=card.backSeam;
+        d.rearSlit=card.rearSlit;d.wrap=card.wrap;d.strap=card.strap;
         return d;
     }
     bool valid()const{
-        return guides>=5&&guides<=29&&rows>=7&&rows<=41&&waistX>=.09&&waistX<.28&&waistY>.06&&waistY<.19&&
+        return rearSlit>=0&&rearSlit<.47&&wrap>=0&&wrap<=1&&strap>=0&&strap<.09&&guides>=5&&guides<=29&&rows>=7&&rows<=41&&waistX>=.09&&waistX<.28&&waistY>.06&&waistY<.19&&
           front>=.175&&front<=.74&&back>=.18&&back<=.83&&flare>=.01&&flare<.236&&opening>=0&&opening<.86&&
           fold>=0&&fold<=.04&&std::abs(centre)<.08&&aboveHip>.04&&aboveHip<.19&&sideSeam>=0&&
           sideSeam<=std::min(front,back)&&backSeam>=0.&&backSeam<=back&&turnUnder>=0&&turnUnder<.024&&allowance>=0&&allowance<.024&&sleeveEase>=.001&&sleeveEase<=.02;
@@ -46,15 +49,17 @@ struct Pattern {
         // Ramanujan's ellipse length apportioned into front and back gores.
         double a=cut.waistX,b=cut.waistY;
         double quarter=.25*pi*(3*(a+b)-std::sqrt((3*a+b)*(a+3*b)));
-        double fullness=(p%2==0?cut.opening*.54:.0);
-        return (quarter+cut.flare*(pi*.5)*s)*(1.-fullness*s)+cut.fold*(cut.light?1.2:.39)*s;
+        const double depth=s*std::max(cut.front,cut.back);
+        const double dart=p%2==0?cut.opening*.54*s:af::garment::Coat::openingAt(
+            depth,cut.backSeam,cut.back,cut.rearSlit)*.47;
+        return (quarter+cut.flare*(pi*.5)*s)*(1.-dart)+cut.fold*(cut.light?1.2:.39)*s;
     }
     Pin draft(int p,double u,double v)const{
         const auto& d=cut;
         int side=p/2;double k=side?1.:-1.;
         bool back=p%2!=0;
         double length=back?d.back:d.front;
-        double join=std::min(d.front,d.back)*.748;
+        double join=af::garment::Coat::sideDrop(d.front,d.back);
         double vent=back?d.backSeam:d.sideSeam;
         double drop=length+(join-length)*(back?1.-u:u);
         drop+=back?d.fold*.77*std::sin(u*pi):-.009*std::sin(pi*u);
@@ -62,7 +67,7 @@ struct Pattern {
         // Shared seams have the same height even on unequal panels.
         double s=y/std::max(d.front,d.back);
         double dart=back?.0:d.opening*ease((y-.019)/std::max(.12,d.front*.73));
-        double slit=back?.097*ease((y-vent)/std::max(.013,d.back-vent)):0.;
+        double slit=back?af::garment::Coat::openingAt(y,vent,d.back,d.rearSlit):0.;
         double a=back?pi*.5+(pi*.5-slit)*u:dart+(pi*.5-dart)*u;
         double flare=d.flare*std::pow(s,.86);
         double fold=d.fold*(.34+.66*ease(v))*(.54*std::sin(4*pi*u)+.23*std::sin(8*pi*u))*std::sin(u*pi);

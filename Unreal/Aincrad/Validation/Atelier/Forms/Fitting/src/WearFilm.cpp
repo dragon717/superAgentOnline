@@ -60,8 +60,8 @@ void show(const Look& l,int index,Shelf& src,bool kitOnly=false){
     out.type(l.title,left+114,79,37,0xedeae2,1.,false,true);
     out.type(l.sub,left+501,75,22,0xacc0ca,.44);
     auto caption=[&](int c){
-        if(l.mode==1)return c?string("短摆   /   后长 391 mm    袖筒放量 13 mm"):string("原版   /   后长 553 mm    袖筒放量 6 mm");
-        if(l.mode==2)return c?string("短摆   /   后长 307 mm    袖筒放量 12 mm"):string("原版   /   后长 429 mm    袖筒放量 5 mm");
+        if(l.mode==1)return c?string("短摆   /   后长 391 mm    袖筒放量 13 mm"):string("原版   /   后长 448 mm    袖筒放量 6 mm");
+        if(l.mode==2)return c?string("短摆   /   后长 307 mm    袖筒放量 12 mm"):string("原版   /   后长 361 mm    袖筒放量 5 mm");
         if(cols==3)return string(c==0?"便装":c==1?"绗缝软甲":"分片硬甲");
         return string(c==0?"桐人":"亚丝娜");
     };

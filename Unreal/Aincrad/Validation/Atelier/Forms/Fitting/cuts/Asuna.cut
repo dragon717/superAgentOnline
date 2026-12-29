@@ -1,14 +1,17 @@
-# 白色短外衣 · 单位毫米，openingDeg 为前襟角度
-waistHalfWidth 137
-waistHalfDepth 101
+# 白色短外衣 · 单位毫米，openingDeg 和 rearSlitDeg 为角度，wrap 是后片覆盖比例
+waistHalfWidth 131
+waistHalfDepth 98
 aboveHip 114
-front 296
-back 429
-flare 111
-openingDeg 3.552338
-fold 17.8
-sideSeam 203
-backSeam 318
+front 269
+back 361
+flare 99
+openingDeg 2.23453540101
+fold 11.5
+sideSeam 197
+backSeam 262
 sleeveEase 5
+rearSlitDeg 7.62033867524
+wrap 0.73
+strap 0
 seamAllowance 8
 turnUnder 9

@@ -258,6 +258,31 @@ struct Cloth {
             x[l.a]=x[l.a]+correction*a;x[l.b]=x[l.b]-correction*b;
         }
     }
+    // A doubled hem has a finite bending radius. Limit the change of
+    // tangent across three consecutive nodes of the free rear quarter.
+    // The correction is internal: its three impulses sum to zero.
+    void bendHem(bool reverse){
+        const auto& cut=pattern.cut;
+        if(cut.backSeam>=cut.back)return;
+        const int lastGuide=cut.guides-1;
+        for(int side:{1,3})for(int row=1;row<cut.rows;++row){
+            const unsigned end=pattern.at(side,lastGuide,row);
+            if(pattern.vertices[end].y<=cut.backSeam)continue;
+            const double load=ease((pattern.vertices[end].y-cut.backSeam)/.112);
+            for(int i=1;i<lastGuide-1;++i){
+                const auto k=pattern.at(side,reverse?lastGuide-i:i+1,row);
+                const V a=x[k]-x[k-1],b=x[k+1]-x[k];
+                const double h=std::max(.0001,length(a)+length(b));
+                const V curvature=b-a;
+                const double angle=length(curvature)/h;
+                if(angle<.13)continue;
+                const V delta=bounded(curvature*((1.-.13/angle)*load/6.),.004);
+                x[k-1]=x[k-1]-delta;
+                x[k]=x[k]+delta*2.;
+                x[k+1]=x[k+1]-delta;
+            }
+        }
+    }
     void closeSeams(const Support& body){
         for(auto [a,b]:tension.joins)x[a]=x[b]=(x[a]+x[b])*.5;
         // At the kick pleat the two seam allowances carry a few millimetres
@@ -267,7 +292,8 @@ struct Cloth {
             unsigned l=pattern.at(1,d.guides-1,j),r=pattern.at(3,d.guides-1,j);
             double q=pattern.vertices[l].y-d.backSeam;
             if(q<=0.)continue;
-            double gap=.0045+.017*ease(q/.17);
+            const double open=dot(pattern.vertices[r].initial-pattern.vertices[l].initial,play::X);
+            const double gap=std::max(.0045+.017*ease(q/.17),open*.86);
             double move=.5*std::max(0.,gap-dot(x[r]-x[l],body.basis.x));
             if(move>0.){
                 x[r]=body.slide(x[r],body.basis.x*move,normal[r]);
@@ -455,6 +481,7 @@ struct Cloth {
         std::fill(lagrange.begin(),lagrange.end(),0.);
         for(int it=0;it<iterations;it++){
             elastic((it&1)!=0,wet);
+            bendHem((it&1)!=0);
             if(it==0||it==iterations/2||it+1==iterations)collision(body,1,it==iterations-1);
         }
         closeSeams(body);

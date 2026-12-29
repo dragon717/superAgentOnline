@@ -171,6 +171,18 @@ struct Cast {
         }
         hands(out,p,gear,side,t,now,who);
     }
+    static void translateFigure(Person& target,int side,double dz){
+        for(auto& mesh:target.parts)for(auto& v:mesh.vertices)v.position.z+=dz;
+        auto& r=target.pose;
+        for(auto v:{&r.hip,&r.waist,&r.ribs,&r.neck,&r.head,&r.crown,&r.eyes})v->z+=dz;
+        for(int j=0;j<2;j++){
+            for(auto v:{r.thigh,r.knee,r.ankle,r.toe,r.shoulder,r.elbow,r.wrist})v[j].z+=dz;
+            auto& hand=target.fingers[j];
+            for(auto& v:hand.joints)v.z+=dz;
+            hand.grasp.p.z+=dz;hand.tip.z+=dz;
+        }
+        if(target.prop.held()){target.prop.center.z+=dz;target.prop.apply(target.fingers[side]);}
+    }
     bool player(Person& out,const Traveler& actor,unsigned take,double phase,V foot,double yaw,
                 double now,bool detailed,Tool gear=Tool::Palm,int side=1,const V* attention=nullptr)const{
         Traveler::SkinFrame frame;
@@ -193,8 +205,17 @@ struct Cast {
         const Basis boot[]={frame.bones[17].r,frame.bones[29].r};
         if(!out.wardrobe.place(out.parts[Fabric],p,int(actor.info.role),now,detailed,boot))return false;
         actor.draw(out.parts[Fabric],frame,p,out.wardrobe.floorZ,int(out.wardrobe.kit.layer),
-                   &out.fall,now,out.wardrobe.wind,out.wardrobe.rain);
+                   &out.fall,now,out.wardrobe.wind,out.wardrobe.rain,out.wardrobe.solePush);
         hands(out,p,gear,side,now,now,int(actor.info.role),playerBlade(int(actor.info.role)),true);
+        // An elbow, helmet or plated shoulder can become the support
+        // during a roll. Resolve contact on the complete rendered figure,
+        // including its grip. Gameplay, tracked hands and the camera never
+        // receive this visual translation. Never flatten the face or armour.
+        const double floor=out.wardrobe.floorZ;
+        double low=floor;
+        for(const auto& part:out.parts)
+            for(const auto& v:part.vertices)low=std::min(low,v.position.z);
+        if(low<floor)translateFigure(out,side,floor-low);
         return true;
     }
     void hands(Person& out,const BodyPose& p,Tool gear,int side,double t,double now,int role=0,BladeForm form=BladeForm::Night,bool fitted=false)const{
@@ -279,16 +300,7 @@ struct Cast {
             v.position=v.position+Z*slack-heading(yaw)*(.78*slack);
         }
         double dz=(foot.z-low)*smooth(q/.08)*smooth((1-q)/.08);
-        for(auto& mesh:target.parts)for(auto& v:mesh.vertices)v.position.z+=dz;
-        auto& r=target.pose;
-        for(auto v:{&r.hip,&r.waist,&r.ribs,&r.neck,&r.head,&r.crown,&r.eyes})v->z+=dz;
-        for(int j=0;j<2;j++){
-            for(auto v:{r.thigh,r.knee,r.ankle,r.toe,r.shoulder,r.elbow,r.wrist})v[j].z+=dz;
-            auto& hand=target.fingers[j];
-            for(auto& v:hand.joints)v.z+=dz;
-            hand.grasp.p.z+=dz;hand.tip.z+=dz;
-        }
-        if(target.prop.held()){target.prop.center.z+=dz;target.prop.apply(target.fingers[side]);}
+        translateFigure(target,side,dz);
     }
     void evaluate(Person& target,Motion m,double phase,V foot,double yaw,int variant,double now,
                   bool detailed,Tool tool=Tool::Palm,int side=1,double smile=.1,double closure=-1.,const V* gaze=nullptr)const{

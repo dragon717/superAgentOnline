@@ -1,14 +1,17 @@
-# 黑色长衣 · 单位毫米，openingDeg 为前襟角度
-waistHalfWidth 148
-waistHalfDepth 103
+# 黑色长衣 · 单位毫米，openingDeg 和 rearSlitDeg 为角度，wrap 是后片覆盖比例
+waistHalfWidth 145
+waistHalfDepth 102
 aboveHip 104
-front 444
-back 553
-flare 87
-openingDeg 19.480565
-fold 14
-sideSeam 182
-backSeam 271
+front 426
+back 448
+flare 102
+openingDeg 17.8189874286
+fold 10
+sideSeam 282
+backSeam 269
 sleeveEase 6
+rearSlitDeg 10.0840571943
+wrap 0
+strap 38
 seamAllowance 8
 turnUnder 9

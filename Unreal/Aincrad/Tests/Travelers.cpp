@@ -57,7 +57,13 @@ int main(){
                             id==8?Tool::Sword:Tool::Palm,n%2));
                     time+=1./60;
                     assert(!model.parts[Fabric].vertices.empty()&&model.parts[Complexion].vertices.empty());
-                    for(const auto& v:model.parts[Fabric].vertices)assert(length(v.position)<6.);
+                    for(const auto& mesh:model.parts)for(auto index:mesh.indices){
+                        assert(index<mesh.vertices.size());
+                        const auto& v=mesh.vertices[index];
+                        assert(length(v.position)<6. && v.position.z>=model.wardrobe.floorZ-1.e-7);
+                    }
+                    for(int hand=0;hand<2;++hand)
+                        assert(length(model.fingers[hand].joints[0]-model.pose.wrist[hand])<.0002);
                     if(id==8){
                         assert(model.prop.held());
                         assert(length(model.prop.center-model.pose.wrist[n%2])<.16);

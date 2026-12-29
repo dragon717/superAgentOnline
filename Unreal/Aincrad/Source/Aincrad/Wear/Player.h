@@ -62,6 +62,7 @@ struct PlayerDress {
     double rain=0.,floorZ=0.,last=-1.;
     int wearer=-1;
     size_t limbsBegin=0,limbsEnd=0;
+    double solePush[2]{};
     bool place(Mesh& dest,const BodyPose& src,int variant,double now,bool detailed,const Basis* soles=nullptr){
         if(!enabled)return false;
         bool lady=variant==1;
@@ -86,6 +87,7 @@ struct PlayerDress {
             cut.poseSoles=true;
             for(int j:{0,1})cut.footFrames[j]=soles[j];
             limbsBegin=cut.clothes();limbsEnd=dest.vertices.size();
+            for(int j:{0,1})solePush[j]=cut.solePush[j];
             Armour plates(dest,src,solver,kit,detailed);plates.make();
             return true;
         }

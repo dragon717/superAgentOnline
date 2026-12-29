@@ -1,4 +1,5 @@
 #include "People/Resident.h"
+#include "../Validation/Atelier/Forms/Fitting/src/CutFile.h"
 #include <cassert>
 #include <limits>
 #include <fstream>
@@ -51,6 +52,19 @@ static void combat(){
 static void sewing(){
     for(bool lady:{false,true}){
         auto cut=Tailoring::fitted(lady);
+        const auto disk=readCut(std::string("Validation/Atelier/Forms/Fitting/cuts/")+
+                                (lady?"Asuna.cut":"Kirito.cut"),lady);
+        for(auto field:{&Tailoring::waistX,&Tailoring::waistY,&Tailoring::aboveHip,&Tailoring::front,
+                        &Tailoring::back,&Tailoring::sideSeam,&Tailoring::backSeam,&Tailoring::fold,
+                        &Tailoring::flare,&Tailoring::sleeveEase,&Tailoring::opening,&Tailoring::rearSlit,
+                        &Tailoring::wrap,&Tailoring::strap,&Tailoring::turnUnder,&Tailoring::allowance})
+            assert(std::abs(disk.*field-cut.*field)<1.e-9);
+        auto irregular=afedit::travelCoats[lady?1:0];
+        irregular.halfWidth*=1.097;irregular.front*=1.073;irregular.fold*=.91;
+        assert(irregular.valid());
+        irregular.rearSlit=std::numeric_limits<double>::infinity();assert(!irregular.valid());
+        const auto& fit=afedit::travelLimbs[lady?1:0];
+        assert(fit.valid()&&std::abs(fit.sleeve(true,0.)-fit.sleeve(false,1.))<1.e-9);
         Pattern original;assert(original.build(cut));
         assert(original.anchors==36&&original.vertices.size()==540);
         cut.front-=.055;cut.sideSeam-=.061;cut.backSeam-=.05;

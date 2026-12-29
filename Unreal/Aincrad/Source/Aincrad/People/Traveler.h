@@ -141,10 +141,10 @@ struct Traveler {
         return true;
     }
     void draw(Mesh& mesh,SkinFrame frame,const BodyPose& corrected,double floorZ,int layer,
-              TravelerHair* hair=nullptr,double now=0.,V wind={},double wet=0.)const;
+              TravelerHair* hair=nullptr,double now=0.,V wind={},double wet=0.,const double* soles=nullptr)const;
 };
 inline void Traveler::draw(Mesh& mesh,SkinFrame frame,const BodyPose& p,double floorZ,int layer,
-                           TravelerHair* hair,double now,V wind,double wet)const{
+                           TravelerHair* hair,double now,V wind,double wet,const double* soles)const{
     const auto start=uint32_t(mesh.vertices.size());
     const auto& original=frame.pose;
     auto& bones=frame.bones;
@@ -187,9 +187,20 @@ inline void Traveler::draw(Mesh& mesh,SkinFrame frame,const BodyPose& p,double f
         }
         if(v.part==2 && info.role && src.z<TravelerHair::root){
             pos=TravelerHair::surface(src,pos,bones[3],front,p.chest.x,layer);
+            pos=TravelerHair::clearLining(src,pos,p,layer);
             if(!hair)pos.z=std::max(pos.z,floorZ+.006);
         }
         const bool fabric=v.part==0;
+        if(fabric && soles && src.z<.139){
+            // The inner sock and the outer last share an ankle frame. A
+            // heel contact lifts both, with a smooth release below the calf.
+            const int side=src.x>0.?1:0;
+            const auto& foot=frame.bones[17+12*side];
+            const V inset=src-vec(info.rest.limb[side].ankle);
+            const V fitted=p.ankle[side]+Z*soles[side]+foot.r.world(
+                {inset.x*.878,inset.y*.93,inset.z*.807+.004});
+            pos=pos+(fitted-pos)*smooth((.139-src.z)/.072);
+        }
         mesh.add({pos,unit(n),fabric?src.x:0.,fabric?src.z:0.,v.rgb,v.rough/255.f,v.metal/255.f});
     }
     if(hair && info.role)hair->transfer(fall,mesh,start,floorZ,now);

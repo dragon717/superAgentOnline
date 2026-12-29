@@ -46,6 +46,7 @@ struct Tailor {
     Bolts dye;
     Cutter tool;
     int N;
+    const af::garment::LimbFit& fit()const{return afedit::travelLimbs[lady?1:0];}
     bool poseSoles=false;
     double floorZ=0.;
     Basis footFrames[2]{};
@@ -110,7 +111,7 @@ struct Tailor {
         t=clip(t);
         const double a=std::sin(angle),f=std::cos(angle),high=ease((t-.62)/.328);
         const double chest=ease((t-.158)/.46),collar=ease((t-.833)/.167);
-        const double waist=ease(t/.204);
+        const double waist=ease(t/.268);
         double rx=d.waistX-(lady?.034:.021)*waist+(lady?.019:.017)*chest+.021*high;
         double ry=d.waistY-(lady?.021:.017)*waist+(lady?.018:.013)*chest;
         if(lady)ry+=.024*std::max(0.,f)*std::exp(-std::pow((t-.564)*5.9,2));
@@ -166,12 +167,44 @@ struct Tailor {
                 // support points were collision-free. Project the visible layer.
                 if(v>.001&&cloth.input.n>=6){
                     V projected=x;
-                    for(unsigned l:{0u,1u,3u,4u})cloth.input.links[l].project(projected,.0065,n);
+                    for(unsigned l:{0u,1u,3u,4u})
+                        cloth.input.links[l].project(projected,poseSoles?.0105:.0065,n);
                     x=between(x,projected,ease(v/.116));
                 }
                 return overLining(x);
             };
             patch(cols,rows,main,at);
+            if(front && lady && poseSoles){
+                // Both sides of the wrap share the solved, non-stretching
+                // front seam. A genuine underlap stays free at the bottom.
+                patch(5,rows,main,[&](double u,double v){
+                    const auto q=at(.006,v);
+                    const double side=p>=2?1.:-1.;
+                    const double lip=(.0024+.019*ease(v*2.1))*u;
+                    return q-b.pelvis.x*(side*lip)-b.pelvis.y*u*(side>0?.003:.005);
+                });
+            }
+            if(poseSoles && !front && d.wrap>0.){
+                // Cover each side seam with a second facing. The white
+                // centre-back and its vent remain free to move underneath.
+                auto over=[&](double u,double v){
+                    const double width=d.wrap*(1.-.32*v);
+                    const double a=u*width;
+                    const double ratio=d.front/d.back;
+                    const double h=v*(1.-(1.-ratio)*u-.051*std::sin(pi*u));
+                    const double theta=pi*.5*(1.+a);
+                    const double sign=p>=2?1.:-1.;
+                    V n=b.pelvis.world({sign*std::sin(theta),std::cos(theta),0.});
+                    // The leading edge belongs to the front quarter. Start
+                    // on that seam before turning around to the back.
+                    V start=at(a,h)+n*(.0049+.0023*v);
+                    const V frontEdge=hemSample(p-1,1.,v);
+                    return between(frontEdge+n*.0025,start,ease(u/.23));
+                };
+                patch(cols/2,rows,Finish{0xb13d4e,.75f},over);
+                patch(cols/2,2,dye.shell,[&](double u,double v){return over(u,.961+.039*v)+b.pelvis.x*((p>=2?1.:-1.)*.0017);});
+                piping(rows,[&](double v){return over(1.,v);},.0022,dye.bindings);
+            }
             auto roll=[&](double u,double v,double width){
                 V q=at(u,v);
                 V du=at(u+.0009,v)-at(u-.0009,v),dv=at(u,v+.0009)-at(u,v-.0009);
@@ -199,11 +232,23 @@ struct Tailor {
     }
     void blouse(){
         const int m=fine?28:13;
-        patch(N,m,dye.lining,[&](double u,double v){return upper(tau*u,v,.002);},true);
+        // The lining follows the shell tessellation at the open collar.
+        // Matching stations along both hemlines prevent a dark lining
+        // vertex from surfacing in the middle of a broad outer triangle.
+        if(!poseSoles)patch(N,m,dye.lining,[&](double u,double v){return upper(tau*u,v,.002);},true);
+        else for(double side:{-1.,1.}){
+            patch(N/2,m,dye.lining,[&](double u,double v){
+                const double gap=ladypoint(v);
+                return upper(side*(gap+(pi-gap)*u),v,.001);
+            });
+            patch(7,m,dye.lining,[&](double u,double v){return upper(side*ladypoint(v)*u,v,.001);});
+        }
         for(double k:{-1.,1.}){
             auto front=[&](double u,double v,double off){
                 double gap=ladypoint(v);
-                return upper(k*(gap+(pi-gap)*u),v,.008+off);
+                const double wrap=k*(gap+(pi-gap)*u);
+                const double easeOverBust=poseSoles&&lady?.003*ease((v-.22)/.14)*ease((.81-v)/.15):0.;
+                return upper(wrap,v,.008+off+easeOverBust);
             };
             patch(N/2,m,dye.shell,[&](double u,double v){return front(u,v,0.);});
             patch(4,m,dye.bindings,[&](double u,double v){return front(.028*u,v,.0027+.0015*std::sin(pi*u));});
@@ -243,16 +288,28 @@ struct Tailor {
         // segmented plate and sit on the outside of the travel coat.
         if(armor.layer!=Layer::Cloth)return;
         if(!lady){
+            auto rail=[&](double side,double u,double v,double h){
+                double angle=(side>0.?0.:pi)+side*(1.162-2.089*v+d.strap/.102*(u-.5));
+                return upper(angle,.055+v*.827,(poseSoles?.0135:.019)+h);
+            };
             for(double side:{1.,-1.}){
-                auto strap=[&](double u,double v,double h){
-                    double angle=(side>0.?0.:pi)+side*(1.162-2.089*v+.323*(u-.5));
-                    return upper(angle,.055+v*.827,.019+h);
-                };
+                auto strap=[&](double u,double v,double h){return rail(side,u,v,h);};
                 patch(8,24,dye.shoes,[&](double u,double v){return strap(u,v,.0);});
                 for(double edge:{.114,.891})piping(23,[&](double v){return strap(edge,v,.0012);},.00131,dye.belting);
                 for(double v:{.347,.432,.713})tool.rod(strap(-.035,v,.003),strap(1.035,v,.003),.00311,dye.steel);
                 for(double u:{.023,.977})tool.rod(strap(u,.347,.003),strap(u,.432,.003),.00277,dye.steel);
                 rivet(strap(.5,.511,.003),b.chest);
+            }
+            if(poseSoles){
+                // Transport the two edges over the anatomical left shoulder.
+                // Both ends share actual seam points with the chest rails.
+                auto bridge=[&](double u,double v){
+                    V a=rail(1.,u,1.,0.),z=rail(-1.,u,1.,0.);
+                    V shoulder=b.shoulder[0]+b.chest.world({.008+(u-.5)*d.strap,0.,.071*s});
+                    return between(a,z,v)+(shoulder-(a+z)*.5)*(4.*v*(1.-v));
+                };
+                patch(8,16,dye.shoes,bridge);
+                for(double edge:{.114,.891})piping(16,[&](double v){return bridge(edge,v);},.00138,dye.belting);
             }
         }else{
             auto pendant=upper(0.,.717,.017);
@@ -267,7 +324,7 @@ struct Tailor {
     void belt(){
         auto at=[&](double u,double v,double offset){
             double az=tau*u;
-            return hip(az,.064*(v-.438),offset+.019+.002*std::sin(v*pi));
+            return hip(az,(lady?.052:.058)*(v-.438),offset+(lady?.014:.018)+.002*std::sin(v*pi));
         };
         patch(N,5,dye.belting,[&](double u,double v){return at(u,v,.0);},true);
         // The leather used to be a single open strip. Turn both lips back
@@ -276,7 +333,7 @@ struct Tailor {
             return between(at(u,edge,0.),hip(tau*u,.018*(edge-.44),.001),v);
         },true);
         for(double k:{.07,.89})patch(N,2,dye.shadow,[&](double u,double v){return at(u,k+.048*v,.0018);},true);
-        V p=hip(0.,.004,.027);
+        V p=hip(0.,.004,lady?.021:.026);
         auto corner=[&](double x,double z){return p+b.pelvis.world(cloth.belt.turn({x,0,z}));};
         for(double k:{-1.,1.}){
             tool.rod(corner(-.04,.024*k),corner(.04,.024*k),.0045,dye.gold);
@@ -334,11 +391,30 @@ struct Tailor {
         soleHeight[j]=minimum+rise;solePush[j]=rise;
         if(rise>0.)for(size_t i=firstSole;i<mesh.vertices.size();i++)mesh.vertices[i].position.z+=rise;
     }
+    void breeches(int j){
+        if(!poseSoles)return;
+        const V knee=b.knee[j],thigh=b.thigh[j],ankle=b.ankle[j];
+        const V upper=unit(thigh-knee),lower=unit(knee-ankle);
+        auto column=[&](double u,double fraction){
+            const double a=tau*u,t=average(-.236,.758,fraction);
+            const double joint=ease((t+.119)/.265);
+            const Basis f=frame(unit(between(lower,upper,joint)),b.pelvis.x);
+            V centre=t<0.?between(knee,ankle,-t):between(knee,thigh,t);
+            centre=centre-b.pelvis.y*(.019*ease((.74-t)/.75));
+            const double denim=(fit().trouser(t,std::cos(a))-.006*ease((-.01-t)/.19)
+                                -.009*ease((t-.58)/.178))*s;
+            const double w=denim*(1.-.095*ease((t-.2)/.53));
+            V pt=centre+f.world({w*std::sin(a),(denim+.003)*std::cos(a),0.});
+            return pt;
+        };
+        patch(N/2,19,dye.pants,column,true);
+        if(fine)piping(19,[&](double v){return column(j?.25:.75,v);},.00113,dye.pants);
+    }
     void boots(int j){
         last(j);
         const auto from=b.ankle[j];auto to=b.knee[j];auto f=frame(to-from,b.pelvis.x);
         bool shin=armor.at(Zone::Shin)!=Layer::Cloth;
-        double top=shin?.271:lady?.913:.821;
+        double top=shin?.271:poseSoles?fit().bootHeight:lady?.913:.821;
         auto at=[&](double u,double t,double lift){
             const double a=tau*u,q=std::sin(a),z=std::cos(a);
             double y=.041+.021*std::exp(-std::pow((t-.617)*4.,2))+.008*ease(t/.29);
@@ -367,14 +443,25 @@ struct Tailor {
     }
     void sleeves(int j){
         auto shoulder=b.shoulder[j],elbow=b.elbow[j],wrist=b.wrist[j];
+        const V upper=unit(elbow-shoulder),lower=unit(wrist-elbow);
+        const double bend=std::acos(std::clamp(dot(upper,lower),-1.,1.));
+        V lateral=unit(cross(upper,lower));
+        if(length(lateral)<.84)lateral=frame(upper,b.chest.y).x;
+        const double allowance=fit().elbow*(.84+.47*ease((bend-.6)/1.5))*s;
+        const int seam=fine?N/2:std::max(4,std::min(13,(N+2)/3));
+        std::array<V,24> edge[2]{};
         for(int track:{0,1}){
             V a=track?elbow:shoulder,x=track?wrist:elbow;
-            auto F=frame(x-a,b.chest.y);
+            const auto F=frame(x-a,poseSoles?lateral:b.chest.y);
+            const double open=std::min(.33,allowance/std::max(.05,length(x-a)));
             auto point=[&](double u,double v,double lift){
                 double ang=tau*u;
                 double t=track?average(-.037,.974,v):average(armor.at(Zone::Shoulder)==Layer::Cloth?-.112:.049,1.033,v);
+                if(poseSoles)
+                    t=track?average(open,.974,v):average(armor.at(Zone::Shoulder)==Layer::Cloth?-.112:.049,1.-open,v);
                 double r=track?(.0465-.018*v+.005*std::sin(pi*v)):(.0605-.015*v+.007*std::sin(pi*v));
                 if(lady)r*=.901;
+                if(poseSoles)r=fit().sleeve(track!=0,v);
                 double o=std::cos(12*pi*v+2.*std::cos(ang))*.0027*std::pow(track?1.-v:v,2);
                 r+=lift+o;
                 auto& panel=cloth.sleeves[j][track];
@@ -384,6 +471,8 @@ struct Tailor {
                 r-=.008*easeUnderGuard;
                 return between(a,x,t)+F.world({r*std::sin(ang),r*std::cos(ang),0})*s+panel.offset(u,v)*(1.-.91*easeUnderGuard);
             };
+            if(poseSoles)for(int k=0;k<=seam;++k)
+                edge[track][k]=point(double(k)/seam,track?0.:1.,0.);
             patch(N/2,14,dye.shell,[&](double u,double v){return point(u,v,.0);},true);
             for(double v:{.207,.807}){
                 if(track&&v<.27)continue;
@@ -397,11 +486,24 @@ struct Tailor {
         }
         // Cross the elbow using a single bias gusset, and compress its folds
         // on the inner bend. Rings are transported with the elbow plane.
-        V upper=unit(elbow-shoulder),lower=unit(wrist-elbow);
-        V lateral=unit(cross(upper,lower));
-        if(length(lateral)<.84)lateral=unit(cross(upper,b.chest.y));
-        double bend=std::acos(std::clamp(dot(upper,lower),-1.,1.));
+        const V mid=unit(upper+lower);
+        const auto crossing=frame(length(mid)<.88?upper:mid,lateral);
         auto flex=[&](double u,double v){
+            if(poseSoles){
+                // Reuse the sleeve vertices at either end of the bend.
+                // The outer elbow travels over the olecranon while the
+                // underside gathers against the adjoining sleeve.
+                const int k=int(u*seam+.5);
+                const V a=edge[0][k],c=edge[1][k];
+                const double cosine=std::cos(u*tau),sine=std::sin(u*tau);
+                const double joint=ease((bend-.18)/1.88);
+                const double wave=.0027*std::cos(8*pi*v+cosine)*joint;
+                const V outward=crossing.world({sine,cosine,0});
+                const V centre=elbow+outward*(s*(fit().elbow+.004*joint*std::max(.0,cosine)+wave));
+                const double flexion=ease((cosine+.91)/.92);
+                const double arch=4.*v*(1.-v)*(1.-joint*(1.-flexion)*.81);
+                return between(a,c,v)+(centre-(a+c)*.5)*arch;
+            }
             V p=between(elbow-upper*.074,elbow,v),q=between(elbow,elbow+lower*.073,v);
             V along=unit(between(upper,lower,v));
             V direction=unit(cross(lateral,along));
@@ -419,7 +521,7 @@ struct Tailor {
     size_t clothes(){
         blouse();skirts();belt();harness();
         const auto limbs=mesh.vertices.size();
-        for(int j:{0,1}){sleeves(j);boots(j);}
+        for(int j:{0,1}){sleeves(j);breeches(j);boots(j);}
         return limbs;
     }
 };

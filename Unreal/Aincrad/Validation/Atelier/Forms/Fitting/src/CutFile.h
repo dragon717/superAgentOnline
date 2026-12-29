@@ -26,6 +26,9 @@ inline Tailoring readCut(std::string path,bool lady){
         else if(tag=="back")d.back=v;
         else if(tag=="flare")d.flare=v;
         else if(tag=="fold")d.fold=v;
+        else if(tag=="rearSlitDeg")d.rearSlit=value*pi/180.;
+        else if(tag=="wrap")d.wrap=value;
+        else if(tag=="strap")d.strap=v;
         else if(tag=="openingDeg")d.opening=value*pi/180.;
         else if(tag=="sideSeam")d.sideSeam=v;
         else if(tag=="backSeam")d.backSeam=v;

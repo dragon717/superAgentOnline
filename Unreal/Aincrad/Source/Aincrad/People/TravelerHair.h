@@ -111,6 +111,32 @@ struct TravelerHair {
         const double back=smooth((-.014-src.y)/.063)*smooth((1.357-src.z)/.164);
         return pos-front*(back*(.075+.012*layer))-across*(back*src.x*.19);
     }
+    // Carry a loose temple lock over the same moving garment as the belt
+    // and sleeves. Work in the chest frame, preserving the frozen scalp.
+    static V clearLining(V src,V position,const BodyPose& pose,int layer){
+        if(src.z>=root || src.y<-.055)return position;
+        const double attachment=smooth((root-src.z)/.115)*smooth((src.y+.055)/.036);
+        const double rise=sat((src.z-.975)/.315);
+        const double belt=1.-smooth((std::abs(src.z-.981)-.021)/.108);
+        const double bust=std::sin(pi*rise);
+        const V axis=pose.hip+(pose.neck-pose.hip)*sat((src.z-.869)/.419);
+        V v=pose.chest.local(position-axis);
+        const double x=.156+.021*belt+.018*layer;
+        const double y=.132+.022*bust+.012*belt+.024*layer;
+        const double tilt=smooth((root-src.z)/.17);
+        const double sign=src.x<0.?-1.:1.;
+        const double f=std::clamp(std::abs(v.x)/x,.0,.984);
+        const double target=y*std::sqrt(std::max(0.,1.-f*f));
+        const double shoulder=smooth((src.z-1.038)/.217);
+        const double guide=(.119+.027*shoulder+.021*layer)*smooth((1.357-src.z)/.148);
+        const double contact=std::max(target,guide*(1.-.18*belt));
+        // The face-side strands can slide tangentially. Move them along
+        // their own side of the shirt, never across the neck or under the belt.
+        const double approach=smooth((v.y+.091)/.097)*attachment;
+        if(v.y>=contact || approach<.0001 || std::abs(v.x)>x+.031)return position;
+        const double retreat=std::min(.148,contact-v.y);
+        return position+pose.chest.world({-sign*.075*tilt*retreat,retreat,0.})*approach;
+    }
     static portrait::Point mm(V v){return {v.x*1000.,v.y*1000.,v.z*1000.};}
     static V metres(portrait::Point v){return {v.x*.001,v.y*.001,v.z*.001};}
     // Keep a planted root. A tip reaching the floor slides laterally along
