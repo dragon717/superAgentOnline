@@ -121,3 +121,6 @@ __pycache__/
 /ScaleGM/RenderLab.wasm
 /ScaleGM/ResidentDesk.wasm
 /ScaleGM/wildlife/Boar.glb
+
+# Retired standalone tree-baker symbols only. Preserve signed game symbols.
+/Design/Environment/RealTrees/_dbg.dSYM/
