@@ -1,12 +1,13 @@
 """Inspect three frozen reference streams. No production score is generated or changed."""
 from pathlib import Path
-import sys, subprocess, re, hashlib, csv
+import sys, subprocess, re, hashlib, csv, json
 import numpy as np
 from scipy.io import wavfile
 
 root=Path(__file__).resolve().parents[2]
-sys.path.insert(0,str(root.parents[1]/'tools/art/aincrad'))
-from cue_sheet import BEATS
+reference=root/'Design/Audio/Reference'
+manifest=json.loads((reference/'sources.json').read_text())
+BEATS=manifest['beats']
 p=Path(sys.argv[1]).resolve()
 sr=48000
 def save(name,rows):
@@ -24,14 +25,14 @@ def digest(path):return hashlib.sha256(path.read_bytes()).hexdigest()
 names=['hymn','stride','summit']
 stems=[];info=[]
 for name in names:
-    source=p/'godot'/(name+'.mp3')
-    res=source.with_suffix('.res')
-    assert digest(res)==digest(root.parents[1]/'art/music/aincrad'/res.name)
+    source=reference/(name+'.mp3')
+    record=manifest['stems'][name]
+    assert digest(source)==record['mp3']
     raw=subprocess.check_output(['ffmpeg','-v','error','-i',source,'-f','f32le','-'])
     y=np.frombuffer(raw,'<f4').reshape(-1,2)
     assert len(y)==sr*90
     stems.append(y)
-    info.append(dict(声部=name,资源SHA256=digest(res),载荷SHA256=digest(source),PCM帧=len(y),秒=len(y)/sr,
+    info.append(dict(声部=name,资源SHA256=record['source'],载荷SHA256=digest(source),PCM帧=len(y),秒=len(y)/sr,
                      首尾最大跨样本差=float(np.max(abs(y[0]-y[-1])))))
 save('旧配乐来源.csv',info)
 combos=[];seams=[]

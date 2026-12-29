@@ -60,7 +60,7 @@ def measure(job):
             source='FOLEY'; role='战斗拟音，见 Design/Audio/Combat'
         if group=='Field' and field[f.name]['sha256']!=sha: raise ValueError(str(f))
     else:
-        group='Godot-'+rel.parts[1];source='G-REF';role='可运行对照'
+        group='Reference';source='G-REF';role='90 秒分轨对照'
     return dict(编号=source+'-'+sha[:12],库=group,分类=rel.parts[1],相对路径=rel.as_posix(),
         来源码=source,用途=role,字节=f.stat().st_size,SHA256=sha,编码=s['codec_name'],Hz=rate,
         声道=ch,每通道解码帧=len(a),秒=round(duration,6),采样峰dBFS=db(peak),真峰dBTP=tp,
@@ -71,7 +71,7 @@ def files(base,child):
     return [(base,p) for p in sorted((base/child).rglob('*')) if p.suffix.lower() in
             {'.wav','.ogg','.mp3','.flac','.aif','.aiff','.opus','.m4a','.aac'}]
 with ThreadPoolExecutor(max_workers=2) as pool:
-    for name,jobs in [('工程声音.csv',files(root,'Art')+files(root.parents[1],'art')),
+    for name,jobs in [('工程声音.csv',files(root,'Art')+files(root/'Design','Audio/Reference')),
                       ('Botanica.csv',files(bank,'.'))]:
         assert jobs, name
         rows=list(pool.map(measure,jobs))

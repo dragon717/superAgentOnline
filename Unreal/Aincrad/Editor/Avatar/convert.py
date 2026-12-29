@@ -2,7 +2,7 @@ from pathlib import Path
 import struct, json, numpy as np, sys, io
 from PIL import Image
 project=Path(__file__).resolve().parents[2]
-src=Path(sys.argv[1]) if len(sys.argv)>1 else project.parents[1]/'art/characters/field_swordsman.glb'
+src=Path(sys.argv[1]) if len(sys.argv)>1 else project/'Design/Avatar/field_swordsman.glb'
 f=src.read_bytes()
 n=struct.unpack_from('<I',f,12)[0];g=json.loads(f[20:20+n]);data=f[28+n:]
 def buf(i):

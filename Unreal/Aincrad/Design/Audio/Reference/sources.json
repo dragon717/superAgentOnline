@@ -1,0 +1,63 @@
+{
+  "beats": [
+    0.0,
+    3.75,
+    7.5,
+    10.5,
+    13.5,
+    16.5,
+    19.5,
+    22.5,
+    25.5,
+    28.5,
+    30.6667,
+    32.8333,
+    35.0,
+    38.25,
+    41.5,
+    44.75,
+    48.0,
+    51.5,
+    55.0,
+    58.25,
+    61.5,
+    63.5,
+    65.5,
+    67.5,
+    69.5,
+    71.5,
+    73.5,
+    75.625,
+    77.75,
+    79.875,
+    82.0,
+    84.0,
+    86.25,
+    90.0
+  ],
+  "stems": {
+    "hymn": {
+      "source": "03db5b7c147947a934101e0c9d473a2b0e974d0a019184fbc72811436df11e94",
+      "mp3": "09e3790d0ea17a6c86112576a07c7bcf7630affd874ed7d68e22e343b5b6eebf"
+    },
+    "stride": {
+      "source": "6da9e1d00a32abd7d9c34ce725c51c315baf6e43034e088f046a26526ac5fffe",
+      "mp3": "15c104856052638cc47ffd8e90c1402e6ac7dddbf1d515caef9db2e1e52b0c6b"
+    },
+    "summit": {
+      "source": "b024e69deabeca5c3d615bc51eed3f3db26208651a451e1877816af587d3fc21",
+      "mp3": "032b1cabd27a2e8fc2a6f0ef1213f5a28171d0d5fca50eaa169206d2f545badf"
+    }
+  },
+  "legacy": {
+    "Legacy_ash.wav": "89391ef480ab33f5e2c121334a230c0fa3957867083f6364de737b28c25a4d29",
+    "Legacy_collapse.wav": "7e0ddeb688c6410c233e905c80b7b8a50b711bbff99f8f7a86a39c2113085a38",
+    "Legacy_fault.wav": "dea31c4eddd2b0bc2fcc1b019cc2a8873926ddd1df88b2bf9c700f00f228c40d",
+    "Legacy_ink.wav": "ddca2041d3dfd49e4b7bec1929d919e2492542cc727667bf041f64af31f954a6",
+    "Legacy_lift.wav": "e53f235d622e6d6d6be411186554e9cf13d8320175d5169b420100abeb28a6f4",
+    "Legacy_pearls.wav": "db882566509a700015f964b1a06561f75caea493120b36895d8e6d1b4c0200bb",
+    "Legacy_plunge.wav": "db04baf3e881be07914b2c24a267827c884ab0d41d3af2dc108f35b8ef646e37",
+    "Legacy_rime.wav": "c02999945357ffbf6b3a9ba41961b4faceec2b6c2d6d1eb145ff159010479d91",
+    "Legacy_sweep.wav": "b3b4928f51cc7c997eb64c49a0e14ae3ae58a3e3b985fede912f33fd19d52c4a"
+  }
+}

@@ -498,8 +498,7 @@
         ],
         "docLink": "/docs/wiki/游戏内功能与系统全景.md",
         "gmLinks": [
-          "gm-in-game",
-          "gm-asset"
+          "gm-in-game"
         ],
         "relatedBrainIds": [
           "world-space",
@@ -638,7 +637,7 @@
         "status": "code_mac_ok",
         "kind": "lake",
         "summary": "星落溪汇入的清澈浅滩湖泊，保留《有点吓人》参照的“见水底又映晴空”光学标准；Mac 走 Single Layer Water，Vision Pro 走轻量 ShallowWater。",
-        "details": "UE 端由最近一次 Sound::Splash 事件驱动单组水波涟漪向量（Godot 对照版另含独立手/脚水波实验）；严格禁止把单眼平面反射直接套给 VR 双眼。西湖湾入口 {312, -2792}，湖心 {1040, -2488}。",
+        "details": "UE 端由最近一次 Sound::Splash 事件驱动单组水波涟漪向量；严格禁止把单眼平面反射直接套给 VR 双眼。西湖湾入口 {312, -2792}，湖心 {1040, -2488}。",
         "sourceFiles": [
           "Unreal/Aincrad/Source/Aincrad/Spatial/Geography.h",
           "docs/浮游城/双片参照.md"
@@ -1015,13 +1014,12 @@
           },
           {
             "id": "ren-neural",
-            "name": "神经着色实验（Godot 遗产待迁）",
+            "name": "神经着色实验",
             "health": "pending",
-            "summary": "旧 Godot 已有 skin/forelock/fibre MLP 权重推理代码，UE 端需通过同机位对比与 GPU 耗时证明价值后决定是否引入。",
+            "summary": "历史原型试过皮肤和发丝权重。UE 需要用相同机位的效果和 GPU 耗时判断收益。",
             "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
             "sourceFiles": [
-              "shaders/skin_weights.gdshaderinc",
-              "shaders/face.gdshader"
+              "Unreal/Aincrad/Docs/渲染实验.md"
             ]
           },
           {
@@ -1282,7 +1280,7 @@
         "id": "gm-suite",
         "name": "四大 GM 与实验室中枢",
         "shortName": "GM 生态",
-        "subtitle": "11 页签 · 50 项实验室 · 46183 / 46173",
+        "subtitle": "11 页签 · 50 项实验室 · 46183 / 46186",
         "pos": [
           -4.6,
           -3.2,
@@ -1291,7 +1289,7 @@
         "color": "#d69d3b",
         "shape": "grid",
         "health": "code_mac_ok",
-        "summary": "全项目 4 套 GM 工具各司其职且严格隔离冒险存档：27e3e13/v95 含 4 页签 GM + 活点地图；工程扩展至 11 页签与 50 项环境实验室；另配 3D 尺度 GM (46183) 与 Godot 资产 GM (46173)。",
+        "summary": "游戏内 GM 和活点地图可独立移动。尺度 GM 与 AF 角色编辑器使用同一套居民和试衣数据。",
         "docLink": "/docs/wiki/GM全景汇总.md",
         "sourceFiles": [
           "Unreal/Aincrad/Source/Aincrad/Play/Interface.h",
@@ -1355,14 +1353,15 @@
             ]
           },
           {
-            "id": "gm-asset-46173",
-            "name": "GM-4 Godot 资产 GM (46173)",
+            "id": "gm-room-46186",
+            "name": "GM-4 AF 角色编辑器",
             "health": "code_mac_ok",
-            "summary": "Godot 对照版配套工作台：灰模对比、实机放映室、SQLite 资产台账 (.asset-gm/) 与原野布局编辑。",
-            "docLink": "/docs/wiki/GM全景汇总.md",
-            "gmPort": 46173,
+            "summary": "编辑居民参数，检查体型与试衣绑定。",
+            "docLink": "/Unreal/Aincrad/Docs/角色规范/08-角色参数调整器.md",
+            "gmPort": 46186,
             "sourceFiles": [
-              "tools/asset_gm/server.py"
+              "Unreal/Aincrad/打开角色编辑器.command",
+              "Unreal/Aincrad/Plugins/AetherForge/Tools/CharacterRoom/room.py"
             ]
           }
         ]
@@ -1371,7 +1370,7 @@
         "id": "engineering",
         "name": "工程、版本与真机验收",
         "shortName": "工程验收",
-        "subtitle": "UE v95 · Godot 对照 · C++ 出片 · 90Hz",
+        "subtitle": "UE 5.9 · 双目 · C++ 出片 · 90 Hz",
         "pos": [
           4.6,
           -3.2,
@@ -1380,7 +1379,7 @@
         "color": "#647a96",
         "shape": "slab",
         "health": "vp_installed",
-        "summary": "单一长期 UE 5.9 工程 + Godot 只读对照 + 双路 C++ 影视出片 + 三代存档保护；v95 已覆装待佩戴终验，12-29 工程更新已分批提交，真机待验证。",
+        "summary": "Unreal 第一层、玩法回放、存档与设备验证。旧版原型只在版本历史中保留。",
         "docLink": "/docs/wiki/版本时间线与验证矩阵.md",
         "sourceFiles": [
           "Unreal/Aincrad/Docs/进度.md",
@@ -1404,14 +1403,15 @@
             ]
           },
           {
-            "id": "eng-godot-ref",
-            "name": "Godot 4.8 冻结可运行对照",
+            "id": "eng-spell-motion",
+            "name": "第一层施法与物理",
             "health": "code_mac_ok",
-            "summary": "保留 153 项无头自动化测试（aincrad_xr 32 + aincrad_play 121）与旧着色器遗产作为对照标杆。",
-            "docLink": "/docs/浮游城/开发进度.md",
+            "summary": "6 号奇点从黑洞吸入过渡到反向弹射。9 号雷闪按真实切面生成碎块，命中时短暂停顿。",
+            "docLink": "/Unreal/Aincrad/Docs/十法术迁移对照.md",
             "sourceFiles": [
-              "tests/aincrad_xr.gd",
-              "tests/aincrad_play.gd"
+              "Unreal/Aincrad/Source/Aincrad/Play/Arts.cpp",
+              "Unreal/Aincrad/Source/Aincrad/Play/Cleave.cpp",
+              "Unreal/Aincrad/Shaders/Private/Accretion.ush"
             ]
           },
           {
@@ -1545,10 +1545,10 @@
         "label": "Mac 三时段体积云雾路径在 VisionOS 被隔离，需等价轻量大气"
       },
       {
-        "from": "ren-neural",
-        "to": "eng-godot-ref",
+        "from": "xr-hands-combat",
+        "to": "eng-spell-motion",
         "type": "dataflow",
-        "label": "继承 Godot MLP 皮肤/发丝权重做 UE 对照"
+        "label": "挥击和施法驱动第一层物体响应"
       },
       {
         "from": "ren-standard",
@@ -1635,10 +1635,10 @@
         "label": "GM 参数仅写设备偏好，严禁污染冒险存档"
       },
       {
-        "from": "gm-asset-46173",
-        "to": "eng-godot-ref",
+        "from": "gm-room-46186",
+        "to": "ch-cloth-wardrobe",
         "type": "dataflow",
-        "label": "管理 Godot 对照版资产台账与原野布局"
+        "label": "共用居民试衣与绑定"
       }
     ]
   },
@@ -1678,15 +1678,15 @@
       "image": "/docs/wiki/assets/scale_gm_all.jpg"
     },
     {
-      "id": "gm-asset",
+      "id": "gm-room",
       "code": "GM-4",
-      "name": "Godot 资产 GM 本地工作台",
-      "engine": "Python + Three.js · Godot 对照工程",
-      "port": 46173,
-      "url": "http://127.0.0.1:46173/",
-      "launchHint": "双击仓库根目录 启动资产GM.command",
-      "summary": "模型灰模/线框/曲面同机位对比、逐帧放映室、SQLite 资产台账与原野建筑布局编辑。",
-      "docLink": "/docs/wiki/GM全景汇总.md",
+      "name": "AF 角色编辑器",
+      "engine": "UE 工程内的 AetherForge 角色工具",
+      "port": 46186,
+      "url": "http://127.0.0.1:46186/",
+      "launchHint": "打开 Unreal/Aincrad/打开角色编辑器.command",
+      "summary": "检查居民配方、形体、服装和绑定。与尺度 GM 共用试衣数据。",
+      "docLink": "/Unreal/Aincrad/Docs/角色规范/08-角色参数调整器.md",
       "image": null
     }
   ],

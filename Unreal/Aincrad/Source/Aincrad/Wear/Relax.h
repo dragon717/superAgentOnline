@@ -1,7 +1,7 @@
 #pragma once
 #include "Pattern.h"
 #include "../Deform/NeDO.h"
-// Derived from the field-coat NeDO distillation (Apache-2.0, art/licenses/NeDO-LICENSE.txt).
+// Derived from the field-coat NeDO distillation (Apache-2.0, Design/Licenses/NeDO-LICENSE.txt).
 // SAO retrains the update on both cloth and rods. Pinned vertices are boundary
 // conditions. A soft proposal cannot undo a closed seam or supply kinetic energy.
 namespace ain::wear {

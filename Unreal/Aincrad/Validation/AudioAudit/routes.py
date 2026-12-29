@@ -76,13 +76,13 @@ for k,p in sorted(sources.items()):
     x=defaultdict(str,chunks[k].get('ExportBundleData',{}))
     b=defaultdict(str,chunks[k].get('BulkData',{}))
     legacy_source=k in legacy
-    reference=root.parents[1]/'art/sound'/p.name.removeprefix('Legacy_') if legacy_source else dest/'generated'/p.name
+    reference=dest/'generated'/p.name
     identical=sha(p)==sha(reference)
     assert identical,k
     combat=k.startswith(('guard_iron_','blade_bind_','boar_','strike_body_','armor_thump_'))
     if combat:assert w['attenuation_settings']=='/Game/Runtime/Acoustics/CombatNear.CombatNear',k
     rows.append(dict(名称=k,源=p.relative_to(root).as_posix(),SoundWave=u.relative_to(root).as_posix(),
-        SHA256资产=sha(u),导入MD5与WAV一致=a['FileMD5'],来源对照='Godot art/sound' if legacy_source else ('Design/Audio/Combat/render.py' if combat or k in ('gear_tap','grip_draw') else 'Validation/effects.py'),
+        SHA256资产=sha(u),导入MD5与WAV一致=a['FileMD5'],来源对照='Design/Audio/render_legacy.py' if legacy_source else ('Design/Audio/Combat/render.py' if combat or k in ('gear_tap','grip_draw') else 'Validation/effects.py'),
         对照字节一致='是' if identical else '否',用途='Legacy' if legacy_source else ('常规事件' if k in bound else '无直接槽位'),
         衰减=w['attenuation_settings'] or '无',并发组数=len(w['concurrency_set']),覆盖并发=w['override_concurrency'],
         优先级=w['priority'],循环=w['looping'],虚拟化=w['virtualization_mode'],加载=w['loading_behavior'],
@@ -92,7 +92,7 @@ for k,p in sorted(sources.items()):
 save('导入与签名包.csv',rows)
 files=[dest/'Tests/Play.cpp',src/'Wear/Protection.h',src/'FieldPawn.cpp',src/'FieldPawn.h',src/'Aincrad.Build.cs',root/'Native/SpatialInput/XRInput.swift',root/'Aincrad.uproject',
        root/'Config/DefaultGame.ini',root/'Editor/FieldMobile/build_field_mobile.py',root/'Editor/build_materials.py',
-       root/'Validation/effects.py',root/'Validation/field_foley.py',root/'Design/Audio/Combat/render.py',root/'Editor/Audio/import_combat.py',root/'Validation/record_reel.zsh',root/'Validation/mix_reel.py']
+       root/'Validation/effects.py',root/'Design/Audio/render_legacy.py',root/'Design/Audio/Reference/sources.json',root/'Validation/field_foley.py',root/'Design/Audio/Combat/render.py',root/'Editor/Audio/import_combat.py',root/'Validation/record_reel.zsh',root/'Validation/mix_reel.py']
 for folder in ['Play','Vision','Spatial']:
     files.extend(f for f in (src/folder).rglob('*') if f.suffix in ('.cpp','.inl','.h'))
 save('取证版本.csv',[dict(相对工程路径=f.relative_to(dest if f.is_relative_to(dest) else root).as_posix(),SHA256=sha(f)) for f in sorted(files)])

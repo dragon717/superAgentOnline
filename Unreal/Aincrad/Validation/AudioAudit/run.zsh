@@ -5,11 +5,10 @@ set -o pipefail
 cd "${0:A:h:h:h}"
 T="$PWD/Validation/AudioAudit"
 engine="${UE_ROOT:-/Users/Shared/Epic Games/UE_5.9}/Engine"
-godot="${SAO_GODOT_DIR:-$HOME/Library/Application Support/SAO/Godot/4.8-rc1}/Godot.app/Contents/MacOS/Godot"
 app="${1:-$PWD/Saved/StagedBuilds/VisionOS/cookeddata/aincrad/content/paks/aincrad-visionos.utoc}"
 utoc="${app:A}/cookeddata/aincrad/content/paks/aincrad-visionos.utoc"
 if [[ "$app" == *.utoc ]]; then utoc="${app:A}"; fi
-[[ -f "$utoc" && -x "$godot" && -x "$engine/Binaries/Mac/UnrealEditor-Cmd" ]] || { print -u2 "Check the signed app path, UE_ROOT and SAO_GODOT_DIR."; exit 2; }
+[[ -f "$utoc" && -x "$engine/Binaries/Mac/UnrealEditor-Cmd" ]] || { print -u2 "Check the signed app path, UE_ROOT."; exit 2; }
 output="${SAO_TEST_DIR:-$PWD/LocalProof}"
 mkdir -p "$output"
 P=$(mktemp -d "${output:A}/AudioAudit.XXXXXX")
@@ -35,7 +34,8 @@ fi
 shasum -a 256 "$utoc" >> "$P/app.txt"
 "$engine/Binaries/Mac/UnrealPak" -ListContainer="$utoc" -Csv="$P/ios.csv" -stdout -abslog="$P/container.log" > "$P/container.txt" 2>&1
 python3.13 -B Validation/effects.py --bank "$P/generated"
-mkdir -p "$P/Audit/Content/Runtime/Audio" "$P/Audit/Config" "$P/godot" "$P/obj"
+python3.13 -B Design/Audio/render_legacy.py "$P/generated"
+mkdir -p "$P/Audit/Content/Runtime/Audio" "$P/Audit/Config" "$P/obj"
 cp Content/Runtime/Audio/*.uasset "$P/Audit/Content/Runtime/Audio/"
 cp -R Content/Runtime/Acoustics "$P/Audit/Content/Runtime/"
 printf '%s\n' '{"FileVersion":3,"EngineAssociation":"5.9","Plugins":[{"Name":"PythonScriptPlugin","Enabled":true}]}' > "$P/Audit/Audit.uproject"
@@ -54,9 +54,6 @@ clang++ "${args[@]}" "$P"/obj/*.o "$T/trace.cpp" -o "$P/trace"
 python3.13 -B "$T/listen.py" "$P" | tee "$P/listen.log"
 zsh "$T/engine_probe.zsh" "$P" > "$P/engine.log" 2>&1
 python3.13 -B "$T/measure.py" "$P" | tee "$P/metrics.log"
-cp ../../art/music/aincrad/{hymn,stride,summit}.res "$T/extract_reference.gd" "$P/godot/"
-printf '%s\n' 'config_version=5' '[application]' 'config/name="Audio Audit"' > "$P/godot/project.godot"
-"$godot" --headless --path "$P/godot" --log-file "$P/godot/log.txt" --script res://extract_reference.gd
 python3.13 -B "$T/score.py" "$P" > "$P/score.log"
 python3.13 -B "$T/inventory.py" "$P" |tee "$P/inventory.log"
 python3.13 -B "$T/selection.py" "$P"

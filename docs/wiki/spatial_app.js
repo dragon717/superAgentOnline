@@ -16,7 +16,7 @@ const $ = id => document.getElementById(id);
 const REDUCED_MOTION = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 let appData = null;
-let gmStatus = { '46183': false, '46173': false, '46172': false, checkedAt: '--:--:--' };
+let gmStatus = { '46183': false, '46186': false, checkedAt: '--:--:--' };
 let currentMode = 'tower'; // 'tower' | 'brain'
 let selectedCtx = null;
 let activeTourId = null;
@@ -832,7 +832,7 @@ async function openGmHubInspector(fresh = false) {
 
   const cards = appData.gmHub.map(g => {
     const dynPort = g.id === 'gm-scale' ? (gmStatus.ports?.scaleGm ?? g.port)
-      : (g.id === 'gm-asset' ? (gmStatus.ports?.assetGm ?? g.port) : g.port);
+      : (g.id === 'gm-room' ? (gmStatus.ports?.room ?? g.port) : g.port);
     const hasPort = typeof dynPort === 'number';
     const online = hasPort ? !!gmStatus[String(dynPort)] : null;
     const badge = hasPort
@@ -867,11 +867,9 @@ async function openGmHubInspector(fresh = false) {
     `;
   }).join('');
 
-  const godotPort = gmStatus.ports?.godotLive ?? 46172;
-  const godotOnline = !!gmStatus[String(godotPort)];
   const html = `
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11.8px;color:var(--ink-soft);">
-      <span>探活：${escapeHtml(gmStatus.checkedAt)} · Godot(:${godotPort}) ${godotOnline ? '在线' : '离线'}</span>
+      <span>本地工具状态更新于 ${escapeHtml(gmStatus.checkedAt)}</span>
       <button type="button" class="act-btn" id="btn-reprobe-gm" style="padding:4px 9px;">重新探活</button>
     </div>
     ${cards}
@@ -880,12 +878,12 @@ async function openGmHubInspector(fresh = false) {
   openInspector(
     '全项目调试工具总控',
     '四大 GM 与实验室指挥枢纽',
-    'UE 11 页签 / 50 项实验室 / 尺度 GM 46183 / 资产 GM 46173',
+    'UE 11 页签 / 50 项实验室 / 尺度 GM 46183 / AF 角色编辑器 46186',
     html,
     {
       kicker: 'GM 指挥枢纽',
       title: '四大 GM 工具生态',
-      summary: '汇集游戏内玩家 GM（v95 4 页签 / 工程 11 页签含塑形与渲染实验）、活点地图、3D 尺度 GM (46183) 与 Godot 资产 GM (46173)。',
+      summary: '汇集游戏内玩家 GM（v95 4 页签 / 工程 11 页签含塑形与渲染实验）、活点地图、3D 尺度 GM (46183) 与 AF 角色编辑器 (46186)。',
       docLink: '/docs/wiki/GM全景汇总.md',
     }
   );

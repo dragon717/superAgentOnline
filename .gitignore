@@ -1,12 +1,10 @@
-.godot/
 .DS_Store
 build/
 __pycache__/
 .asset-gm/
 
 # Local reference originals stay outside source control.
-/参考/*
-!/参考/.gdignore
+/参考/
 
 # Local assistant session notes can contain machine-specific signing details.
 /.workbuddy/memory/

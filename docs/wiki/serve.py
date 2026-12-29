@@ -56,8 +56,8 @@ DENY_FILE_NAMES = {
 ALLOWED_EXTLESS_FILES = {"license", "readme", "notice", "copying"}
 SOURCE_VIEW_EXTS = {
     ".h", ".hpp", ".inl", ".cpp", ".c", ".cc", ".mm", ".m", ".cs", ".swift",
-    ".py", ".zsh", ".sh", ".command", ".gd", ".gdshader", ".gdshaderinc",
-    ".uproject", ".tres", ".tscn", ".cfg", ".ini", ".toml", ".yaml", ".yml",
+    ".py", ".zsh", ".sh", ".command", ".usf", ".ush",
+    ".uproject", ".cfg", ".ini", ".toml", ".yaml", ".yml",
     ".txt", ".xml", ".metal",
 }
 ALLOWED_STATIC_EXTS = SOURCE_VIEW_EXTS | {
@@ -1565,9 +1565,8 @@ def probe_all_gm_ports(fresh: bool = False) -> dict:
         if not fresh and _GM_CACHE["data"] and (now - _GM_CACHE["ts"]) < 1.5:
             return _GM_CACHE["data"]
 
-    gm_asset_port = _safe_env_port("SAO_GM_PORT", 46173)
-    godot_port = _safe_env_port("SAO_LAUNCH_PORT", 46172)
-    ports = [46183, gm_asset_port, godot_port]
+    room_port = _safe_env_port("AINCRAD_ROOM_PORT", 46186)
+    ports = [46183, room_port]
 
     results = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(ports)) as pool:
@@ -1580,7 +1579,7 @@ def probe_all_gm_ports(fresh: bool = False) -> dict:
 
     payload = {
         **results,
-        "ports": {"scaleGm": 46183, "assetGm": gm_asset_port, "godotLive": godot_port},
+        "ports": {"scaleGm": 46183, "room": room_port},
         "checkedAt": datetime.datetime.now().astimezone().strftime("%H:%M:%S"),
     }
     with _GM_CACHE_LOCK:
