@@ -12,6 +12,7 @@ fi
 cd "$root"
 export PATH="/Library/Frameworks/Python.framework/Versions/3.13/bin:/opt/homebrew/bin:$PATH"
 python3.13 -B "$root/Plugins/AetherForge/Tools/Residents/cache.py"
+python3.13 -B "$root/Plugins/AetherForge/Tools/wayfinder_cache.py"
 dest="${CONFIGURATION_BUILD_DIR:?}/${CONTENTS_FOLDER_PATH:?}"
 exe="${CONFIGURATION_BUILD_DIR:?}/${EXECUTABLE_PATH:?}"
 stage="$root/Saved/StagedBuilds/VisionOS"
@@ -65,7 +66,7 @@ for model in Look{0..5}; do
 done
 # The signed output is incremental. Drop retired packaged character files
 # when their source disappears, keeping the independent plant cache intact.
-models=(Grove RealTrees Motion ResidentHeads Traveler0Left Traveler0Right Traveler1Left Traveler1Right AdaFace AdaHair SmithHair Traveler0 Traveler1)
+models=(Grove RealTrees Wayfinder Motion ResidentHeads Traveler0Left Traveler0Right Traveler1Left Traveler1Right AdaFace AdaHair SmithHair Traveler0 Traveler1)
 for previous in "$dest"/People/*.bin(N);do
   [[ "${previous:t}" == Plants.bin || "${previous:t}" == Vines.bin || -f "$root/Art/People/${previous:t}" ]] || /bin/rm -f "$previous"
 done

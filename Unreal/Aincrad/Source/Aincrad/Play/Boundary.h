@@ -39,7 +39,7 @@ struct Boundary {
         if(!(length(delta)<.20)){end(token);return;}
         const auto axes=ui.plane.r;
         V local=axes.local(ui.plane.p+delta-origin);
-        ui.plane.p=origin+axes.world({std::clamp(local.x,-.29,.29),ui.settings.reach,
+        ui.plane.p=origin+axes.world({std::clamp(local.x,-.29,.29),arc::distance(local.y),
                                      std::clamp(local.z,-.26,.19)});
     }
     void finish(uint64_t token,int id,bool cancel=false){

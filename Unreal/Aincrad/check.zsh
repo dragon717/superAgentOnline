@@ -56,5 +56,6 @@ PY
 if [[ "$mode" == editor ]]; then
     export PATH="/Library/Frameworks/Python.framework/Versions/3.13/bin:/opt/homebrew/bin:$PATH"
     python3.13 -B "$PWD/Plugins/AetherForge/Tools/Residents/cache.py"
+    python3.13 -B "$PWD/Plugins/AetherForge/Tools/wayfinder_cache.py"
     "$engine/Build/BatchFiles/Mac/Build.sh" AincradEditor Mac Development -Project="$PWD/Aincrad.uproject" -WaitMutex
 fi

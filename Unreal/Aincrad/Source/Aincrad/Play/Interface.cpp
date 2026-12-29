@@ -449,6 +449,7 @@ void Interface::draw(const Session& s){
     if(page!=Page::Hidden)windows.reserveBook(plane);
     if(changed || !windows.map.open || !s.hasTracking)chart.end(true);
     if(windows.map.open){
+        if(!wasMap || locateApple){chart.directory=false;chart.denied=false;}
         chart.sample(s,!wasMap || locateApple);
         if(locateApple){chart.focus(LiveMap::Fruit);locateApple=false;}
     }
@@ -578,7 +579,11 @@ void Interface::draw(const Session& s){
         return;
     }
 #endif
-    if(s.mode!=Entry::Field)return;
+    if(s.mode!=Entry::Field || flying)return;
+    if(trouble.reason && s.page==Page::Hidden && !windows.any()){
+        add(waypoint::Alert,755,212,340,68,34);
+        add(waypoint::Dismiss,974,212,63,63,31);
+    }
 #if !SAO_SPATIAL_UI
     add(4,228,76,354,72,36);
     if(!windows.gm.open)add(5,800,820,258,70,35);
@@ -611,10 +616,16 @@ void Interface::draw(const Session& s){
         if(windows.stacked)add(map?92:93,x+125,195,150,60,25);
         add(map?54:56,x+245,195,62,62,31);
         if(map){
-            add(32,LiveMap::cx,LiveMap::cy,2.*LiveMap::halfW,2.*LiveMap::halfH,24);
-            add(37,x-239,660,62,62,31);add(39,x,660,394,70,20);add(38,x+239,660,62,62,31);
-            add(59,x,767,510,76,38);
-            for(int i=0;i<3;i++)add(33+i,x+(i-1)*162.,767,157,62,28);
+            if(chart.directory){
+                for(int i=0;i<waypoint::Count;i++)
+                    add(waypoint::First+i,x+(i%2?133.:-133.),264.+65.*(i/2),254,57,21);
+            }else{
+                add(32,LiveMap::cx,LiveMap::cy,2.*LiveMap::halfW,2.*LiveMap::halfH,24);
+                add(37,x-239,660,62,62,31);add(39,x,660,394,70,20);add(38,x+239,660,62,62,31);
+            }
+            add(59,x,767,576,76,38);
+            const int actions[]={33,34,35,chart.directory || chart.destination()<0?waypoint::Directory:waypoint::Fly,waypoint::Rescue};
+            for(int i=0;i<5;i++)add(actions[i],x+(i-2)*111.,767,107,62,26);
         }else{
 #if SAO_SPATIAL_UI
             if(gmTab<surfaceTab)add(101,x-131,664,228,60,18);
@@ -944,9 +955,14 @@ bool Interface::accept(Command& cmd,int id,InputType type,double now){
     else if(id==52 && (fruitStored || fruitHeld))cmd.order=Order::Satchel;
     else if(id==30 || id==52){locateApple=id==52;cmd.order=Order::Map;}
     else if(id==31){if(!windows.gm.open)gmTab=3;cmd.order=Order::GM;}
-    else if(id==33)chart.nearMe();
-    else if(id==34)chart.overview();
-    else if(id==35)chart.next();
+    else if(id==33){chart.directory=false;chart.nearMe();}
+    else if(id==34){chart.directory=false;chart.overview();}
+    else if(id==35){chart.directory=false;chart.next();}
+    else if(id==waypoint::Directory){chart.directory=!chart.directory;chart.denied=false;}
+    else if(id==waypoint::Rescue || id==waypoint::Alert){flightRequest=rescueRequest;trouble.dismiss(trouble.prior);}
+    else if(id==waypoint::Dismiss)trouble.dismiss(trouble.prior);
+    else if(id==waypoint::Fly && chart.destination()>=0)flightRequest=chart.destination();
+    else if(id>=waypoint::First && id<waypoint::Fly && chart.directory)flightRequest=id-waypoint::First;
     else if(id==37 || id==38)chart.setZoom(chart.zoom()+(id==37?-.075:.075));
     else if(id==92)cmd.order=Order::GM;
     else if(id==93)cmd.order=Order::Map;

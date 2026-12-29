@@ -1,5 +1,6 @@
 #pragma once
 #include "CurvedGlass.h"
+#include "Waypoints.h"
 
 namespace ain::play {
 // The axis goes through the player's standing reference, never the eyes.
@@ -14,10 +15,10 @@ struct ArmWindows {
     static constexpr bool grip(int id){return id==mapGrip || id==gmGrip;}
     static constexpr bool shell(int id){return id==57 || id==58 || id==59 || id==91;}
     static constexpr bool toolbar(int id){
-        return id==168 || id==169 || id==148 || id==132 || id==59 || id==91 || (id>=33 && id<=35) || id==49 || (id>=79 && id<=81) || (id>=103 && id<=105);
+        return waypoint::toolbar(id) || id==168 || id==169 || id==148 || id==132 || id==59 || id==91 || (id>=33 && id<=35) || id==49 || (id>=79 && id<=81) || (id>=103 && id<=105);
     }
     static constexpr Layer layer(int id){
-        if(id==mapGrip)return Map;
+        if(id==mapGrip || waypoint::mapControl(id))return Map;
         if(id==gmGrip)return GM;
         if((id>=32 && id<=39) || id==mapClose || id==57 || id==59 || id==92)return Map;
         if((id>=132 && id<=206) || (id>=79 && id<=84) || id==99 || (id>=49 && id<=53) || id==gmClose || id==58 || id==91 || id==93 || id==85 || (id>=101 && id<=126))return GM;

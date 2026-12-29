@@ -45,6 +45,50 @@ struct FFieldVisit {
         return L.Floor?&L.Floor->Stream:nullptr;
 #endif
     }
+    bool TravelFrame(FFieldRuntime& L,double dt){
+        auto& flight=L.Flight;auto& ui=L.UI;auto& s=L.Game;
+        const auto* encounter=Model?&Model->s:nullptr;
+        if(!flight.active){
+            flight.settle=std::max(0.,flight.settle-dt);
+            const int request=ui.flightRequest;ui.flightRequest=-1;
+            if(request==-1)return false;
+            if(!L.Input.tracked || !flight.begin(s,ui,L.Base,Pages(L),request,encounter)){
+                ui.chart.denied=true;
+                s.emit(field::Sound::Denied,s.head(),.25);
+                return false;
+            }
+            L.PendingTap=0;L.MouseAttack={};L.AttackButton[0]=L.AttackButton[1]={};
+            ui.crossing=field::Interface::Crossing::None;
+#if SAO_SPATIAL_UI
+            ui.endMove();ui.cancelFeedback();
+#else
+            ui.pointerOnRail=false;ui.pointerTrack=-1;
+#endif
+#if AINCRAD_VISIONOS
+            L.Vision.Controls.cancel();L.Vision.Kit.clearInput();L.Vision.Bag.clear();
+            L.Neutral=true;L.Vision.Rescue.reset();L.Vision.RescueKey=-1;
+#endif
+            UE_LOG(LogTemp,Display,TEXT("SAO_FLIGHT depart=%d target=%d seconds=%.2f"),flight.source,flight.destination,flight.duration);
+        }
+        flight.advance(s,ui,L.Base,Pages(L),L.Input,dt,encounter);
+        if(!Trip.close(s,170.))Show(false,*L.Lighting);
+        if(!flight.active){
+            if(!ui.chart.denied){
+                Trip.returning=false;Trip.carry=0.;Trip.bell=Trip.throwing=false;
+                ui.returnReady=false;
+            }
+            L.bWaitingSave=true;
+#if AINCRAD_VISIONOS
+            L.Vision.NextLoad=0;L.Vision.HaveFloor=true;L.Vision.HaveSafeFoot=false;
+            L.HasPose=false;L.Neutral=true;L.Vision.RestoreFacing=true;
+            L.Vision.Controls.orbit.initialized=false;
+#else
+            if(L.Floor)L.Floor->Next=0.;
+#endif
+            UE_LOG(LogTemp,Display,TEXT("SAO_FLIGHT landed=%d target=%d"),int(!ui.chart.denied),flight.destination);
+        }
+        return true;
+    }
     void Tick(FFieldRuntime& L,AActor* stage,UMaterialInterface* mat,const ain::Player& previous,double before){
         using Action=tide::Visit::Action;
         auto& S=L.Game;auto& UI=L.UI;

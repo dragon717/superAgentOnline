@@ -32,7 +32,7 @@
             V.HaveDisk=V.open();
         }
     }
-    V.HaveFloor=V.HaveDisk && V.Stream.collision(L.Base,S.player.foot);
+    V.HaveFloor=V.HaveDisk && (L.Flight.active || V.Stream.collision(L.Base,S.player.foot));
     if(!V.HaveFloor){pauseInput(EFieldHint::ReadFailure);return;}
     if(!GEngine || !GEngine->XRSystem.IsValid() || !GEngine->XRSystem->HasValidTrackingPosition() ||
        !GEngine->XRSystem->IsTracking(IXRTrackingSystem::HMDDeviceId)){
@@ -61,6 +61,13 @@
     C.look=true;C.yaw=FMath::DegreesToRadians(Rot.Yaw)+L.Turn;
     C.pitch=FMath::DegreesToRadians(Rot.Pitch);
     C.headOffset=field::turn(LocalMetres(Head-L.Initial),L.Turn);
+    if(L.Flight.active){
+        // The travel arc is intentionally off the ground. Keep the real head
+        // pose, never test the airborne capsule against the departure floor.
+        V.Problem=EFieldHint::Clear;
+        field::pollNative(L.Messages);L.Messages.clear();
+        return;
+    }
     const auto base=S.feet()+field::Z*(S.player.eyeZ-S.player.foot.z);
     const ain::V eye=base+C.headOffset;
     const FTransform trackingToWorld=GEngine->XRSystem->GetTrackingToWorldTransform();

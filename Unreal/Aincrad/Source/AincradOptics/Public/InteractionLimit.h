@@ -3,4 +3,5 @@
 // 128..131 are physical handles, 132..147 residents, 148..167 environment.
 // 168..178 AF sculpting, 179..204 rendering lessons, 205..206 desktop face recipe.
 // 207..208 are the independent map and GM grab bars.
-#define SAO_CONTROL_CAPACITY 209
+// 209..227 map directory, 14 safe destinations and rescue.
+#define SAO_CONTROL_CAPACITY 228

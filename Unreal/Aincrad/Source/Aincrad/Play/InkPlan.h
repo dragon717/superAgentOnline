@@ -75,7 +75,10 @@ struct InkPlan {
                 const auto& metric=ui.timing.shown;
                 key.add(metric.fps);key.add(metric.cpu);key.add(metric.gpu);
             }
+            if(id==waypoint::Alert)key.add(ui.trouble.reason);
+            if(id==waypoint::Directory || id==waypoint::Fly)key.add(ui.chart.directory);
             if(id==36){
+                key.add(ui.chart.directory);key.add(ui.chart.denied);
                 const auto& m=ui.chart;
                 key.add(m.selected);key.add(m.level);key.add(m.following);
                 if(m.selected>0){

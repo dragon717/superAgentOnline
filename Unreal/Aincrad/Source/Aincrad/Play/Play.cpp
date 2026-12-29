@@ -1,3 +1,4 @@
+#include "Waypoints.h"
 #include "Play.h"
 #include <sstream>
 #include <iomanip>
@@ -244,6 +245,11 @@ Hit Session::trace(V o,V dir,double limit,bool ignoreChest)const{
     return best;
 }
 bool Session::permitted(V p)const{
+    for(const auto& landmark:waypoint::sites){
+        const auto d=p+origin-landmark.statue();
+        if(std::abs(d.z)<1. && dot(flat(d),flat(d))<1.58*1.58 &&
+           length(flat(d))<length(flat(player.foot-landmark.statue())))return false;
+    }
     for(const auto& tree:sim.trees){
         if(tree.severed || tree.rootPos.z>p.z+bodyHeight || tree.rootPos.z+flora::treeHeightOf(tree.genome)<p.z)continue;
         const double clearance=flora::trunkBaseRadius(tree.genome)+bodyRadius;

@@ -12,9 +12,9 @@ void mapBox(double x,double y,double w,double h,double r,int rgb,double a){
     CGContextAddPath(c,path);paintTone(rgb,a);CGContextFillPath(c);CGPathRelease(path);
 }
 NSString* landmark(int i)const{
-    static NSString* const cn[]={@"你",@"苹果",@"山野猪",@"宝箱",@"巡林人",@"陶匠",@"药师",@"果商",@"守卫",@"铁匠",@"乐师",@"信使",@"北门原野",@"起始广场",@"黑铁宫",@"市集",@"青石桥",@"翡翠湖",@"迷宫塔",@"楼梯"};
-    static NSString* const tc[]={@"你",@"蘋果",@"山野豬",@"寶箱",@"巡林人",@"陶匠",@"藥師",@"果商",@"守衛",@"鐵匠",@"樂師",@"信使",@"北門原野",@"起始廣場",@"黑鐵宮",@"市集",@"青石橋",@"翡翠湖",@"迷宮塔",@"樓梯"};
-    static NSString* const en[]={@"You",@"Apple",@"Boar",@"Chest",@"Scout",@"Potter",@"Herbalist",@"Orchard",@"Warden",@"Smith",@"Bard",@"Courier",@"North field",@"Plaza",@"Palace",@"Market",@"Stone bridge",@"Lake",@"Labyrinth",@"Stairs"};
+    static NSString* const cn[]={@"你",@"苹果",@"山野猪",@"宝箱",@"巡林人",@"陶匠",@"药师",@"果商",@"守卫",@"铁匠",@"乐师",@"信使",@"北门原野",@"起始广场",@"黑铁宫",@"市集",@"青石桥",@"翡翠湖",@"迷宫塔",@"二层入口",@"星落溪低滩",@"星落溪高岸",@"林间猎径",@"山谷崖台",@"北坡牧场",@"瀑下潭"};
+    static NSString* const tc[]={@"你",@"蘋果",@"山野豬",@"寶箱",@"巡林人",@"陶匠",@"藥師",@"果商",@"守衛",@"鐵匠",@"樂師",@"信使",@"北門原野",@"起始廣場",@"黑鐵宮",@"市集",@"青石橋",@"翡翠湖",@"迷宮塔",@"二層入口",@"星落溪低灘",@"星落溪高岸",@"林間獵徑",@"山谷崖臺",@"北坡牧場",@"瀑下潭"};
+    static NSString* const en[]={@"You",@"Apple",@"Boar",@"Chest",@"Scout",@"Potter",@"Herbalist",@"Orchard",@"Warden",@"Smith",@"Bard",@"Courier",@"North field",@"Plaza",@"Palace",@"Market",@"Stone bridge",@"Lake",@"Labyrinth",@"Floor 2",@"Creek shore",@"Creek heights",@"Forest path",@"Valley cliffs",@"North pasture",@"Falls pool"};
     static_assert(sizeof(cn)/sizeof(*cn)==ain::play::LiveMap::MarkCount);
     return english?en[i]:traditional?tc[i]:cn[i];
 }
@@ -251,6 +251,31 @@ void utilityFace(const ain::play::Pane& b,const ain::play::Interface& ui){
 bool surveyFace(const ain::play::Pane& b,const ain::play::Interface& ui,const ain::play::Session& s){
     using namespace ain::play;
     const int id=b.id;
+    if(waypoint::button(id)){
+        auto tr=[&](NSString* a,NSString* d,NSString* e){return mapText(a,d,e);};
+        if(id==waypoint::Dismiss){text(@"×",0,0,26,true,true);return true;}
+        if(id==waypoint::Alert){
+            NSString* reason=ui.trouble.reason==waypoint::Trouble::Blocked?
+                tr(@"移动受阻",@"移動受阻",@"Blocked"):tr(@"画面卡顿",@"畫面卡頓",@"Slow frames");
+            text([NSString stringWithFormat:@"%@  ·  %@",reason,tr(@"脱离假死",@"脫離假死",@"Get unstuck")],0,0,20,true,true);
+            return true;
+        }
+        if(id>=waypoint::First && id<waypoint::Fly){
+            const int index=id-waypoint::First;
+            mapBox(-124,-26,248,52,18,0x498b99,.24);
+            inkLine(0x85ebed,.97);
+            stroke(-103,0,-96,-10,2);stroke(-96,-10,-89,0,2);
+            stroke(-103,0,-96,10,2);stroke(-96,10,-89,0,2);
+            text(landmark(LiveMap::Field+index),12,0,english?16:18,true,true);
+        }else{
+            NSString* title=id==waypoint::Rescue?tr(@"脱困",@"脫困",@"Unstuck"):
+                id==waypoint::Fly?tr(@"飞过去",@"飛過去",@"Fly there"):
+                ui.chart.directory?tr(@"地图",@"地圖",@"Map"):tr(@"传送点",@"傳送點",@"Travel");
+            mapBox(-51,-25,102,50,25,id==waypoint::Rescue?0xe4a766:0x71ddd6,.22);
+            text(title,0,0,17,true,true);
+        }
+        return true;
+    }
     if(id==92 || id==93){
         inkLine(0xb2eced,.91);CGContextSetLineWidth(c,1.7);
         auto pageMark=CGPathCreateWithRoundedRect(CGRectMake(-52,-9,16,13),3,3,nullptr);
@@ -429,7 +454,10 @@ bool surveyFace(const ain::play::Pane& b,const ain::play::Interface& ui,const ai
         const double start=-b.w*.5+45.;
         text(tr(@"活点地图",@"活點地圖",@"Live map"),start,-7,23,false,true);
         text([NSString stringWithFormat:@"F%02d",m.level],start+123,-7,14,true,false,.75,1.4);
-        text(tr(@"拖动标题移动窗口",@"拖動標題移動視窗",@"Drag title to move"),start,17,13,false,false,.78);
+        text(m.denied?tr(@"落点被占，请重选",@"落點被佔，請重選",@"Landing blocked"):
+             m.directory?tr(@"点地名直接飞往女神像",@"點地名直接飛往女神像",@"Tap a shrine to fly"):
+             tr(@"点选地标或打开传送点",@"點選地標或打開傳送點",@"Select a pin or Travel"),start,17,13,false,false,.82);
+        if(m.directory)return true;
         if(m.selected>0){
             const auto d=flat(m.points[m.selected].world-m.player);
             if(ui.windows.stacked){
@@ -444,7 +472,7 @@ bool surveyFace(const ain::play::Pane& b,const ain::play::Interface& ui,const ai
                 tr(@"拖动地图查看",@"拖動地圖查看",@"Drag to pan"),120,0,16,true,false,.84);
     }else if(id>=33 && id<=35){
         NSString* a[]={tr(@"回到我",@"回到我",@"Find me"),tr(@"全层",@"全層",@"Whole floor"),tr(@"下一目标",@"下一目標",@"Next point")};
-        text(a[id-33],0,0,18,true,true);
+        text(a[id-33],0,0,english?14:16,true,true);
     }else if(id==37 || id==38){
         stroke(-9,0,9,0,2.4);if(id==38)stroke(0,-9,0,9,2.4);
     }else if(id==39){

@@ -55,7 +55,15 @@ for(int j=0;j<2;j++){
     rescue.tip(j,tip,now,valid && ain::length(tip-eye)<1.7);
 }
 rescue.style();
-if(rescue.recover(S,L.Base,V.SafeFoot,V.HaveSafeFoot)){
+const bool requested=rescue.confirmed;
+const auto oldFoot=S.player.foot;
+const bool recovered=rescue.recover(S,L.Base,V.SafeFoot,V.HaveSafeFoot);
+if(requested && (!recovered || ain::length(oldFoot-S.player.foot)<.01)){
+    // Recentring alone leaves the player at the same obstruction.
+    UI.flightRequest=field::Interface::rescueRequest;
+    S.hasTracking=true;rescue.reset();
+}
+if(recovered || requested){
     // Keep the current real head direction. Rebase only the room translation.
     L.Initial=Head;L.Neutral=true;L.HasPose=true;UI.initialized=false;
     C={};C.look=true;C.yaw=FMath::DegreesToRadians(Rot.Yaw)+L.Turn;

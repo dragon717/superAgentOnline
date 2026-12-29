@@ -289,6 +289,10 @@ int main(int argc,char** argv){@autoreleasepool {
         auto sheet=t.sheet(ui,s);
         t.render(sheet,name);t.verify(sheet);return sheet;
     };
+    ui.trouble.reason=waypoint::Trouble::Slow;
+    show(Page::Hidden,0,"unstuck");
+    assert(ui.ready(waypoint::Alert) && ui.ready(waypoint::Dismiss));
+    ui.trouble.reason=waypoint::Trouble::None;
     auto spells=show(Page::Spells,0,"spells");
     auto blurred=t.pixels;auto region=t.ids;
     f=spells;f.blur=0.;t.render(f,"no-blur");assert(region==t.ids);
@@ -408,6 +412,15 @@ int main(int argc,char** argv){@autoreleasepool {
     for(int id:{36,53}){
         s.act(id==36?Order::Map:Order::GM);ui.draw(s);
         checkWindow(id==36?"map":"items",0.);
+        if(id==36){
+            Command press;
+            assert(ui.accept(press,waypoint::Directory,InputType::SpatialTap,s.elapsed));
+            s.elapsed+=.27;ui.draw(s);
+            checkWindow("waypoints",0.);
+            assert(ui.chart.directory && ui.ready(waypoint::First) && ui.ready(waypoint::Fly-1));
+            assert(ui.accept(press,waypoint::Directory,InputType::SpatialTap,s.elapsed));
+            s.elapsed+=.27;ui.draw(s);
+        }
         const auto& bar=*ui.panel(id);
         auto start=ui.position(id,bar.x,bar.y,.005)-ui.windows.base;
         assert(ui.beginMove(id==36?left:right,start,0,id));

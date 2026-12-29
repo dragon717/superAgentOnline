@@ -190,6 +190,14 @@ public:
         using namespace region_file;
         if(!readAt || !(length(foot)<1e6))return false;
         if(indexed && length(foot-centre)<2.5)return true;
+        if(!sampleCollision(world,foot))return false;
+        centre=foot;indexed=true;
+        return true;
+    }
+    // A prospective landing must not invalidate the player's live collision tree.
+    bool sampleCollision(World& world,V foot){
+        using namespace region_file;
+        if(!readAt || !(length(foot)<1e6))return false;
         World next;
         next.buoyantFoot=[](V p){
             // Exclude dry land, the trial pond and upper-floor spaces.
@@ -213,7 +221,7 @@ public:
             }
         }
         indexSpace(next);
-        world=std::move(next);centre=foot;indexed=true;
+        world=std::move(next);
         return true;
     }
     template<class Add,class Drop>

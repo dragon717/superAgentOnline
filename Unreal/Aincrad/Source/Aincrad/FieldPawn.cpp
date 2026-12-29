@@ -56,6 +56,8 @@
 #include "Tide/TideRig.h"
 #include "Tide/Islands.h"
 #include "Tide/FirstFloor.h"
+#include "Play/Wayflight.h"
+#include "Play/AF/WayfinderAsset.h"
 #include "Play/Draw.h"
 #include "Play/HandFrame.h"
 #include "Play/FieldSound.h"
@@ -96,7 +98,7 @@
 #endif
 namespace field=ain::play;
 namespace tide=ain::tide;
-namespace {struct FFieldLook;struct FDesktopFloor;struct FWorldLighting;struct FFieldVisit;struct FFieldSurf;struct FResidentScene;struct FSAOReel;struct FFieldDressing;struct FDreamLighting;struct FMagicPlayShow;}
+namespace {struct FWayfinderScene;struct FFieldLook;struct FDesktopFloor;struct FWorldLighting;struct FFieldVisit;struct FFieldSurf;struct FResidentScene;struct FSAOReel;struct FFieldDressing;struct FDreamLighting;struct FMagicPlayShow;}
 struct FFieldRuntime
 {
 #if AINCRAD_VISIONOS
@@ -117,6 +119,8 @@ struct FFieldRuntime
 #endif
     TSharedPtr<FWorldLighting> Lighting;
     TSharedPtr<FFieldVisit> Creek;
+    TSharedPtr<FWayfinderScene> Shrines;
+    field::waypoint::Flight Flight;
     TSharedPtr<FFieldSurf> Surf;
     bool GoToCreek=false;
 #if !AINCRAD_VISIONOS
@@ -346,6 +350,7 @@ void ReplaceInk(UTexture2D* Panel,const field::Interface& UI,const field::Sessio
 #include "People/MagicPlayShow.inl"
 #include "Play/DesktopFloor.inl"
 #endif
+#include "Play/WayfinderScene.inl"
 #include "Play/WorldLighting.inl"
 #include "Tide/FieldVisit.inl"
 #include "Tide/Surf.inl"
@@ -639,6 +644,8 @@ void AFieldPawn::BeginPlay(){
         if(found && L.MatterSlot<0)UE_LOG(LogTemp,Warning,TEXT("SAO_BREAK ignored stale or incompatible world state"));
     }
     L.Creek=MakeShared<FFieldVisit>();
+    L.Shrines=MakeShared<FWayfinderScene>();
+    if(!L.Shrines->Open())UE_LOG(LogTemp,Error,TEXT("SAO_WAYFINDER invalid AF asset"));
 #if PLATFORM_MAC && !UE_BUILD_SHIPPING && !AINCRAD_VISIONOS
     L.Creek->Trip.bridgeStart=Clean && FParse::Param(FCommandLine::Get(),TEXT("BridgeView"));
 #endif
@@ -819,7 +826,7 @@ void AFieldPawn::Tick(float DeltaSeconds){
     float Dt=FMath::Min(DeltaSeconds,.083333f);
     Tracked(Dt,PC);
 #if !AINCRAD_VISIONOS
-    if(L.Floor && !L.Floor->Stream.collision(L.Base,L.Game.player.foot))L.Input.tracked=false;
+    if(!L.Flight.active && L.Floor && !L.Floor->Stream.collision(L.Base,L.Game.player.foot))L.Input.tracked=false;
 #endif
 #if !UE_BUILD_SHIPPING && !AINCRAD_VISIONOS
     if(L.ProbeFrame>=0){
@@ -873,8 +880,24 @@ void AFieldPawn::Tick(float DeltaSeconds){
 #endif
     const auto footBefore=L.Game.player;
     const double worldBefore=L.Game.sim.now;
-    L.Game.advance(L.Base,L.Input,Dt);
-    L.Creek->Tick(L,Stage,Finish,footBefore,worldBefore);
+    const bool inFlight=L.Creek->TravelFrame(L,Dt);
+    if(!inFlight){
+        L.Game.advance(L.Base,L.Input,Dt);
+        L.Creek->Tick(L,Stage,Finish,footBefore,worldBefore);
+    }
+    L.Shrines->Tick(L,Stage,Finish,Dt);
+#if AINCRAD_VISIONOS
+    {
+        const double intended=FMath::Max(ain::length(field::flat(L.Input.bodyStep)),
+            std::hypot(L.Input.drive,L.Input.strafe)*3.4*Dt);
+        const int oldReason=L.UI.trouble.reason;
+        L.UI.trouble.tick(FPlatformTime::Seconds(),!inFlight && L.Game.canPlay() && L.Input.tracked &&
+            L.Game.elapsed-L.Game.entered>3. && !L.Game.stopped && !L.Game.bodyMove,
+            intended,ain::length(field::flat(L.Game.player.foot-footBefore.foot)));
+        if(!oldReason && L.UI.trouble.reason)
+            UE_LOG(LogTemp,Display,TEXT("SAO_RECOVERY prompt=%d"),L.UI.trouble.reason);
+    }
+#endif
     if(auto* pages=L.Creek->Pages(L)){
         if(pages->sync(L.Game.sim.breakage)){
             L.Game.shelter.ready=false;
@@ -1143,7 +1166,8 @@ void AFieldPawn::SaveJourney(){
     if(!State || State->Game.mode==field::Entry::Idle || State->Path.IsEmpty())return;
     auto& L=*State;
     std::vector<uint8_t> bytes;
-    const auto* returnTo=L.Creek && L.Creek->Trip.returning?&L.Creek->Trip.departure:nullptr;
+    const auto* returnTo=L.Flight.active?&L.Flight.departure:
+        L.Creek && L.Creek->Trip.returning?&L.Creek->Trip.departure:nullptr;
     if(!L.Game.save(bytes,returnTo))return;
     IFileManager::Get().MakeDirectory(*FPaths::GetPath(L.Path),true);
     TArray<uint8> data;

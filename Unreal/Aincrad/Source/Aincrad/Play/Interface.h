@@ -86,6 +86,11 @@ struct Interface {
         return 90;
     }
     LiveMap chart;
+    waypoint::Trouble trouble;
+    int flightRequest=-1;
+    bool flying=false;
+    static constexpr int rescueRequest=-2;
+    static_assert(waypoint::Dismiss<SAO_CONTROL_CAPACITY);
     bool locateApple=false,fruitStored=false,fruitHeld=false;
     int gmTab=0;
     int environmentPage=-1;
@@ -246,6 +251,7 @@ struct Interface {
     bool contact=false,initialized=false,revive=false;
     static constexpr double ppm=ArmWindows::bookDensity;
     static constexpr bool button(int id){
+        if(waypoint::button(id))return true;
 #if !SAO_SPATIAL_UI
         if(id==205||id==206)return true;
 #endif

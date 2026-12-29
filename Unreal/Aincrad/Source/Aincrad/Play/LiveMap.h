@@ -1,12 +1,16 @@
 #pragma once
 #include "ResidentMarks.h"
+#include "Waypoints.h"
 
 namespace ain::play {
 // Static places use absolute world metres. Gameplay objects and residents
 // arrive in local metres, so conversion happens once at the map boundary.
 struct LiveMap {
     enum Id { PlayerMark, Fruit, Beast, Cache, Scout, Potter, Herbalist, Orchard, Warden, Smith, Bard, Courier,
-              Field, Square, Guild, Market, Bridge, Lake, Tower, Stair, MarkCount };
+              Field, Square, Guild, Market, Bridge, Lake, Tower, Stair, Creek, HighBank, Forest, Cliff, Meadow, Falls, MarkCount };
+    static_assert(MarkCount-Field==waypoint::Count);
+    bool directory=false,denied=false;
+    int destination()const{return selected>=Field && selected<MarkCount?selected-Field:-1;}
     struct Marker {V world{};bool present=false;};
     std::array<Marker,MarkCount> points{},published{};
     uint64_t blockKey=0;
@@ -57,7 +61,7 @@ struct LiveMap {
     bool shown(int id)const{
         if(!points[id].present)return false;
         if(id==selected || id==PlayerMark)return true;
-        if(span>2200.)return id==Tower || id==Lake || id==Square;
+        if(span>2200.)return id>=Field;
         return !(span>670 && id<Field) && !(id==Field && span<70);
     }
     // A leader keeps the real coordinate visible when symbols would touch.
@@ -149,9 +153,7 @@ struct LiveMap {
         record(Beast,origin+s.sim.boar.p,level==1 && s.sim.boar.phase!=Phase::Down && !s.defeated());
         record(Cache,origin+s.kept.chest.p,level==1 && s.chestReady() && !s.kept.chest.claimed);
         for(int i=0;i<8;i++)record(Scout+i,origin+people::town::mark(s,i),level==1);
-        record(Field,origin,level==1);record(Square,plaza,level==1);record(Guild,palace,level==1);
-        record(Market,{66,-4772,0},level==1);record(Bridge,{157,-2820,0},level==1);
-        record(Lake,{312,-2792,0},level==1);record(Tower,maze,level==1);record(Stair,{0,stairEnd,levelRise});
+        for(int i=0;i<waypoint::Count;++i)record(Field+i,waypoint::sites[i].landing,level==1 || i==waypoint::Stair);
         if(selected>=0 && !points[selected].present){selected=-1;dirty=true;}
         for(int j=0;j<MarkCount;j++){
             auto& old=published[j];
