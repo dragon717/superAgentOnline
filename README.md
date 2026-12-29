@@ -10,8 +10,8 @@ Super Agent Online is a single-player Unreal Engine 5.9 project for Mac and Appl
 
 - **Mac**　用 Unreal Engine 5.9 打开 [Aincrad.uproject](Unreal/Aincrad/Aincrad.uproject)，运行游戏并按回车进场。首次构建与地形准备见 [UE 工程说明](Unreal/Aincrad/README.md)。
 - **Vision Pro**　打开 [SAO.xcworkspace](Unreal/Aincrad/SAO.xcworkspace)，选择 SAO、Development 与自己的头显。操作和构建见[头显说明](Unreal/Aincrad/Docs/工程保留与真机.md)。
-- **奇点**　北门原野面向拱廊，按 **6**，按住左键或 **F** 约三秒，再松开。横移看黑洞弯折柱线、吸入构件，松手时看收束和反向喷发。
-- **雷闪**　按 **9**，对准完好侧柱或木箱，单击左键或按 **F**。一击切开，命中时世界短暂停顿，断块随后分离。对空挥一次比较。
+- **奇点**　北门原野面向稍偏右的拱廊，按 **6**，按住左键或 **F** 约三秒再松开。观察信使被吸起、木箱解体和石柱断裂。要复验刷新，另一次维持到信使死亡，再松手回看原站位。经过 5 秒世界时间，她会满血回来。
+- **雷闪**　按 **9**，对准完好侧柱、木箱或箱顶的陶罐，单击左键或按 **F**。命中时世界停约 0.18 秒，随后上段滑开，能看到石芯、木纹或空心陶壁。朝空中挥一次比较。
 - **头显施法**　从法术手册选术，握杖前送、回收，雷闪直接挥击。手柄、裸手和惯用手见[武器与动作](Unreal/Aincrad/Docs/武器传感.md)。可从 [动效术语](docs/wiki/渲染与角色术语.md#用奇点看懂动效分层)了解光带和命中停顿。
 
 ## 工程范围
