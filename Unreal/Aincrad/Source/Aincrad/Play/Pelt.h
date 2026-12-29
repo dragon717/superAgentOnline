@@ -17,11 +17,14 @@ struct PigFrame {
 };
 using Rib=af::animal::Rib;
 inline Rib profile(double y){return afedit::boarBack.sample(y);}
-inline V peltPosition(const PigFrame& pose,double y,double phi){
+inline V peltRest(double y,double phi){
     Rib r=profile(y);
     double lateral=std::cos(phi),z=std::sin(phi);
     double forwardLength=y-.131*smooth((y-.60)/.45);
-    return pose.position(pose.rig.skin({lateral*r.width*(1.-.086*z),forwardLength,.5*(r.top+r.bottom+(r.top-r.bottom)*z)}));
+    return {lateral*r.width*(1.-.086*z),forwardLength,.5*(r.top+r.bottom+(r.top-r.bottom)*z)};
+}
+inline V peltPosition(const PigFrame& pose,double y,double phi){
+    return pose.position(pose.rig.skin(peltRest(y,phi)));
 }
 inline V headSite(const PigFrame& b,double x,double y,double z){
     return b.position(b.rig.skin({x,y-.131*smooth((y-.60)/.45),z}));

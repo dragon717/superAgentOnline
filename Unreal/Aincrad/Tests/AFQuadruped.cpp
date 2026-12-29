@@ -3,7 +3,56 @@
 #include <cstdio>
 using namespace ain;
 using namespace ain::play;
+namespace {
+using DirectionSet=std::array<V,26>;
+DirectionSet directions(){
+    DirectionSet result{};
+    unsigned n=0;
+    for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++)for(int k=-1;k<=1;k++)
+        if(i||j||k)result[n++]=unit(V{double(i),double(j),double(k)});
+    assert(n==result.size());
+    return result;
+}
+struct Envelope {
+    std::array<double,26> support{};
+    size_t count=0;
+    Envelope(int gait,double t,double range){
+        static const auto axesToCheck=directions();
+        support.fill(-100.);
+        Boar a;a.p={};a.facing={0.,1.,0.};a.stride=gait?1.61*t:0.;
+        Model g;
+        boarPose(g,a,t,{0.,range,1.1},gait);
+        for(const auto& part:g.w.parts)for(const auto& face:part.tris){
+            for(V p:{face.a,face.b,face.c}){
+                assert(std::isfinite(p.x+p.y+p.z));
+                for(size_t i=0;i<support.size();i++)
+                    support[i]=std::max(support[i],dot(p,axesToCheck[i]));
+            }
+            ++count;
+        }
+        assert(count>0);
+    }
+};
+void visibleBody(){
+    const auto& head=afedit::boarFace;
+    auto rib=profile(head.eyeY);
+    assert(head.valid() && head.eyeX(rib)<rib.width && head.eyeZ(rib)<rib.top);
+    double worst=0.;
+    for(int gait=0;gait<4;++gait)for(int k=0;k<31;k++){
+        const double stamp=k*.136;
+        const Envelope close(gait,stamp,.8),distant(gait,stamp,9.);
+#if AINCRAD_VISIONOS
+        assert(distant.count<close.count);
+#endif
+        for(size_t dir=0;dir<close.support.size();dir++)
+            worst=std::max(worst,std::abs(close.support[dir]-distant.support[dir]));
+    }
+    assert(worst<=.005);
+    std::printf("PASS boar envelope at 26 directions, 124 paired poses, worst %.4f mm\n",1000*worst);
+}
+}
 int main(){
+    visibleBody();
     assert(afedit::boarBack.valid() && afedit::boarLegs.valid());
     // A second, tall, narrower profile is independent of the authored boar.
     constexpr af::animal::Profile<5> ungulate{{{

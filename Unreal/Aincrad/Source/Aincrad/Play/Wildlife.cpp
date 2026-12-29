@@ -4,6 +4,85 @@ namespace ain::play {
 namespace {
 using namespace dye;
 constexpr double tau=2*pi;
+// The follicles, local stroke directions and pigment variation never
+// depend on time. Re-evaluate the deformation, wetness and incisions at
+// runtime, sharing a single deterministic rest-space coat between actors.
+struct PeltChart {
+    static constexpr int N=cut::Around,K=cut::RingCount;
+    struct Lock {
+        float u,v,radius,length,normal,along,down,lateral,roll,cosine,value;
+        int dye;
+        bool keep;
+    };
+    struct Panel {
+        double along,angle,ash,crest,bridge,jitter;
+        int count;
+        Lock locks[8];
+    };
+    V base[K+1][N];
+    Panel panels[K][N];
+    PeltChart(){
+
+        for(int i=0;i<=K;i++)for(int j=0;j<N;j++){
+            const double along=-.754+i*1.806/K;
+            base[i][j]=peltRest(along,tau*j/N);
+            if(i==K)continue;
+            auto& area=panels[i][j];
+            const unsigned seed=(i*N+j)*341u;
+            const double f=(i+.5)/K,theta=(j+.5)*tau/N;
+            const double top=std::sin(theta),under=smooth((.27-top)*1.22);
+            const double bridge=smooth((f-.796)*10.);
+            const double crest=std::pow(std::max(0.,top),4.)*smooth((.81-f)/.18)*smooth((f-.095)/.25);
+            const double cheek=smooth((f-.678)*12.)*smooth((.888-f)*13.);
+            double ash=.502+.042*top+.031*std::cos(32*f+theta)-under*.054;
+            ash+=.074*smooth((f-.62)*11.)*(1.-bridge)*(1.-top*top)-.035*bridge-.034*smooth((top-.64)*3.);
+            const double fall=(1.-top*top)*(.66+.36*cheek+.23*std::sin(32*f+theta*3.))*(1.-.78*bridge);
+            area.along=-.754+f*1.806;area.angle=theta;area.ash=ash;area.crest=crest;
+            area.bridge=bridge;area.jitter=noise(seed+1349);area.count=f>.979?0:f<.82?8:5;
+            int first=0;
+            double longest=-1.;
+            for(int k=0;k<area.count;k++){
+                const unsigned key=seed+151*k;
+                auto& lock=area.locks[k];
+                lock.u=noise(key+121);lock.v=noise(key+237);
+                lock.radius=(.0008+.00206*noise(key+16))*(1.-.55*bridge)*(.76+crest*.48);
+                lock.normal=.289+.71*crest-.183*bridge;
+                lock.along=.669+.273*noise(key+115)+.119*crest;
+                lock.down=fall+.16*noise(key+46)-.1*top*cheek;
+                lock.lateral=(noise(key+8)-.5)*.206;
+                // Vary blade orientation around the guide. At a grazing
+                // angle the dorsal tuft must still have a visible width.
+                const double angle=(noise(key+397)-.5)*(2.11+.87*crest);
+                lock.roll=std::sin(angle);lock.cosine=std::cos(angle);
+                double len=(.031+.062*noise(key+3)+crest*.042+cheek*.021)*(f>.813?.65:1.);
+                if(f>.73&&top>.18)len*=.78;
+                const double eyeStrip=smooth((f-.714)/.036)*smooth((.837-f)/.037)*smooth((top-.22)/.34);
+                const double local=std::abs((j+lock.v)*tau/N-pi*.5);
+                const double eye=std::acos(afedit::boarFace.eyeRise);
+                const double arc=std::abs(local-eye);
+                const double overlap=smooth((.268-arc)/.186)*smooth((f-.729)/.038)*smooth((.836-f)/.048);
+                len*=(1.-eyeStrip*.41)*(1.-.89*overlap);
+                if(f>.73&&top<-.11)len*=.91;
+                if(f<.26&&top<0.)len*=1.43;
+                if(top<-.28)len*=.74;
+                lock.length=len;
+                const double n=noise(key+51);
+                lock.dye=0;lock.value=ash*(.55+.92*noise(key+113));
+                if(n<.13-.096*bridge){lock.dye=1;lock.value=.62+.24*noise(key+59);}
+                if(n>.812-.137*cheek&&top>-.62){lock.dye=2;lock.value=.64+.265*noise(key+88);}
+                // Primary guard hairs are born at the same follicles in
+                // both tiers. The inner fluff may be grouped at distance.
+                if(len>longest){longest=len;first=k;}
+            }
+            if(area.count)std::swap(area.locks[0],area.locks[first]);
+            for(int k=0;k<area.count;++k){
+                auto& a=area.locks[k];
+                a.keep=(a.length>=.064 && std::abs(top)<.81)||
+                       (top>=.81 && a.length>=.076);
+            }
+        }
+    }
+};
 void coat(Model& g,const PigFrame& b,const Boar& animal){
     const double wash=animal.wet>.01?.79:1.;
     const int warm=animal.frozen>.01?Ice:(animal.flash>.106&&animal.reaction<=0?Velvet:Hide);
@@ -19,95 +98,106 @@ void coat(Model& g,const PigFrame& b,const Boar& animal){
         }
         return result;
     };
-    auto shell=[&](double y,double phi){return peltPosition(b,-.754+y*1.806,phi);};
+    static const PeltChart chart;
+    const double lod=smooth((b.coatRange-2.2)/5.1);
+    // Reserve the expected draw once per pose. Growth remains legal for
+    // additional cuts or hard frozen fragments on the same section.
+    auto& stream=g.w.parts.back().tris;
+    const size_t estimate=size_t(83500.-44800.*lod);
+    if(b.age<.2)stream.reserve(stream.size()+estimate);
     std::array<std::array<V,N>,K+1> rings;
     for(int j=0;j<=K;j++)for(int k=0;k<N;k++)
-        rings[j][k]=shell(double(j)/K,tau*k/N);
+        rings[j][k]=b.position(b.rig.skin(chart.base[j][k]));
     for(int i=0;i<K;i++)for(int j=0;j<N;j++){
         V p=rings[i][j],q=rings[i+1][j],r=rings[i+1][(j+1)%N],s=rings[i][(j+1)%N];
-        unsigned seed=(i*N+j)*341u;
-        double f=(i+.5)/K;double theta=(j+.5)*tau/N;
-        if(b.age>0 && noise(seed+17)<b.age)continue;
-        const double top=std::sin(theta);
-        const double under=smooth((.27-top)*1.22);
-        double ash=.46+.048*top+.019*std::cos(32*f+theta)-under*.083;
-        // Dark saddle, silver cheeks and a short, close coat on the bridge.
-        double bridge=smooth((f-.774)*10.);
-        ash+=.050*smooth((f-.62)*11.)*(1.-bridge)*(1.-top*top)-.068*bridge-.144*smooth((top-.64)*3.);
-        g.quad(p,q,r,s,shade(warm,ash*wash));
-        if(f>.973)continue;
+        const auto& area=chart.panels[i][j];
+        if(b.age>0 && noise((i*N+j)*341u+17)<b.age)continue;
+        g.quad(p,q,r,s,shade(warm,area.ash*wash));
+        if(!area.count)continue;
         V outward=unit(cross(q-p,s-p));
         V east=unit(q-p);
-        double crest=std::pow(std::max(0.,top),5.)*smooth((.78-f)/.18)*smooth((f-.11)/.24);
-        double cheek=smooth((f-.678)*12.)*smooth((.888-f)*13.);
-        int count=f<.82?8:5;
-        // Keep the crest and silhouette. Each distant tuft stands in for a
-        // group of subpixel strands; use deterministic selection (no flicker).
-        double lod=smooth((b.coatRange-2.2)/5.1);
-        double density=1.-lod*(.89-.27*crest);
-        count=std::max(1,int(count*density+noise(seed+1349)));
-        double fall=(1.-top*top)*(.91+.26*cheek+.19*std::sin(32*f+theta*3.))*(1.-.78*bridge);
-        bool nearMark=animal.wounds>0 && clearance(-.754+f*1.806,theta)<.09;
-        for(int k=0;k<count;k++){
-            unsigned key=seed+151*k;
-            double u=noise(key+121),v=noise(key+237);
+        const double density=1.-lod*(.89-.27*area.crest);
+        const int count=std::max(1,int(area.count*density+area.jitter));
+        const bool nearMark=animal.wounds>0 && clearance(area.along,area.angle)<.09;
+        for(int k=0;k<area.count;k++){
+            const auto& lock=area.locks[k];
+            if(k>=count && !lock.keep)continue;
+            double u=lock.u,v=lock.v;
             double distance=nearMark?clearance(-.754+(i+u)*1.806/K,(j+v)*tau/N):1.;
             if(distance<.002)continue;
             V at=u>=v?p*(1-u)+q*(u-v)+r*v:p*(1-v)+r*u+s*(v-u);
-            double thick=(.0008+.0023*noise(key+16))*(1.-.62*bridge)*(.76+crest*.45)*(1.+1.7*lod);
-            V brush=unit(outward*(.25+.59*crest-.19*bridge)-east*(.646+.29*noise(key+115))-
-                         Z*(fall+.16*noise(key+46)) + b.rightSide*((noise(key+8)-.5)*.23));
-            double lengthOf=(.027+.059*noise(key+3)+crest*.046+cheek*.016)*(f>.813?.56:1.);
-            if(f>.73 && top>.18)lengthOf*=.61;
-            if(f>.73 && top<-.11)lengthOf*=.75;
-            if(f<.26 && top<0.)lengthOf*=1.44;
-            if(top<-.28)lengthOf*=.69;
-            lengthOf*=.17+.83*smooth(distance/.042);
+            const double thick=lock.radius*(1.+.88*lod);
+            V brush=unit(outward*lock.normal-east*lock.along-Z*lock.down+b.rightSide*lock.lateral);
+            double lengthOf=lock.length*(.17+.83*smooth(distance/.042));
             V across=unit(cross(brush,outward));
-            V tip=at+brush*lengthOf+outward*(.006-.004*bridge);
-            V mid=at+brush*(lengthOf*.51)+outward*(.01-.007*bridge);
-            double n=noise(key+51);
-            double color=n<.17-.13*bridge?shade(dark,.64+.22*noise(key+59)):shade(warm,ash*(.75+.42*noise(key+113))*wash);
-            if(n>.93-.055*cheek && top>-.4)color=shade(BarkFace,.68);
+            across=across*lock.cosine+cross(brush,across)*lock.roll;
+            V tip=at+brush*lengthOf+outward*(.006-.004*area.bridge);
+            const bool brushed=lock.dye==2;
+            const double color=shade(brushed?BarkFace:lock.dye==1?dark:warm,lock.value*wash);
+            const double highlight=brushed&&lock.value>.805&&animal.frozen<=.01?
+                shade(Grain,(.29+.21*lock.value)*wash):color;
+            if(k>=count){
+                g.tri(at-across*thick,tip,at+across*thick,color);
+                continue;
+            }
+            V mid=at+brush*(lengthOf*.51)+outward*(.01-.007*area.bridge);
             g.tri(at-across*thick,mid+across*thick,at+across*thick,color);
             g.tri(at-across*thick,mid-across*(.51*thick),mid+across*thick,color);
-            g.tri(mid-across*(.51*thick),tip,mid+across*thick,color);
+            g.tri(mid-across*(.51*thick),tip,mid+across*thick,highlight);
         }
     }
 }
 void skull(Model& g,const PigFrame& b){
     auto point=[&](double x,double y,double z){return headSite(b,x,y,z);};
     const Basis body=b.sideFrame().combine(axes(b.rig.glance,-.26+b.rig.nod,-.017));
-    V snout=point(0,1.043,.328);
+    const auto& face=afedit::boarFace;
+    V snout=point(0,face.muzzleY,face.discZ);
     // The upper rim projects past the flexible lower lip.
-    g.ball(snout,{.079+.005*b.rig.inhale,.026,.058+.003*b.rig.inhale},shade(Nose,.56),21,11,body);
+    const double width=face.width+.002*b.rig.inhale,height=face.height+.002*b.rig.inhale;
+    // The flexible nasal pad grows continuously out of four rings of
+    // cartilage. Recess the nostrils into its anterior plane.
+    auto pad=[&](int j,int i){
+        constexpr double w[]={1.27,1.,.976,.927,.45};
+        constexpr double depth[]={-.082,-.033,-.004,.017,.012};
+        const double theta=2*pi*i/28.;
+        const double c=std::cos(theta),h=std::sin(theta);
+        const double f=w[j]*(1.+.008*std::cos(theta*7.));
+        return snout+body.world({width*f*c*(1.-.08*h),depth[j]+.002*c*c,
+                                 height*f*h+.014*(1.-smooth(j*.372))-.004*c*c});
+    };
+    for(int i=0;i<28;++i){
+        for(int j=0;j<4;++j)
+            g.quad(pad(j,i),pad(j,i+1),pad(j+1,i+1),pad(j+1,i),shade(j==0?Hide:Nose,.473+.071*j+.044*noise(43*i+j)));
+        g.tri(pad(4,i),pad(4,i+1),snout+body.y*.013,shade(Nose,.52));
+    }
 
-    g.ball(point(0,.871,.302),{.094,.114,.046},shade(Hide,.54),19,8,body);
+    g.ball(point(0,.869,.364),{.087,.116,.041},shade(Hide,.56),19,8,body);
     for(int sign:{-1,1}){
         V outward=b.rightSide*sign;
-        V disk=point(sign*.033,1.065,.333);
-        Basis nostril=body.combine(axes(sign*.135,0,sign*.28));
-        g.ball(disk,{.014+.004*b.rig.inhale,.007,.021+.003*b.rig.inhale},shade(Pupil,.35),13,8,nostril);
-        g.band(disk+body.y*.004,nostril.x,nostril.z*1.37,.016+.004*b.rig.inhale,.0024,shade(Nose,.73),16,-.43,pi+.43);
+        V disk=snout+body.world({sign*.026,.015,.001});
+        Basis nostril=body.combine(axes(sign*.104,0,sign*.36));
+        g.ball(disk,{.012+.002*b.rig.inhale,.005,.015+.0015*b.rig.inhale},shade(Pupil,.35),13,8,nostril);
+        g.band(disk+body.y*.004,nostril.x,nostril.z*1.28,.012+.0019*b.rig.inhale,.0026,shade(Nose,.73),16,-.43,pi+.43);
         // Deep-set eyes on the lateral socket. The brow follows the skull
         // with a furred upper eyelid rather than a floating sphere.
-        V socket=point(.154*sign,.662,.551);
-        Basis plane=b.sideFrame().combine(axes(b.rig.glance+sign*1.13,.09+b.rig.nod));
-        g.ball(socket,{.038,.015,.019},shade(Mane,.42),13,6,plane);
+        const auto eyeSection=afedit::boarBack.sample(face.eyeY);
+        V socket=point(face.eyeX(eyeSection)*sign,face.eyeY,face.eyeZ(eyeSection));
+        Basis plane=b.sideFrame().combine(axes(b.rig.glance+sign*face.eyeYaw,.318+b.rig.nod));
+        g.ball(socket,{.026,.012,.016},shade(Mane,.52),13,6,plane);
         g.ball(socket+plane.y*.008,{.024,.014,.012},shade(Pupil,.77),13,6,plane);
-        g.ball(socket+plane.y*.019,{.010,.004,.009},shade(Leather,.40),12,6,plane);
-        g.ball(socket+plane.y*.022,{.007,.002,.007},shade(Pupil,.76),10,6,plane);
-        g.ball(socket+plane.y*.024+plane.z*.003+plane.x*.002,{.0016,.001,.0016},shade(Petal,.91),6,4,plane);
+        g.ball(socket+plane.y*.019,{.0108,.0049,.0098},shade(Grain,.34),12,6,plane);
+        g.ball(socket+plane.y*.023,{.0068,.0026,.0074},shade(Pupil,.76),10,6,plane);
+        g.ball(socket+plane.y*.026+plane.z*.003+plane.x*.002,{.0021,.001,.0021},shade(Petal,.91),6,4,plane);
         // Taper the eyelids into the temple on both sides.
         for(int lid:{-1,1}){
             auto fold=[&](double t){
                 double arch=1.-t*t;
-                return socket+plane.world({sign*.035*t,.007+.012*arch,
+                return socket+plane.world({sign*.031*t,.008+.012*arch,
                     .004*t+lid*(.002+.009*arch)});
             };
             for(int j=0;j<10;j++){
                 double t=j*.2-1;
-                g.line(fold(t),fold(t+.2),.004,.004,shade(lid>0?Hide:Nose,.41),5);
+                g.line(fold(t),fold(t+.2),.0032,.0032,shade(lid>0?Hide:Nose,.52),5);
             }
         }
         for(int k=0;k<48;k++){
@@ -117,12 +207,12 @@ void skull(Model& g,const PigFrame& b){
             V end=root+outward*.012-b.advance*(.021+.018*noise(31*k))+Z*(.004+.009*noise(k*13));
             g.tri(root-Z*.0017,end,root+Z*.0017,shade(k%4?Hide:Mane,.49));
         }
-        V earRoot=point(sign*.143,.5,.683);
+        V earRoot=point(sign*.124,.511,.704);
         double twitch=(sign<0?.147*b.rig.earTurn:0.)+.069*b.rig.ears*sign+.016*std::sin(b.clock*1.56+sign)+.046*std::pow(std::abs(std::cos(b.clock*2.8+sign*.4)),19.);
-        V tip=point(sign*(.279+.31*twitch),.421-twitch,.875-.37*std::abs(twitch)+.022*std::sin(b.clock*.85));
-        V inside=point(sign*.096,.565,.741);
-        V outside=point(sign*.239,.452,.651);
-        V innerBowl=earRoot+outward*.042-b.advance*.029+Z*.065;
+        V tip=point(sign*(.227+.27*twitch),face.tipY-twitch,face.tipZ-.34*std::abs(twitch)+.022*std::sin(b.clock*.85));
+        V inside=point(sign*.079,.552,.759);
+        V outside=point(sign*.206,.481,.696);
+        V innerBowl=earRoot+outward*.028-b.advance*.023+Z*.078;
         // Deepest part of the auricle and a soft, hairy fold at the base.
         V baseFold=earRoot+outward*.041+b.advance*.014+Z*.002;
         for(int h=0;h<138;h++){
@@ -138,10 +228,26 @@ void skull(Model& g,const PigFrame& b){
         };
         for(int i=0;i<12;i++){
             V u=rim(i),v=rim(i+1);
+            // Project the long guard hairs past the inner lip. Put their
+            // roots on the moving bowl, including when the ear flicks.
+            for(int j=0;j<18;j++){
+                const auto key=unsigned(179*i+31*j);
+                V border=u+(v-u)*noise(key+14);
+                const double reach=.24+.47*noise(key+29);
+                V start=border*(1.-reach)+innerBowl*reach+b.advance*.014;
+                V strand=unit(tip-border+Z*.074+outward*(noise(key+81)*.062))*(
+                         .016+.037*noise(key+97));
+                V edge=unit(v-u)*(.00083+.00069*noise(key+63));
+                g.tri(start-edge,start+strand+b.advance*.008,start+edge,
+                      shade(j%5==0?Hide:Mane,.32+.43*noise(key+5)));
+            }
             V a=u*.69+innerBowl*.31+b.advance*.011;
             V c=v*.69+innerBowl*.31+b.advance*.011;
             g.quad(u,a,c,v,shade(Hide,.39+.09*std::sin(i*.57)));
-            g.tri(a,innerBowl,c,shade(i>4?Mane:Nose,.46));
+            V d=innerBowl+(a-innerBowl)*.48-b.advance*.004;
+            V e=innerBowl+(c-innerBowl)*.48-b.advance*.004;
+            g.quad(a,d,e,c,shade(i>4?Mane:Nose,.43+.105*std::sin(i*.79)));
+            g.tri(d,innerBowl,e,shade(Nose,.26+.07*std::cos(i*.61)));
             g.tri(v,innerBowl-b.advance*.047,u,shade(Hide,.57));
             g.line(u,v,.005,.004,shade(Hide,.52),5);
             for(int j=0;j<15;j++){
@@ -156,27 +262,52 @@ void skull(Model& g,const PigFrame& b){
         g.tri(outside,innerBowl,baseFold,shade(Mane,.46));
         g.tri(baseFold,innerBowl,inside,shade(Hide,.39));
         g.tri(inside,innerBowl-b.advance*.047,outside,shade(Hide,.51));
-        V jaw=point(sign*.071,1.012,.292);
+        V jaw=point(sign*.058,1.015,.327);
         for(int i=1;i<=9;i++){
             double f=i/9.;
-            V next=point(sign*(.07+.068*f),1.012-.256*f,.292+.047*f-.0157*std::sin(f*pi));
+            V next=point(sign*(.058+.056*f),1.015-.229*f,.327+.057*f-.012*std::sin(f*pi));
             g.line(jaw,next,.0049,.0052,shade(Mane,.36),5);jaw=next;
         }
-        V tooth=point(sign*.101,.869,.293);
-        g.line(point(sign*.083,.935,.302),point(sign*.114,.839,.312),.007,.013,shade(Nose,.43),8);
+        // Curved whisker roots follow the narrowing nasal bridge.
+        for(int j=0;j<92;++j){
+            unsigned k=unsigned(j*67);
+            const double station=.805+.207*noise(k+99);
+            const auto rib=profile(station);
+            double phi=(sign<0?pi:0.)+sign*(.99*noise(k+5)-.52);
+            V at=peltPosition(b,station,phi);
+            V axis=unit(body.x*sign*.22-body.y+body.z*(noise(k+7)-.64));
+            V across=unit(cross(body.x,axis))*(.001+.00087*noise(k+11));
+            V end=at+axis*(.016+.032*noise(k+12))+outward*(.007+.038*rib.width);
+            g.tri(at-across,end,at+across,shade(j%7?Hide:BarkFace,.35+.49*noise(k+3)));
+        }
+        V tooth=point(sign*.093,face.rootY,face.rootZ);
+        g.line(point(sign*.075,.931,.339),point(sign*.102,.841,.369),.008,.014,shade(Nose,.43),8);
         for(int i=0;i<11;i++){
             double f=(i+1)/11.;
-            V tipOf=point(sign*(.101+.046*std::sin(f*2.01)),.869+.018*f-.056*f*f,.293+.099*f);
-            g.line(tooth,tipOf,.0158*(1.-i/11.),.0158*(1.-f),shade(Teeth,.32+.41*f),7);
+            V tipOf=point(sign*(.093+face.bend*std::sin(f*2.64)),face.rootY+.055*f-.057*f*f,face.rootZ+face.rise*f);
+            g.line(tooth,tipOf,.0144*(1.-std::pow(i/11.,1.86)),.0144*(1.-std::pow(f,1.86)),shade(Teeth,.51+.38*f),8);
             tooth=tipOf;
         }
         for(int i=0;i<15;i++){
             double t=noise(i*91+8);
-            V start=point(sign*(.078+.059*t),.976-.179*t,.327+.042*noise(i*11));
+            V start=point(sign*(.068+.051*t),.976-.172*t,.356+.055*noise(i*11));
             g.line(start,start+outward*.031-b.advance*.07-Z*(.044*noise(97*i)),.0013,0.,shade(i%2?Hide:Grain,.57),3);
         }
     }
 }
+struct LegCoat {
+    struct Tuft {V direction;double cosine,sine,lean,tip,width,pigment;};
+    std::array<Tuft,720> tufts;
+    LegCoat(){
+        for(unsigned j=0;j<tufts.size();j++){
+            const double az=2.399963*j,h=2*noise(j*71+83)-1;
+            const double reach=std::sqrt(1.-h*h);
+            tufts[j]={{reach*std::cos(az),reach*std::sin(az),h},std::cos(az),std::sin(az),
+                      .041+.18*noise(j*6),.034+.062*noise(j*113),.0019+.0026*noise(j*19),
+                      shade(j%7==0?Mane:j%12==0?BarkFace:Hide,.37+.397*noise(j*73))};
+        }
+    }
+};
 void limbs(Model& g,const PigFrame& b){
     Basis body=b.sideFrame();
     for(int front:{-1,1})for(int side:{-1,1}){
@@ -187,36 +318,45 @@ void limbs(Model& g,const PigFrame& b){
         V ankle=b.position(foot.pastern);
         V tip=b.position(foot.toe);
         V rightDir=body.x,fore=body.y;
-        double size=front>0?.152:.149;
+        double size=front>0?.165:.166;
         // The muscle follows the upper segment, hock folds backwards in swing.
-        V upper=(root+elbow)*.5;
+        V upper=root*.57+elbow*.43;
         // Blend the outside of the thigh into overlapping downward guard hairs.
-        Basis muscle=body.combine(axes(0,-std::atan2(dot(elbow-root,fore),std::max(.11,root.z-elbow.z))*.53));
+        auto section=[](V up,V across){
+            V z=unit(up);
+            V x=unit(across-z*dot(z,across));
+            if(length(x)<.9)x=unit(cross(Y,z));
+            if(length(x)<.9)x=unit(cross(Z,z));
+            return Basis{x,unit(cross(z,x)),z};
+        };
+        const Basis muscle=section(unit(root-elbow)*.85+body.z*.15,rightDir);
         // A tapered thigh continues into the flank. Use the same section for
         // hair roots so the coat follows expansion under load.
-        auto surface=[&](double h,double az){
-            double w=std::sqrt(std::max(0.,1.-h*h))*(.89+.17*h+.063*foot.load);
-            // Sink the proximal end under the moving hip instead of exposing
-            // the upper pole of the muscle through the dorsal coat.
-            double blend=smooth((h+.21)/.98);
-            return upper-rightDir*(side*.039*blend)+muscle.world({size*.702*w*std::cos(az),
-                size*1.16*w*std::sin(az),.242*h-.065*blend});
+        auto surface=[&](double h,double c,double a){
+            const double w=std::sqrt(std::max(0.,1.-h*h))*(.89+.17*h+.063*foot.load);
+            const double blend=smooth((h+.21)/.98);
+            return upper-rightDir*(side*.033*blend)+muscle.world({size*.739*w*c,
+                size*1.07*w*a,.245*h-.029*blend});
         };
-        for(int i=0;i<12;i++)for(int j=0;j<16;j++){
-            double a=tau*j/16.,c=tau*(j+1)/16.;
-            double h=std::sin(pi*(i/12.-.5)),v=std::sin(pi*((i+1)/12.-.5));
-            g.quad(surface(h,a),surface(h,c),surface(v,c),surface(v,a),shade(Hide,.412));
+        // Each ring is shared by the cells above and below. Evaluate the
+        // common muscle samples once instead of once per adjacent face.
+        V thigh[13][17];
+        for(int i=0;i<=12;i++)for(int j=0;j<=16;j++){
+            const double a=tau*j/16.,h=std::sin(pi*(i/12.-.5));
+            thigh[i][j]=surface(h,std::cos(a),std::sin(a));
         }
-        for(int j=0;j<720;j++){
-            double az=2.399963*j;
-            double h=2*noise(j*71+83)-1;
-            V normal=muscle.world({std::sqrt(1-h*h)*std::cos(az),std::sqrt(1-h*h)*std::sin(az),h});
-            if(dot(normal,rightDir)*side<-.27)continue;
-            V rootHair=surface(h,az);
-            V axis=unit((elbow-root)*1.73-fore*(.14+.29*noise(j*6))+normal*.16);
-            V edge=unit(cross(axis,normal))*(.0023+.002*noise(j*19));
-            V end=rootHair+axis*(.032+.058*noise(j*113))*(.68+.32*smooth((h+.86)*2.))+normal*.008;
-            g.tri(rootHair-edge,end,rootHair+edge,shade(j%4==0?Mane:Hide,.32+.31*noise(j*73)));
+        for(int i=0;i<12;i++)for(int j=0;j<16;j++)
+            g.quad(thigh[i][j],thigh[i][j+1],thigh[i+1][j+1],thigh[i+1][j],shade(Hide,.395+.125*noise(i*41+j)));
+        static const LegCoat coatData;
+        for(const auto& tuft:coatData.tufts){
+            V normal=muscle.world(tuft.direction);
+            if(dot(normal,rightDir)*side<-.3)continue;
+            const double h=tuft.direction.z;
+            V rootHair=surface(h,tuft.cosine,tuft.sine);
+            V axis=unit((elbow-root)*1.66-fore*tuft.lean+normal*.142);
+            V edge=unit(cross(axis,normal))*tuft.width;
+            V end=rootHair+axis*tuft.tip*(.68+.32*smooth((h+.86)*2.))+normal*.008;
+            g.tri(rootHair-edge,end,rootHair+edge,tuft.pigment);
         }
 
         // Continue the lower thigh into the tendon and the back of the hock.
@@ -224,36 +364,48 @@ void limbs(Model& g,const PigFrame& b){
         bool rear=front<0;
         Basis hoof=body.combine(axes(foot.yaw,-.59*foot.fold));
         V crown=tip+Z*(.028*foot.fold)+hoof.world({0,-.009,.049});
-        V centers[]={elbow*.68+root*.32,elbow,elbow*.65+knee*.35,elbow*.31+knee*.69,
-            elbow*.12+knee*.78+ankle*.10,knee*.66+ankle*.34,
-            knee*.31+ankle*.69,ankle,crown};
-        constexpr double widths[]={.097,.091,.076,.052,.046,.036,.032,.039,.035};
-        constexpr double depths[]={.139,.128,.099,.074,.060,.045,.039,.044,.035};
-        V rings[9][12];
-        for(int j=0;j<12;j++){
-            double a=tau*j/12.,x=std::cos(a),y=std::sin(a);
-            for(int i=0;i<9;i++){
-                double bulk=rear && i<4 ? 1.17-.042*i:1.;
-                double tendon=rear && i<5 ? -.046*(1.-.25*i):0.;
-                const Basis& frame=i==8?hoof:body;
-                rings[i][j]=centers[i]+frame.x*(widths[i]*x)+frame.y*(depths[i]*bulk*y+tendon);
+        // Sweep the leg perpendicular to its articulated centreline. A
+        // horizontal ring across a flexed pastern collapses to a slice.
+        // Sink the first two rings into the thigh rather than capping a
+        // cylinder just below it. Both ends overlap the true support.
+        const V offset=fore*(rear?.021:0.);
+        V centers[]={root*.85+elbow*.15-offset,root*.55+elbow*.45-offset,
+            root*.21+elbow*.79-offset*.88,elbow,
+            elbow*.64+knee*.36,elbow*.23+knee*.77,
+            knee*.83+ankle*.17,knee*.55+ankle*.45,
+            knee*.15+ankle*.85,ankle,
+            ankle*.48+crown*.52,crown};
+        constexpr double widths[]={.054,.082,.093,.088,.073,.054,.049,.045,.042,.039,.042,.043};
+        constexpr double depths[]={.073,.105,.133,.124,.106,.078,.067,.055,.047,.044,.043,.038};
+        V rings[12][12];
+        Basis transport[12];
+        for(int i=0;i<12;i++){
+            V axis=i==0?unit(root-elbow):i==11?unit(ankle-crown)+hoof.z*.6:
+                unit(centers[i-1]-centers[i])+unit(centers[i]-centers[i+1]);
+            transport[i]=section(axis,i==0?muscle.x:transport[i-1].x);
+            for(int j=0;j<12;j++){
+                double a=tau*j/12.,x=std::cos(a),y=std::sin(a);
+                const double bulk=rear?1.+.076*smooth((6.-i)/4.):1.;
+                rings[i][j]=centers[i]+transport[i].x*(widths[i]*x)+transport[i].y*(depths[i]*bulk*y);
             }
         }
-        for(int i=0;i<8;i++)for(int j=0;j<12;j++){
+        for(int i=0;i<11;i++)for(int j=0;j<12;j++){
             int k=(j+1)%12;
             V a=rings[i][j],c=rings[i][k],d=rings[i+1][j],e=rings[i+1][k];
-            g.quad(a,d,e,c,shade(Hide,.36-.023*i));
-            for(int h=0;h<(i<5?10:7);h++){
+            g.quad(a,d,e,c,shade(Hide,.474-.0168*i));
+            for(int h=0;h<(i<6?9:7);h++){
                 unsigned seed=(i*12+j)*91+h*7;
                 double u=noise(seed),v=noise(seed+1);
                 V start=(a*(1-u)+c*u)*(1-v)+(d*(1-u)+e*u)*v;
-                V edge=(c-a)*(.026+.032*noise(seed+4));
-                V end=start+unit(d-a-body.y*(.012+.015*noise(seed+5))+body.x*((u-.5)*.013))*((.027+.055*noise(seed+2))*(1.-i*.089))
-                    +unit(cross(d-a,c-a))*.005;
-                g.tri(start-edge,end,start+edge,shade(h%4?Hide:Mane,.25+.14*noise(seed+3)));
+                V edge=(c-a)*(.034+.058*noise(seed+4));
+                V end=start+unit(d-a-body.y*(.012+.016*noise(seed+5))+body.x*((u-.5)*.016))*((.033+.054*noise(seed+2))*(1.-i*.071))
+                    +unit(cross(d-a,c-a))*(.011-.00064*i);
+                g.tri(start-edge,end,start+edge,shade(h%7==0?Mane:h%6==0?BarkFace:Hide,.38+.49*noise(seed+3)));
             }
         }
-        for(int j=0;j<12;j++)g.tri(crown,rings[8][(j+1)%12],rings[8][j],shade(Hide,.21));
+        for(int j=0;j<12;j++)g.tri(crown,rings[11][(j+1)%12],rings[11][j],shade(Hide,.21));
+        // The coronet stays on the hoof frame, including the rolled toe.
+        g.ball(crown+hoof.z*.005,{.045,.045,.033},shade(Hide,.41),12,6,hoof);
         fore=hoof.y;rightDir=hoof.x;
         // Keep the contact edge below the coronary band and off a swinging hoof.
         if(foot.planted && b.fall<.001){
@@ -274,11 +426,11 @@ void limbs(Model& g,const PigFrame& b){
                 double a=j*tau*k/11.,x=std::cos(a),y=std::sin(a);
                 for(int h=0;h<4;h++){
                     constexpr double height[]={0.,.012,.040,.060};
-                    constexpr double width[]={.018,.020,.018,.014};
-                    constexpr double depth[]={.044,.047,.035,.024};
-                    double gap=.0006+.005*std::max(0.,y);
+                    constexpr double width[]={.022,.023,.021,.016};
+                    constexpr double depth[]={.056,.058,.047,.032};
+                    double gap=.0023+.009*std::max(0.,y);
                     claw[h][k]=tip+Z*(.028*foot.fold)+hoof.world({
-                        j*(gap+width[h]*(1.+x)*(1.-.30*y)),depth[h]*y+.005-.005*h,height[h]});
+                        j*(gap+width[h]*(1.+x)*(1.-.30*y)),depth[h]*y+.014-.008*h,height[h]*(1.-.23*std::max(0.,y))});
                 }
             }
             for(int k=0;k<11;k++){
@@ -286,10 +438,10 @@ void limbs(Model& g,const PigFrame& b){
                 g.tri(tip+rightDir*(j*.02)+Z*(.028*foot.fold),claw[0][m],claw[0][k],shade(Pupil,.45));
                 g.tri(tip+hoof.world({j*.014,-.01,.065})+Z*(.028*foot.fold),claw[3][k],claw[3][m],shade(Hide,.25));
                 for(int i=0;i<3;i++)g.quad(claw[i][k],claw[i][m],claw[i+1][m],claw[i+1][k],
-                    shade(i==0?Mane:Nose,.34+.059*i+.038*noise(k*11)));
+                    shade(i==0?Mane:i==1?BarkFace:Hide,.56+.094*i+.114*noise(k*11)));
             }
-            V spur=ankle+rightDir*(j*.026)-fore*.029;
-            g.line(spur,spur-fore*.014-Z*.029,.012,.004,shade(Pupil,.62),6);
+            V spur=ankle+rightDir*(j*.024)-transport[9].y*.028;
+            g.line(spur,spur-transport[9].y*.027-transport[9].z*.041,.012,.003,shade(Nose,.72),8);
         }
     }
 }
@@ -302,15 +454,15 @@ void quadruped(Model& g,const PigFrame& b,const Boar& animal){
         V prev=b.position(b.rig.deform({0,-.684,.685}));
         for(int i=0;i<11;i++){
             double t=(i+1)/11.;
-            V next=b.position(b.rig.deform({.054*std::sin(b.clock*2.71+t*1.21)*t,-.684-.133*std::sin(t*1.58),
+            V next=b.position(b.rig.deform({.054*std::sin(b.clock*2.71+t*1.21)*t,-.684-.161*std::sin(t*1.53),
                                .685-.326*std::pow(t,1.36)}));
             g.line(prev,next,.016-.007*(t-1./11.),.016-.007*t,shade(Mane,.62));prev=next;
         }
-        for(int i=0;i<87;i++){
+        for(int i=0;i<157;i++){
             V drift=radial(i*2.4);
-            V root=prev+drift*.007+Z*(.043*noise(131*i));
-            V tip=root+drift*(.008+.019*noise(53*i))-Z*(.075+.07*noise(23*i))-b.advance*.019;
-            g.tri(root-drift*.003,tip,root+drift*.003,shade(i%5?Mane:Hide,.55));
+            V root=prev+drift*.009+Z*(.054*noise(131*i));
+            V tip=root+drift*(.009+.024*noise(53*i))-Z*(.09+.07*noise(23*i))-b.advance*.023;
+            g.tri(root-drift*.003,tip,root+drift*.003,shade(i%4?Hide:Mane,.36+.38*noise(i*77)));
         }
     }
 }

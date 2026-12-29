@@ -35,6 +35,20 @@ struct Profile {
     }
 };
 
+// Forward-facing socket and curved tusk coordinates use the same ordered
+// cross sections as the skin. Values below are evaluated in rest metres.
+struct Snout {
+    double eyeY,eyeRise,eyeYaw,muzzleY,discZ,width,height,tipY,tipZ,rootY,rootZ,bend,rise;
+    constexpr bool valid()const {
+        return eyeRise>.0&&eyeRise<.99&&eyeYaw>.16&&eyeYaw<1.56&&
+               eyeY<rootY&&rootY<muzzleY&&width>.01&&height>.005&&height<width&&
+               tipY<eyeY&&tipZ>discZ&&rootZ<tipZ&&rise>0.&&bend>0.;
+    }
+    double eyeX(Rib r)const {
+        return r.width*std::sqrt(std::max(0.,1.-eyeRise*eyeRise))*(1.-.086*eyeRise);
+    }
+    double eyeZ(Rib r)const{return .5*(r.top+r.bottom+eyeRise*(r.top-r.bottom));}
+};
 struct Leg {
     double hipX,hipY,hipZ,footX,footY,upper,lower,pastern,hoof;
     bool valid() const {
