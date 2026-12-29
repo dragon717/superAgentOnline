@@ -375,7 +375,7 @@ int main(int argc,char** argv){@autoreleasepool {
         ui.gripGuide.show(cue,s.elapsed,.65);ui.gripGuide.done=cue==Cue::Moved;
         show(Page::Hidden,0,"guide-"+std::to_string(int(cue)));
     }
-    // Only the front utility and a single attached toolbar own pixels.
+    // The map sidebar has a separate glass surface and hit regions.
     // Check the exact interaction ID written by the GPU in each eye.
     s.page=Page::Hidden;s.mapOpen=s.gmOpen=true;ui.gmTab=3;
     s.player.yaw=0.;ui.settings.reach=.48;ui.windows={};ui.draw(s);
@@ -390,7 +390,7 @@ int main(int argc,char** argv){@autoreleasepool {
         auto drawn=t.sheet(ui,s);t.render(drawn,name);t.verify(drawn);
         int glass=0;
         for(auto& tile:drawn.mesh->tiles)if(tile.kind==4.f)++glass;
-        assert(glass==2);
+        assert(glass==(layer==ArmWindows::Map?3:2));
         for(int i=0;i<ui.count;i++){
             const auto& p=ui.panels[i];const int id=p.id;
             if(!Interface::control(id) || ArmWindows::layer(id)!=layer)continue;
@@ -401,6 +401,8 @@ int main(int argc,char** argv){@autoreleasepool {
                 const auto* m=t.views[eye].matrix;
                 auto proj=[&](int j){return m[j]*local.x+m[4+j]*local.y+m[8+j]*local.z+m[12+j];};
                 const int x=int((1.+proj(0)/proj(3))*W*.5),y=int((1.-proj(1)/proj(3))*H*.5);
+                if(!(x>4 && x<W-4 && y>4 && y<H-4))
+                    fprintf(stderr,"offscreen window=%s eye=%d id=%d pixel=%d,%d depth=%.3f\n",name.c_str(),eye,id,x,y,ui.windows.radius);
                 assert(x>4 && x<W-4 && y>4 && y<H-4);
                 assert(t.ids[y*Wide+eye*W+x]==unsigned(id));++checks;
             }
@@ -417,13 +419,22 @@ int main(int argc,char** argv){@autoreleasepool {
             assert(ui.accept(press,waypoint::Directory,InputType::SpatialTap,s.elapsed));
             s.elapsed+=.27;ui.draw(s);
             checkWindow("waypoints",0.);
-            assert(ui.chart.directory && ui.ready(waypoint::First) && ui.ready(waypoint::Fly-1));
+            assert(ui.chart.drawer==LiveMap::Drawer::Shrines && ui.ready(waypoint::First) && ui.ready(waypoint::Fly-1));
+            assert(!ui.ready(waypoint::Rescue) && !ui.ready(92) && ui.ready(32));
+            assert(ui.accept(press,waypoint::People,InputType::SpatialTap,s.elapsed));
+            s.elapsed+=.27;ui.draw(s);checkWindow("map-people",0.);
+            assert(ui.ready(waypoint::Marker+LiveMap::Scout-1));
+            assert(ui.accept(press,waypoint::People,InputType::SpatialTap,s.elapsed));
+            s.elapsed+=.27;ui.draw(s);
+            assert(ui.accept(press,waypoint::Directory,InputType::SpatialTap,s.elapsed));
+            s.elapsed+=.27;ui.draw(s);
             assert(ui.accept(press,waypoint::Directory,InputType::SpatialTap,s.elapsed));
             s.elapsed+=.27;ui.draw(s);
         }
-        const auto& bar=*ui.panel(id);
-        auto start=ui.position(id,bar.x,bar.y,.005)-ui.windows.base;
-        assert(ui.beginMove(id==36?left:right,start,0,id));
+        const int handle=id==36?ArmWindows::mapGrip:ArmWindows::gmGrip;
+        const auto& bar=*ui.panel(handle);
+        auto start=ui.position(handle,bar.x,bar.y,.005)-ui.windows.base;
+        assert(ui.beginMove(id==36?left:right,start,2079,handle));
         ui.moveTo(turn(start,id==36?-.125:.078)-Z*.014);
         ui.endMove();s.elapsed+=.1;ui.draw(s);
         checkWindow(id==36?"map-drag":"gm-drag",0.);

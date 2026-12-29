@@ -155,6 +155,8 @@ void mapBoard(const ain::play::LiveMap& m,const ain::play::Session& s){
             CGContextSaveGState(c);CGContextTranslateCTM(c,x,y);CGContextRotateCTM(c,ain::pi/4.);
             paintTone(tone);CGContextFillRect(c,CGRectMake(-3.6,-3.6,7.2,7.2));CGContextRestoreGState(c);
         }
+        // Keep the position. Read the name in the sidebar or on selection.
+        if(actor && !chosen)return;
         NSString* title=landmark(i);
         const double w=std::max(46.,title.length*(english?8.2:15.)+16.);
         for(int side:{1,-1,-2,2,3,-3,4,-4}){
@@ -182,14 +184,11 @@ void mapBoard(const ain::play::LiveMap& m,const ain::play::Session& s){
     }
     mapDot(235,-137,25,0x0c2534,.83);inkLine(0xb4dacc,.6);circle(235,-137,25,1.);
     arrow(235,-131,10,0,0xffdf97);text(@"N",235,-151,11,true,true);
-    mapBox(-269,134,538,35,17.5,0x071b26,.85);
+    mapBox(-263,135,std::min(310.,step*(step<28.?2.:1.)+97.),33,16.5,0x071b26,.78);
     const double bar=step<28.?step*2:step;
     const double unit=step<28.?2.*interval:interval;
     inkLine(0xf5deb4);stroke(-242,151,-242+bar,151,1.5);stroke(-242,147,-242,155,1.5);stroke(-242+bar,147,-242+bar,155,1.5);
     text(metres(unit),-233+bar,151,13,false,true);
-    int palette[]={0x8deacc,0xff806c,0xffce78};
-    NSString* names[]={mapText(@"居民",@"居民",@"People"),mapText(@"敌人",@"敵人",@"Foes"),mapText(@"物品",@"物品",@"Items")};
-    for(int i=0;i<3;i++){const double x=1+i*86.;mapDot(x,151,4.4,palette[i]);text(names[i],x+11,151,14,false);}
     CGContextRestoreGState(c);
 }
 void utilityFace(const ain::play::Pane& b,const ain::play::Interface& ui){
@@ -224,7 +223,14 @@ void utilityFace(const ain::play::Pane& b,const ain::play::Interface& ui){
         inkLine(0xe0f4fc,.82);CGContextSetLineWidth(c,2.7);
         CGContextAddPath(c,path);CGContextStrokePath(c);
         CGPathRelease(path);
-        if(!rail){
+        if(id==waypoint::Sidebar){
+            inkLine(0xc1dbea,.28);
+            if(b.h>250.)stroke(x+18,-194,-x-18,-194,1.);
+            else {
+                stroke(-50.,y+82.,50.,y+82.,1.);
+                if(b.h>180.)stroke(-50.,y+152.,50.,y+152.,1.);
+            }
+        }else if(!rail){
             inkLine(0xc1dbea,.34);stroke(x+23,-194,-x-23,-194,1.);
             if(id==58){inkLine(0xc1dbea,.3);stroke(x+26,199,-x-26,199,1.);}
         }
@@ -235,7 +241,7 @@ void utilityFace(const ain::play::Pane& b,const ain::play::Interface& ui){
             id==168?ui.gmTab==Interface::sculptTab:id==169?ui.gmTab==Interface::lessonTab:
             id>=79 && id<=81?ui.gmTab==4+id-79:id>=103 && id<=105 && ui.gmTab==id-103;
         if(tab && selected)mapBox(-b.w*.5+3,-26,b.w-6,52,26,0xc9eafa,.23);
-        if(id==92 || id==93){
+        if(id==93){
             inkLine(0xbee0f2,.45);stroke(-b.w*.5,-14,-b.w*.5,14,1.25);
         }
         if(id==54 || id==56)mapDot(0,0,21,0xf2f8fe,.14);
@@ -260,28 +266,61 @@ bool surveyFace(const ain::play::Pane& b,const ain::play::Interface& ui,const ai
             text([NSString stringWithFormat:@"%@  ·  %@",reason,tr(@"脱离假死",@"脫離假死",@"Get unstuck")],0,0,20,true,true);
             return true;
         }
-        if(id>=waypoint::First && id<waypoint::Fly){
+        if(id==waypoint::People || id==waypoint::Directory){
+            const bool people=id==waypoint::People;
+            const bool selected=ui.chart.drawer==(people?LiveMap::Drawer::People:LiveMap::Drawer::Shrines);
+            const int accent=people?0xa2efce:0x9bedfb;
+            if(selected)mapBox(-67,-28,134,56,28,accent,.19);
+            const double x=-45.;
+            inkLine(accent,.98);
+            if(people){
+                circle(x,-6,5.3,2.);
+                CGContextBeginPath(c);CGContextMoveToPoint(c,x-10,9);
+                CGContextAddCurveToPoint(c,x-10,-2,x+10,-2,x+10,9);
+                CGContextStrokePath(c);
+            }else{
+                // Halo, crystal and two folded wings match the in-world shrine.
+                circle(x,-9,5.5,1.6);
+                for(double side:{-1.,1.}){
+                    stroke(x,-3,x+side*3.8,3,1.8);stroke(x+side*3.8,3,x,10,1.8);
+                    CGContextBeginPath(c);CGContextMoveToPoint(c,x+side*5,1);
+                    CGContextAddQuadCurveToPoint(c,x+side*13,-10,x+side*14,-6);
+                    CGContextAddQuadCurveToPoint(c,x+side*11,4,x+side*6,7);
+                    CGContextStrokePath(c);
+                }
+            }
+            text(people?@"NPC":tr(@"女神像",@"女神像",@"Shrines"),5,0,english?15:17,true,true);
+            const double sign=selected?-1.:1.;
+            stroke(44,-sign*2,49,sign*3,1.9);stroke(49,sign*3,54,-sign*2,1.9);
+        }else if(waypoint::marker(id)){
+            const int n=LiveMap::Fruit+id-waypoint::Marker;
+            const unsigned accent=n==LiveMap::Beast?0xff8876:n>=LiveMap::Scout?0x98eacb:0xffd17e;
+            mapBox(-67,-27,134,54,18,accent,n==ui.chart.selected?.22:.095);
+            mapDot(-53,-8,3.5,accent);
+            text(landmark(n),3,-9,english?14:16,true,true);
+            text(metres(length(flat(ui.chart.points[n].world-ui.chart.player))),3,11,13,true,false,.85);
+        }else if(id>=waypoint::First && id<waypoint::Fly){
             const int index=id-waypoint::First;
-            mapBox(-124,-26,248,52,18,0x498b99,.24);
+            mapBox(-67,-27,134,54,18,0x57b3be,.16);
             inkLine(0x85ebed,.97);
-            stroke(-103,0,-96,-10,2);stroke(-96,-10,-89,0,2);
-            stroke(-103,0,-96,10,2);stroke(-96,10,-89,0,2);
-            text(landmark(LiveMap::Field+index),12,0,english?16:18,true,true);
+            if(!english){
+                stroke(-56,0,-51,-8,1.65);stroke(-51,-8,-46,0,1.65);
+                stroke(-56,0,-51,8,1.65);stroke(-51,8,-46,0,1.65);
+            }
+            text(landmark(LiveMap::Field+index),english?0:7,0,english?14:16,true,true);
         }else{
-            NSString* title=id==waypoint::Rescue?tr(@"脱困",@"脫困",@"Unstuck"):
-                id==waypoint::Fly?tr(@"飞过去",@"飛過去",@"Fly there"):
-                ui.chart.directory?tr(@"地图",@"地圖",@"Map"):tr(@"传送点",@"傳送點",@"Travel");
-            mapBox(-51,-25,102,50,25,id==waypoint::Rescue?0xe4a766:0x71ddd6,.22);
+            NSString* title=id==waypoint::Rescue?tr(@"脱困",@"脫困",@"Unstuck"):tr(@"飞过去",@"飛過去",@"Fly there");
+            if(id==waypoint::Fly)mapBox(-64,-25,128,50,25,0x71ddd6,.22);
             text(title,0,0,17,true,true);
         }
         return true;
     }
-    if(id==92 || id==93){
+    if(id==93){
         inkLine(0xb2eced,.91);CGContextSetLineWidth(c,1.7);
         auto pageMark=CGPathCreateWithRoundedRect(CGRectMake(-52,-9,16,13),3,3,nullptr);
         CGContextAddPath(c,pageMark);CGContextStrokePath(c);CGPathRelease(pageMark);
         stroke(-56,-4,-56,8,1.7);stroke(-56,8,-41,8,1.7);
-        text(id==92?mapText(@"GM 面板",@"GM 面板",@"GM panel"):mapText(@"活点地图",@"活點地圖",@"Live map"),13,0,17,true,true,.92);
+        text(mapText(@"活点地图",@"活點地圖",@"Live map"),13,0,17,true,true,.92);
         return true;
     }
     if(lessonFace(b,ui)||environmentFace(b,ui))return true;
@@ -435,7 +474,7 @@ bool surveyFace(const ain::play::Pane& b,const ain::play::Interface& ui,const ai
     }
     if(id==30 || id==31){
         const bool map=id==30;
-        const double x=english?-68:-64;
+        const double x=b.w<160.?-52.:(english?-68:-64);
         inkLine(map?0xa5f8ed:0xffd180);
         if(map){
             circle(x,0,12,1.8);
@@ -448,31 +487,25 @@ bool surveyFace(const ain::play::Pane& b,const ain::play::Interface& ui,const ai
                 stroke(x-11,y,x+11,y,1.9);mapDot(x+(i==0?5.:-5.),y,3.6,0xffd180);
             }
         }
-        text(map?tr(@"活点地图",@"活點地圖",@"Live map"):tr(@"GM 面板",@"GM 面板",@"GM panel"),13,0,19,true,true);
+        text(map?tr(@"活点地图",@"活點地圖",@"Live map"):tr(@"GM 面板",@"GM 面板",@"GM panel"),13,0,b.w<160.?16:19,true,true);
     }else if(id==32)mapBoard(m,s);
     else if(id==36){
         const double start=-b.w*.5+45.;
         text(tr(@"活点地图",@"活點地圖",@"Live map"),start,-7,23,false,true);
         text([NSString stringWithFormat:@"F%02d",m.level],start+123,-7,14,true,false,.75,1.4);
         text(m.denied?tr(@"落点被占，请重选",@"落點被佔，請重選",@"Landing blocked"):
-             m.directory?tr(@"点地名直接飞往女神像",@"點地名直接飛往女神像",@"Tap a shrine to fly"):
-             tr(@"点选地标或打开传送点",@"點選地標或打開傳送點",@"Select a pin or Travel"),start,17,13,false,false,.82);
-        if(m.directory)return true;
+             m.drawer==LiveMap::Drawer::Shrines?tr(@"点选女神像传送",@"點選女神像傳送",@"Choose a shrine to fly"):
+             m.drawer==LiveMap::Drawer::People?tr(@"选择目标查看位置",@"選擇目標查看位置",@"Select a marker"):
+             m.following?tr(@"正在跟随",@"正在跟隨",@"Following"):tr(@"拖动地图查看",@"拖動地圖查看",@"Drag to pan"),start,17,13,false,false,.82);
         if(m.selected>0){
             const auto d=flat(m.points[m.selected].world-m.player);
-            if(ui.windows.stacked){
-                text(landmark(m.selected),b.w*.5-60,-9,english?13:16,true,true);
-                text(metres(length(d)),b.w*.5-60,13,14,true,false,.94);
-            }else{
-                auto label=[NSString stringWithFormat:@"%@  ·  %@",landmark(m.selected),metres(length(d))];
-                text(label,120,0,17,true,true);
-            }
-        }else if(!ui.windows.stacked)
-            text(m.following?tr(@"点图标看距离",@"點圖示看距離",@"Tap for distance"):
-                tr(@"拖动地图查看",@"拖動地圖查看",@"Drag to pan"),120,0,16,true,false,.84);
+            auto label=[NSString stringWithFormat:@"%@  ·  %@",landmark(m.selected),metres(length(d))];
+            text(label,112,0,english?15:17,true,true);
+        }
     }else if(id>=33 && id<=35){
-        NSString* a[]={tr(@"回到我",@"回到我",@"Find me"),tr(@"全层",@"全層",@"Whole floor"),tr(@"下一目标",@"下一目標",@"Next point")};
-        text(a[id-33],0,0,english?14:16,true,true);
+        NSString* a[]={tr(@"回到我",@"回到我",@"Find me"),tr(@"地图",@"地圖",@"Map"),tr(@"下一目标",@"下一目標",@"Next point")};
+        if(id==35)mapBox(-130,-25,260,50,25,0x8deacc,.12);
+        text(a[id-33],0,0,english?16:18,true,true);
     }else if(id==37 || id==38){
         stroke(-9,0,9,0,2.4);if(id==38)stroke(0,-9,0,9,2.4);
     }else if(id==39){

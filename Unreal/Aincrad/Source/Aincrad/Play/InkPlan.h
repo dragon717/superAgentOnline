@@ -76,9 +76,17 @@ struct InkPlan {
                 key.add(metric.fps);key.add(metric.cpu);key.add(metric.gpu);
             }
             if(id==waypoint::Alert)key.add(ui.trouble.reason);
-            if(id==waypoint::Directory || id==waypoint::Fly)key.add(ui.chart.directory);
+            if(id==waypoint::Directory || id==waypoint::People)key.add(int(ui.chart.drawer));
+            if(waypoint::marker(id)){
+                const int index=LiveMap::Fruit+id-waypoint::Marker;
+                const auto& m=ui.chart;
+                const double metres=length(flat(m.points[index].world-m.player));
+                key.add(m.selected==index);
+                key.add(metres>=1000.?2:metres>=10.?1:0);
+                key.add(std::llround(metres>=1000.?metres*.01:metres>=10.?metres:metres*10.));
+            }
             if(id==36){
-                key.add(ui.chart.directory);key.add(ui.chart.denied);
+                key.add(int(ui.chart.drawer));key.add(ui.chart.denied);
                 const auto& m=ui.chart;
                 key.add(m.selected);key.add(m.level);key.add(m.following);
                 if(m.selected>0){

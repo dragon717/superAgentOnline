@@ -31,9 +31,13 @@ inline int nearest(V at,bool recovery=false){
     return index;
 }
 constexpr int Directory=209,Rescue=210,First=211,Fly=First+Count,Alert=Fly+1,Dismiss=Alert+1;
-inline constexpr bool button(int id){return id>=Directory && id<=Dismiss;}
-inline constexpr bool mapControl(int id){return id>=Directory && id<=Fly;}
-inline constexpr bool toolbar(int id){return id==Directory || id==Rescue || id==Fly;}
+constexpr int Sidebar=Dismiss+1,People=Sidebar+1,Marker=People+1,LastMarker=Marker+10;
+inline constexpr bool marker(int id){return id>=Marker && id<=LastMarker;}
+inline constexpr bool button(int id){return (id>=Directory && id<=Dismiss) || id==People || marker(id);}
+inline constexpr bool side(int id){
+    return id==35 || id==People || marker(id) || id==Directory || (id>=First && id<=Fly);
+}
+inline constexpr bool mapControl(int id){return id==Sidebar || side(id);}
 
 // Keep this independent of simulation time. A real stall is reported on the
 // first responsive frame. Waiting, a single hitch and tracking loss are distinct.

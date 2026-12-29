@@ -190,7 +190,7 @@
             const bool hasRay=P.type==1 && values[9]>.5;
             const ain::V finger=fromTracking(ar(values));
             const ain::V device=fromTracking(ar(values+10));
-            const bool deviceOK=P.type==1 && values[13]>.5 && ain::length(device-eye)<1.72;
+            const bool deviceOK=P.type!=3 && values[13]>.5 && ain::length(device-eye)<1.72;
             const ain::V rayOrigin=fromTracking(ar(values+3));
             const ain::V ray=ain::unit(field::turn(ar(values+6),L.Turn));
             if(P.phase==4){
@@ -218,10 +218,18 @@
                     UI.previousHand=handPos-base;L.PendingTap=0;
                 }
             }
-            if(P.phase==1 && !L.Neutral && (target==90 || field::ArmWindows::handle(target) || UI.slider(target)) && UI.mover<0 && !X.spatialDrag){
+            if(P.phase==1 && !L.Neutral && (target==90 || field::ArmWindows::handle(target) || UI.slider(target)) && !X.spatialDrag){
                 const int owner=int(values[15])-1;
                 const int hand=owner>=0 && owner<2?owner:S.dominant;
-                if(UI.slider(target)?UI.beginSlider(hand,P.id,target):UI.beginMove(hand,handPos-base,P.id,target))L.PendingTap=0;
+                if(UI.slider(target)?UI.beginSlider(hand,P.id,target):UI.beginMove(hand,handPos-base,P.id,target)){
+                    L.PendingTap=0;
+                    if(UI.windows.moving!=field::ArmWindows::Book){
+                        UI.dragInput=deviceOK?1:hasRay?2:3;
+#if !UE_BUILD_SHIPPING
+                        UE_LOG(LogTemp,Display,TEXT("SAO_WINDOW grab=%d hand=%d input=%d depth_cm=%.1f"),target,hand,UI.dragInput,100.*UI.windows.radius);
+#endif
+                    }
+                }
             }
             if(P.id!=0 && P.id==UI.movingTouch){
                 V.LastTapContact=now;
@@ -244,8 +252,21 @@
                         if(hasRay)UI.slideRay(C,rayOrigin,ray);else UI.slide(C,finger);
                         if(deviceOK)UI.slideDevice(C,device-base);
                     }
-                }else if(P.phase==2)UI.moveTo(handPos-base);
-                if(P.phase>=3)UI.endMove();
+                }else if(P.phase==2 || (P.phase==3 && deviceOK)){
+                    if(UI.windows.moving!=field::ArmWindows::Book)
+                        UI.moveWindowSample(handPos-base,deviceOK?1:hasRay?2:3);
+                    else UI.moveTo(handPos-base);
+                }
+                if(P.phase>=3){
+#if !UE_BUILD_SHIPPING
+                    if(UI.windows.moving!=field::ArmWindows::Book){
+                        const auto& dragged=UI.windows.get(UI.windows.moving);
+                        UE_LOG(LogTemp,Display,TEXT("SAO_WINDOW released=%d yaw=%.3f height_cm=%.1f depth_cm=%.1f"),
+                            int(UI.windows.moving),dragged.yaw,100.*dragged.height,100.*UI.windows.radius);
+                    }
+#endif
+                    UI.endMove();
+                }
                 continue;
             }
             if(P.phase==1 && !L.Neutral && !K.tether.busy() && region>=129 && region<=131 && S.page==field::Page::Hidden){

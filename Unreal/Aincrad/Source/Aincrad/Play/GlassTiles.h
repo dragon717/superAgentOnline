@@ -36,7 +36,7 @@ void buildPanel(const Interface& ui,const Pane& base,Add add,Triangle tri){
         for(int j=0;j<=slices;j++)axisValues.push_back(span*(j/double(slices)-.5));
         for(double e:{.65,2.,4.,7.})for(double sign:{-1.,1.})axisValues.push_back(sign*(span*.5-e));
     };
-    axis(xs,base.w,40);axis(ys,base.h,base.id==57 || base.id==58?20:5);
+    axis(xs,base.w,40);axis(ys,base.h,base.h>250.?20:5);
     std::array<const Pane*,5> rails{};int tracks=0;
     for(int n=0;n<ui.count;n++){
         const auto& p=ui.panels[n];

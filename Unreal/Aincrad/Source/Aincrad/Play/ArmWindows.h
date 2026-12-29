@@ -13,9 +13,9 @@ struct ArmWindows {
     static constexpr int mapBar=36,gmBar=53,mapClose=54,gmClose=56;
     static constexpr int mapGrip=207,gmGrip=208;
     static constexpr bool grip(int id){return id==mapGrip || id==gmGrip;}
-    static constexpr bool shell(int id){return id==57 || id==58 || id==59 || id==91;}
+    static constexpr bool shell(int id){return id==57 || id==58 || id==59 || id==91 || id==waypoint::Sidebar;}
     static constexpr bool toolbar(int id){
-        return waypoint::toolbar(id) || id==168 || id==169 || id==148 || id==132 || id==59 || id==91 || (id>=33 && id<=35) || id==49 || (id>=79 && id<=81) || (id>=103 && id<=105);
+        return id==168 || id==169 || id==148 || id==132 || id==59 || id==91 || (id>=33 && id<=34) || id==49 || (id>=79 && id<=81) || (id>=103 && id<=105);
     }
     static constexpr Layer layer(int id){
         if(id==mapGrip || waypoint::mapControl(id))return Map;
@@ -26,7 +26,9 @@ struct ArmWindows {
     }
     static constexpr bool inner(int id){return layer(id)!=Book && !shell(id) && !grip(id);}
     static constexpr bool houses(int host,int id){
-        return shell(host) && inner(id) && layer(host)==layer(id) && toolbar(host)==toolbar(id);
+        if(!shell(host) || !inner(id) || layer(host)!=layer(id))return false;
+        if(host==waypoint::Sidebar || waypoint::side(id))return host==waypoint::Sidebar && waypoint::side(id);
+        return toolbar(host)==toolbar(id);
     }
     static constexpr bool handle(int id){return id==mapBar || id==gmBar || grip(id);}
     struct Window {
@@ -50,7 +52,10 @@ struct ArmWindows {
     const Window& get(Layer l)const{return l==Map?map:gm;}
     bool any()const{return map.open || gm.open;}
     static double mid(Layer l){return l==Map?917.:898.;}
-    static double halfWidth(Layer l){return l==Map?284.:264.;}
+    // Keep the group centred even when the side menu opens. Its right
+    // edge fits both eye frusta without shifting the grip mid-gesture.
+    static double pivot(Layer l){return mid(l)+(l==Map?160.:0.);}
+    static double extent(Layer l,bool right){return l==Map && right?618.:295.;}
     static double angle(double a){return std::remainder(a,2.*pi);}
     void place(Layer id,double yaw){
         auto& w=get(id);
@@ -58,7 +63,7 @@ struct ArmWindows {
     }
     void position(Layer id){
         auto& w=get(id);
-        const double a=w.yaw-(mid(id)-800.)/(density*radius);
+        const double a=w.yaw-(pivot(id)-800.)/(density*radius);
         w.pose={base+heading(a)*radius+Z*w.height,axes(a)};
     }
     void setDefault(Layer id,double reach){
@@ -104,7 +109,7 @@ struct ArmWindows {
             if(!w.open)continue;
             const double offset=angle(w.yaw-a);
             const double extent=(offset>0.?410.:290.)/(bookDensity*std::max(.30,length(flat(d))));
-            if(std::abs(offset)<extent+(halfWidth(id)+18.)/(density*radius))w.open=false;
+            if(std::abs(offset)<extent+((id==Map?458.:295.)+18.)/(density*radius))w.open=false;
         }
     }
     void turnBy(double yaw){
@@ -144,7 +149,9 @@ struct ArmWindows {
     double width()const{return any()?1950.:1600.;}
     double shift(Layer id)const{
         if(!any())return 0.;
-        return id==Book?600.:300.-mid(id);
+        // The sidebar occupies pixels 609..918. The leftmost book
+        // control in a shared atlas begins after 950, for either hand.
+        return id==Book?(map.open?660.:600.):300.-mid(id);
     }
 };
 } // namespace ain::play

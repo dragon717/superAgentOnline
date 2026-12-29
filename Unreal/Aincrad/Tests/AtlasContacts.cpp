@@ -47,7 +47,22 @@ void navigate(){
     assert(length(m.points[LiveMap::Fruit].world-origin-s.kept.fruit.pose.p)<.0001);
     h.press(34);assert(m.span==LiveMap::farSpan && !m.following);
     h.press(33);assert(m.following && length(m.centre-s.player.foot)<.001);
+    assert(m.drawer==LiveMap::Drawer::Closed && !ui.ready(35) && !ui.ready(92));
+    assert(!ui.ready(waypoint::Rescue) && ui.ready(waypoint::People) && ui.ready(waypoint::Directory));
+    h.press(waypoint::People);
+    assert(m.drawer==LiveMap::Drawer::People && ui.ready(32) && ui.ready(39));
     h.press(35);assert(m.selected==LiveMap::Fruit);
+    h.press(waypoint::Marker+LiveMap::Scout-LiveMap::Fruit);
+    assert(m.selected==LiveMap::Scout && m.drawer==LiveMap::Drawer::Closed && !ui.ready(35));
+    h.press(33);
+    h.press(waypoint::Directory);assert(m.drawer==LiveMap::Drawer::Shrines && ui.ready(waypoint::First));
+    h.press(waypoint::People);assert(m.drawer==LiveMap::Drawer::People && !ui.ready(waypoint::First));
+    h.press(waypoint::People);assert(m.drawer==LiveMap::Drawer::Closed);
+    int lower=0;
+    for(int k=0;k<ui.count;k++)if(ArmWindows::houses(59,ui.panels[k].id)){
+        const int item=ui.panels[k].id;assert(item==33 || item==34);++lower;
+    }
+    assert(lower==2);
     h.press(38);assert(m.span<LiveMap::startSpan);
     h.press(37);assert(std::abs(m.span-LiveMap::startSpan)<1.e-6);
     assert(ui.beginSlider(1,34,39));
@@ -111,14 +126,33 @@ void windowDepth(){
         auto frame=[&]{s.elapsed+=1./90.;ui.draw(s);};
         for(int j=0;j<32;++j)frame();
         const auto layer=ArmWindows::layer(grip);
+        // Exercise the exact interaction-area number sent by Swift even
+        // when a gaze ray no longer points at the original grab target.
+        for(int repetition=0;repetition<2;repetition++){
+            const auto* bar=ui.panel(grip);assert(bar);
+            const auto point=ui.position(grip,bar->x,bar->y,.006)-ui.windows.base;
+            const double before=ui.windows.get(layer).yaw;
+            const uint64_t touch=500+repetition;
+            assert(ui.enabledControl(grip) && ui.beginMove(hand,point,0,grip));
+            assert(!ui.beginMove(1-hand,point,touch,grip));
+            assert(ui.beginMove(hand,point,touch,grip));
+            ui.dragInput=2;
+            ui.moveWindowSample(point+Z*.3,1);
+            ui.moveWindowSample(point,2);
+            assert(ui.windows.get(layer).yaw==before && ui.movingTouch==touch);
+            ui.moveWindowSample(turn(point,repetition?-.055:.055)+Z*(repetition?-.02:.02),2);frame();
+            assert(ui.movingTouch==touch && ui.moving(hand));
+            assert(std::abs(ui.windows.get(layer).yaw-before)>.05);
+            ui.endMove();frame();
+        }
         const auto close=layer==ArmWindows::Map?ArmWindows::mapClose:ArmWindows::gmClose;
         auto center=[&](int id){
             const auto* p=ui.panel(id);assert(p);
             return ui.position(id,p->x,p->y,.006);
         };
         const auto base=ui.windows.base;
-        const V direction=heading(ui.windows.get(layer).yaw);
         const V initial=center(grip)-base;
+        const V direction=unit(flat(initial));
         assert(ui.selectTip(base+initial)==grip && ui.beginMove(hand,initial,0,grip));
         assert(!ui.beginMove(1-hand,initial,0,grip) && !ui.mapGrab(1-hand,{}));
         for(double delta:{.04,.08,.12,.16,.12,.08,.04,0.,-.04,-.08,-.12}){
@@ -176,7 +210,7 @@ void orbit(){
         assert(ui.ready(id) && ui.windows.stacked);
         int faces=0;
         for(int k=0;k<ui.count;k++)if(ArmWindows::shell(ui.panels[k].id))++faces;
-        assert(faces==2);
+        assert(faces==(id==36?3:2));
         const int other=id==36?53:36,close=id==36?54:56;
         auto centre=[&](int control,double depth=0.){
             auto p=ui.panel(control);assert(p);
@@ -229,13 +263,18 @@ void orbit(){
                 const auto radial=length(flat(at-ui.windows.base));
                 assert(std::abs(radial-radius)<.019);
                 const double x=u.u*ui.windows.width();
-                assert(x>=0. && x<=600.);
+                if(p.id==waypoint::Sidebar)assert(x>=610. && x<=919.);
+                else assert(x>=0. && x<=600.);
                 return 0;
             };
             if(ArmWindows::shell(p.id))glass::buildPanel(ui,p,vertex,[](int,int,int){});
         }
-        h.press(id==36?92:93);assert(!ui.ready(id) && ui.ready(other));
-        h.press(id==36?93:92);assert(ui.ready(id) && !ui.ready(other));
+        auto switchTo=[&](int goal){
+            if(goal==36)h.press(93);
+            else {assert(!ui.ready(92));s.act(Order::GM);frame();}
+        };
+        switchTo(other);assert(!ui.ready(id) && ui.ready(other));
+        switchTo(id);assert(ui.ready(id) && !ui.ready(other));
         assert(length(released+X*1.2-centre(id))<1.e-6);
         h.press(close);assert(!ui.ready(id) && ui.ready(other));
         s.act(id==36?Order::Map:Order::GM);frame();

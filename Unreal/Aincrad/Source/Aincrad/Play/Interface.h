@@ -90,7 +90,7 @@ struct Interface {
     int flightRequest=-1;
     bool flying=false;
     static constexpr int rescueRequest=-2;
-    static_assert(waypoint::Dismiss<SAO_CONTROL_CAPACITY);
+    static_assert(waypoint::LastMarker+1==SAO_CONTROL_CAPACITY);
     bool locateApple=false,fruitStored=false,fruitHeld=false;
     int gmTab=0;
     int environmentPage=-1;
@@ -190,7 +190,7 @@ struct Interface {
         return !closing && display(tile).opacity>.94;
     }
     V openingLean{},previousHand{};
-    int mover=-1;
+    int mover=-1,dragInput=0;
     uint64_t movingTouch=0;
     double anchorYaw=0,atTime=0,dragYaw=0,dragHeight=0,dragDepth=0;
     bool moving(int side)const{return mover==side;}
@@ -206,9 +206,16 @@ struct Interface {
     bool blocksRay(V from,V direction)const;
     bool slide(Command& c,V point);
     bool slideRay(Command& c,V from,V direction);
-    void endMove(){windows.moving=ArmWindows::Book;chart.end(true);mover=-1;movingTouch=0;sliding=false;haveSliderHand=false;activeTrack=-1;}
+    void endMove(){windows.moving=ArmWindows::Book;chart.end(true);mover=-1;movingTouch=0;dragInput=0;sliding=false;haveSliderHand=false;activeTrack=-1;}
     bool beginMove(int hand,V point,uint64_t touch=0,int handle=90);
     void moveTo(V point);
+    void moveWindowSample(V point,int source){
+        if(windows.moving==ArmWindows::Book || !std::isfinite(dot(point,point)))return;
+        // A tracked pinch and a ray-space fallback have different origins.
+        // Rebase when switching input instead of jumping or dropping capture.
+        if(source!=dragInput){windows.last=point;dragInput=source;return;}
+        moveTo(point);
+    }
     void anchor(const Session& s,bool opening);
     bool lockedTarget=false,withShield=false;
     int pocketHover=-1,pocketPull=-1,pocketObject=-1,pocketCarried=-1,pocketCounts[3]{};

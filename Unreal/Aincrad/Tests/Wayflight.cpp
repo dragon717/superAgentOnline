@@ -55,7 +55,8 @@ int main(){
     for(int i=0;i<wp::Count;++i){
         s.act(Order::Map);frame();frame();
         tap(wp::Directory);
-        assert(ui.chart.directory && !ui.ready(32) && !ui.ready(39));
+        assert(ui.chart.drawer==LiveMap::Drawer::Shrines && ui.ready(32) && ui.ready(39));
+        assert(!ui.ready(35) && !ui.ready(wp::Rescue) && !ui.ready(92));
         tap(wp::First+i);
         assert(ui.flightRequest==i);
         auto prior=s.player.foot;

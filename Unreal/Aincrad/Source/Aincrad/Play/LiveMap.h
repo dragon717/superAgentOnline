@@ -9,7 +9,12 @@ struct LiveMap {
     enum Id { PlayerMark, Fruit, Beast, Cache, Scout, Potter, Herbalist, Orchard, Warden, Smith, Bard, Courier,
               Field, Square, Guild, Market, Bridge, Lake, Tower, Stair, Creek, HighBank, Forest, Cliff, Meadow, Falls, MarkCount };
     static_assert(MarkCount-Field==waypoint::Count);
-    bool directory=false,denied=false;
+    enum class Drawer { Closed, People, Shrines };
+    Drawer drawer=Drawer::Closed;
+    bool denied=false;
+    static_assert(waypoint::LastMarker-waypoint::Marker==int(Courier)-int(Fruit));
+    void fold(){drawer=Drawer::Closed;denied=false;}
+    void toggle(Drawer target){drawer=drawer==target?Drawer::Closed:target;denied=false;}
     int destination()const{return selected>=Field && selected<MarkCount?selected-Field:-1;}
     struct Marker {V world{};bool present=false;};
     std::array<Marker,MarkCount> points{},published{};
@@ -115,6 +120,7 @@ struct LiveMap {
         panning=false;
         if(cancelled || dragged)return;
         if(pressPoint.y>=132. || (pressPoint.x>203. && pressPoint.y< -103.))return;
+        fold();
         const auto marks=pins();
         double best=25.;int found=-1;
         for(int j=MarkCount-1;j>=0;--j)if(shown(j)){

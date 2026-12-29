@@ -28,7 +28,9 @@ if [[ "${SAO_USE_STAGED:-0}" != 1 ]];then
     # UE preserves unchanged files. Refresh the stamp when only text changed.
     touch "$catalog"
   fi
-  if [[ ! -f Native/SpatialInput/libXRInput.a || Native/SpatialInput/XRInput.swift -nt Native/SpatialInput/libXRInput.a ]];then
+  inputlib=Native/SpatialInput/libXRInput.a
+  if [[ ! -s "$inputlib" || Native/SpatialInput/XRInput.swift -nt "$inputlib" ||
+        Native/SpatialInput/build.sh -nt "$inputlib" || Source/AincradOptics/Public/InteractionLimit.h -nt "$inputlib" ]];then
     sh Native/SpatialInput/build.sh
   fi
   "$engine/Build/BatchFiles/Mac/Build.sh" Aincrad VisionOS "$cfg" -SkipDeploy -Project="$root/Aincrad.uproject" -WaitMutex -MaxParallelActions=4

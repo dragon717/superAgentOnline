@@ -5,6 +5,15 @@ import GameController
 import Speech
 import AVFoundation
 
+// BEGIN AreaIdentifier
+// The tracking-area identifiers are allocated by the same C++/Metal menu.
+// Keep this conversion identical for a pinch, a touch and a hardware ray.
+func menuAreaID<T: BinaryInteger>(_ id: T) -> Float {
+    guard let value = Int(exactly: id), value > 0, value < Int(SAO_CONTROL_CAPACITY) else { return 0 }
+    return Float(value)
+}
+// END AreaIdentifier
+
 public typealias Sink = @convention(c) (Int32, UInt64, Int32, UnsafePointer<Float>?) -> Void
 @available(visionOS 26.0, *)
 @MainActor private enum SpatialAccess {
@@ -62,7 +71,7 @@ static func start(_ ptr: UnsafeMutableRawPointer, _ callback: Sink) {
                 data += [0,0,0,0]
             }
             let target = e.trackingAreaIdentifier.rawValue
-            data.append(target > 0 && target <= 132 ? Float(target) : 0)
+            data.append(menuAreaID(target))
             data.append(e.chirality == .left ? 1 : e.chirality == .right ? 2 : 0)
             sink?(k,id,phase,data)
         }

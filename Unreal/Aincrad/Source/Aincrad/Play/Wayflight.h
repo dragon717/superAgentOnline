@@ -91,7 +91,7 @@ struct Flight {
         s.mapOpen=s.gmOpen=s.mapLast=false;s.page=Page::Hidden;
         s.sim.waterContacts={};s.nearbySwell={};s.shelter.ready=false;
         s.unsupported=false;s.fallSpeed=0.;s.bodyLift=0.;s.feetDistance=0;
-        ui.chart.end(true);ui.chart.directory=ui.chart.denied=false;
+        ui.chart.end(true);ui.chart.fold();
         ui.flying=true;ui.flightRequest=-1;ui.initialized=false;
         ui.trouble.dismiss(ui.trouble.prior);
         s.emit(Sound::Enter,s.head(),.42);

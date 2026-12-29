@@ -23,7 +23,7 @@ Interface::Layer Interface::touchLayer(V tip)const{
         if(!windows.get(layer).open)continue;
         const auto q=unwrap(layer,tip);
         const double x=800.+q.x*ArmWindows::density,y=450.-q.z*ArmWindows::density;
-        if(std::abs(q.y)>.18 || std::abs(x-ArmWindows::mid(layer))>ArmWindows::halfWidth(layer)+12.)continue;
+        if(std::abs(q.y)>.18 || std::abs(x-ArmWindows::mid(layer))>ArmWindows::extent(layer,x>ArmWindows::mid(layer))+12.)continue;
         if(locate(layer,x,y)>=0)return layer;
     }
     return ArmWindows::Book;
@@ -265,8 +265,14 @@ bool Interface::slideRay(Command& c,V from,V direction){
     return slide(c,host.at(q));
 }
 bool Interface::beginMove(int hand,V point,uint64_t touch,int handle){
-    if(mover>=0 || !enabledControl(handle) || !std::isfinite(dot(point,point)))return false;
-    if(handle!=90 && !windows.begin(handle,point))return false;
+    if(!enabledControl(handle) || !std::isfinite(dot(point,point)))return false;
+    if(mover>=0){
+        // A direct finger can touch the handle just before the system
+        // recognises a pinch. Transfer this same grab without a second press.
+        if(!touch || movingTouch || mover!=hand || !ArmWindows::handle(handle) ||
+            windows.moving!=ArmWindows::layer(handle))return false;
+        windows.last=point;
+    }else if(handle!=90 && !windows.begin(handle,point))return false;
     mover=hand;previousHand=point;movingTouch=touch;return true;
 }
 void Interface::moveTo(V point){
@@ -449,7 +455,7 @@ void Interface::draw(const Session& s){
     if(page!=Page::Hidden)windows.reserveBook(plane);
     if(changed || !windows.map.open || !s.hasTracking)chart.end(true);
     if(windows.map.open){
-        if(!wasMap || locateApple){chart.directory=false;chart.denied=false;}
+        if(!wasMap || locateApple)chart.fold();
         chart.sample(s,!wasMap || locateApple);
         if(locateApple){chart.focus(LiveMap::Fruit);locateApple=false;}
     }
@@ -611,21 +617,40 @@ void Interface::draw(const Session& s){
         const double x=map?LiveMap::cx:898.;
         add(map?ArmWindows::mapGrip:ArmWindows::gmGrip,x,126,204,42,21);
         add(map?57:58,x,432,590,562,40);
-        const double titleWidth=windows.stacked?318.:482.;
+        const double titleWidth=windows.stacked && !map?318.:482.;
         add(map?36:53,x-274.+titleWidth*.5,195,titleWidth,66,18);
-        if(windows.stacked)add(map?92:93,x+125,195,150,60,25);
+        if(windows.stacked && !map)add(93,x+125,195,150,60,25);
         add(map?54:56,x+245,195,62,62,31);
         if(map){
-            if(chart.directory){
+            // The right-hand menu shares the window transform. It never
+            // replaces the chart, its zoom rail or either navigation button.
+            add(32,LiveMap::cx,LiveMap::cy,2.*LiveMap::halfW,2.*LiveMap::halfH,24);
+            add(37,x-239,660,62,62,31);add(39,x,660,394,70,20);add(38,x+239,660,62,62,31);
+            add(59,x,767,312,76,38);
+            add(33,x-74,767,142,62,29);add(34,x+74,767,142,62,29);
+            const double leftEdge=x+312.;
+            const bool open=chart.drawer!=LiveMap::Drawer::Closed;
+            const bool fly=!open && chart.destination()>=0;
+            const double width=open?306.:150.,height=open?562.:fly?231.:164.;
+            const double centre=leftEdge+width*.5;
+            add(waypoint::Sidebar,centre,151.+height*.5,width,height,open?38.:75.);
+            add(waypoint::People,centre-(open?74.:0.),open?193.:198.,136,62,30);
+            add(waypoint::Directory,centre+(open?74.:0.),open?193:268,136,62,30);
+            if(fly)add(waypoint::Fly,centre,338,136,62,30);
+            if(chart.drawer==LiveMap::Drawer::Shrines){
                 for(int i=0;i<waypoint::Count;i++)
-                    add(waypoint::First+i,x+(i%2?133.:-133.),264.+65.*(i/2),254,57,21);
-            }else{
-                add(32,LiveMap::cx,LiveMap::cy,2.*LiveMap::halfW,2.*LiveMap::halfH,24);
-                add(37,x-239,660,62,62,31);add(39,x,660,394,70,20);add(38,x+239,660,62,62,31);
+                    add(waypoint::First+i,centre+(i%2?73.:-73.),266.+65.*(i/2),138,58,22);
+            }else if(chart.drawer==LiveMap::Drawer::People){
+                int row=0;
+                auto entry=[&](int marker){
+                    if(!chart.points[marker].present)return;
+                    add(waypoint::Marker+marker-LiveMap::Fruit,centre+(row%2?73.:-73.),266.+65.*(row/2),138,58,22);
+                    ++row;
+                };
+                for(int i=LiveMap::Scout;i<=LiveMap::Courier;i++)entry(i);
+                for(int i:{LiveMap::Beast,LiveMap::Fruit,LiveMap::Cache})entry(i);
+                add(35,centre,658,278,58,28);
             }
-            add(59,x,767,576,76,38);
-            const int actions[]={33,34,35,chart.directory || chart.destination()<0?waypoint::Directory:waypoint::Fly,waypoint::Rescue};
-            for(int i=0;i<5;i++)add(actions[i],x+(i-2)*111.,767,107,62,26);
         }else{
 #if SAO_SPATIAL_UI
             if(gmTab<surfaceTab)add(101,x-131,664,228,60,18);
@@ -773,12 +798,13 @@ void Interface::draw(const Session& s){
     }
     if(page==Page::Actions){
 #if SAO_SPATIAL_UI
-        add(30,785,767,217,61,30.5);
-        add(31,1016,767,217,61,30.5);
+        add(30,749,767,150,61,30.5);add(31,906,767,150,61,30.5);
+        add(waypoint::Rescue,1056,767,136,61,30.5);
         add(95,900,690,448,59,12,f);
         add(89,900,215,458,68,14,f);
 #else
-        add(30,702,716,192,63,31.5,f);add(31,911,716,192,63,31.5,f);
+        add(30,653,716,152,63,31.5,f);add(31,813,716,152,63,31.5,f);
+        add(waypoint::Rescue,965,716,136,63,31.5,f);
 #endif
         for(int i=0;i<5;i++){
             double k=reveal((dt-.036*i)/.295);
@@ -955,16 +981,19 @@ bool Interface::accept(Command& cmd,int id,InputType type,double now){
     else if(id==52 && (fruitStored || fruitHeld))cmd.order=Order::Satchel;
     else if(id==30 || id==52){locateApple=id==52;cmd.order=Order::Map;}
     else if(id==31){if(!windows.gm.open)gmTab=3;cmd.order=Order::GM;}
-    else if(id==33){chart.directory=false;chart.nearMe();}
-    else if(id==34){chart.directory=false;chart.overview();}
-    else if(id==35){chart.directory=false;chart.next();}
-    else if(id==waypoint::Directory){chart.directory=!chart.directory;chart.denied=false;}
+    else if(id==33){chart.fold();chart.nearMe();}
+    else if(id==34){chart.fold();chart.overview();}
+    else if(id==35)chart.next();
+    else if(id==waypoint::People)chart.toggle(LiveMap::Drawer::People);
+    else if(id==waypoint::Directory)chart.toggle(LiveMap::Drawer::Shrines);
+    else if(waypoint::marker(id) && chart.drawer==LiveMap::Drawer::People){
+        chart.focus(LiveMap::Fruit+id-waypoint::Marker);chart.fold();
+    }
     else if(id==waypoint::Rescue || id==waypoint::Alert){flightRequest=rescueRequest;trouble.dismiss(trouble.prior);}
     else if(id==waypoint::Dismiss)trouble.dismiss(trouble.prior);
     else if(id==waypoint::Fly && chart.destination()>=0)flightRequest=chart.destination();
-    else if(id>=waypoint::First && id<waypoint::Fly && chart.directory)flightRequest=id-waypoint::First;
+    else if(id>=waypoint::First && id<waypoint::Fly && chart.drawer==LiveMap::Drawer::Shrines)flightRequest=id-waypoint::First;
     else if(id==37 || id==38)chart.setZoom(chart.zoom()+(id==37?-.075:.075));
-    else if(id==92)cmd.order=Order::GM;
     else if(id==93)cmd.order=Order::Map;
     else if(id==54)cmd.order=Order::CloseMap;
     else if(id==56)cmd.order=Order::CloseGM;
