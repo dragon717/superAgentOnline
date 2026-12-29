@@ -55,7 +55,7 @@ struct ArmWindows {
     // Keep the group centred even when the side menu opens. Its right
     // edge fits both eye frusta without shifting the grip mid-gesture.
     static double pivot(Layer l){return mid(l)+(l==Map?160.:0.);}
-    static double extent(Layer l,bool right){return l==Map && right?618.:295.;}
+    static double extent(Layer l,bool rightEdge){return l==Map && rightEdge?618.:295.;}
     static double angle(double a){return std::remainder(a,2.*pi);}
     void place(Layer id,double yaw){
         auto& w=get(id);
