@@ -84,7 +84,20 @@ struct Survey {
     std::vector<std::vector<size_t>> rows{2502};
     static int bin(double y){return std::clamp(int((y+5002.)*.25),0,2501);}
     Survey(const World& w){
-        for(auto& part:w.parts) for(auto& t:part.tris){
+        // Classify the authored render layers independently of the walker.
+        // The wheel track at the pier sits 11 mm over the actual soil.
+        // Verify that no such layer has entered the collision set, then
+        // survey every raw triangle in the structural parts as before.
+        std::vector<bool> visual;
+        for(const auto& part:w.parts){
+            const auto& name=part.name;
+            visual.push_back(name=="F01.Wainway" || name=="F01.RoadVerge" || name=="F01.River" ||
+                             name=="F01.FrontierGrass" || name.find("F01.Biome")==0);
+        }
+        for(const auto& ref:w.faces)
+            if(visual.at(ref.part))throw std::runtime_error("decorative collider: "+w.parts[ref.part].name);
+        for(size_t i=0;i<w.parts.size();++i)if(!visual[i])for(const auto& t:w.parts[i].tris){
+            const auto& part=w.parts[i];
             Face f(part,t);
             if(f.z0>111 || f.z1<-.01) continue;
             for(int j=bin(f.y0-.31);j<=bin(f.y1+.31);++j) rows[j].push_back(faces.size());
