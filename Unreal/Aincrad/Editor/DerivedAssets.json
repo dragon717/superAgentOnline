@@ -48,7 +48,7 @@
   },
   "controls": {
     "ScaleGM/RenderLab.wasm": "6b027318d4b540afe8c6d48a053d55d326b66d182a1f68cc7fe8c7e39d708839",
-    "ScaleGM/ResidentDesk.wasm": "8477d7a80a8a2e008260f2d2bd3426c1a1793d14a67adb1ee549f7f6ced32a80"
+    "ScaleGM/ResidentDesk.wasm": "91ac0cc85d53350bf9a0ee90fdb498118772e25c6cc40f8a6d90dd0049a7c43c"
   },
   "boar": {
     "ScaleGM/wildlife/Boar.glb": "788ce36c483ff10308b424ad5073cb9f38b8d301e18610c8a4244e4e3a006b46"
