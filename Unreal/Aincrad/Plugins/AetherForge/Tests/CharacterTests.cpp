@@ -1,4 +1,5 @@
 #include "Courier.h"
+#include "af/FeatherWing.h"
 #include "af/CharacterAdjuster.h"
 #include "Sensation.h"
 #include "af/CourierWeave.h"
@@ -191,5 +192,41 @@ void expression(){
     std::printf("expression vertices=%zu active=%zu bind_us=%.3f dense_us=%.3f cached_us=%.3f speedup=%.2fx positions_equal=101/101\n",
         m.size(),e.affected,bind,median(baseline),median(fast),median(baseline)/median(fast));
 }
+void wingFeature(){
+    Jobs jobs(2);
+    int tried=0;
+    for(auto kind:{AssetKind::Character,AssetKind::Monster}){
+        for(int count:{3,4,5,7,8}){
+            GeoRecipe host(kind,101+count);
+            const bool monster=kind==AssetKind::Monster;
+            // Different host, depth, span, shoulder height and body plan.
+            const float z=monster?1.15f:1.44f;
+            const float width=monster?.37f:.19f;
+            host.oval(27,{0,0,z-.14f},{width,monster?.81f:.14f,.33f},28,12);
+            Geometry evaluated;
+            EXPECT(evaluated.build(host,jobs));
+            auto body=evaluated.mesh;
+            FeatherWing wing{{width*.94f,monster?.08f:.13f,z},monster?1.92f:.86f,monster?.86f:1.17f,monster?1.21f:.87f,count};
+            EXPECT(wing.attach(host,27,64));
+            EXPECT(host.parts.size()==1+2*size_t(count+1));
+            EXPECT(evaluated.build(host,jobs));
+            EXPECT(audit(evaluated.mesh).closed());
+            for(size_t j=0;j<body.size();j++)EXPECT(length(evaluated.mesh.pos(j)-body.pos(j))==0);
+            auto packet=encode(host);GeoRecipe restored;
+            EXPECT(decode(packet,restored));
+            Geometry cold;EXPECT(cold.build(restored,jobs));
+            EXPECT(cold.mesh.digest()==evaluated.mesh.digest());
+            for(int i=0;i<2*count;i++){
+                auto& materials=cold.mesh.material;
+                EXPECT(std::count(materials.begin(),materials.end(),64+i)>0);
+            }
+            ++tried;
+        }
+    }
+    GeoRecipe unknown;FeatherWing wing;
+    EXPECT(!wing.attach(unknown,0,16) && unknown.parts.empty());
+    GeoRecipe host(AssetKind::Character);wing.count=0;EXPECT(!wing.attach(host,0,16));
+    std::printf("PASS independent wing attachments=%d, unchanged host, recipe round-trip, scope and rejection\n",tried);
 }
-int main(){adjust();garment();testBody();expression();liveActor();}
+}
+int main(){wingFeature();adjust();garment();testBody();expression();liveActor();}

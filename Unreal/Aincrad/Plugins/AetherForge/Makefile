@@ -61,3 +61,5 @@ verify: all
 	"$(BUILD)/af_bench" --mode mesh --reps 5 --strict 1
 	"$(BUILD)/af_bench" --mode texture --reps 3
 -include $(wildcard $(BUILD)/*.d)
+$(BUILD)/af_wayfinder: $(BUILD)/Wayfinder.o $(IO) $(LIB)
+	$(CXX) -pthread $(EXTRA) $^ -o "$@"
