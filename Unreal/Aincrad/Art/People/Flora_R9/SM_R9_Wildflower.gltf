@@ -1,0 +1,24 @@
+{
+  "asset": {"version": "2.0", "generator": "SAO_R9_GroundFlora"},
+  "scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [{"mesh": 0, "name": "SM_R9_Wildflower"}],
+  "buffers": [{"uri": "SM_R9_Wildflower.bin", "byteLength": 40360}],
+  "bufferViews": [
+    {"buffer": 0, "byteOffset": 0, "byteLength": 7680, "target": 34962},
+    {"buffer": 0, "byteOffset": 7680, "byteLength": 7680, "target": 34962},
+    {"buffer": 0, "byteOffset": 15360, "byteLength": 10240, "target": 34962},
+    {"buffer": 0, "byteOffset": 25600, "byteLength": 5120, "target": 34962},
+    {"buffer": 0, "byteOffset": 30720, "byteLength": 2560, "target": 34962},
+    {"buffer": 0, "byteOffset": 33280, "byteLength": 7080, "target": 34963}
+  ],
+  "accessors": [
+    {"bufferView": 0, "componentType": 5126, "count": 640, "type": "VEC3", "min": [-0.300398, -0.032152, -0.359628], "max": [0.257236, 0.515752, 0.277431]},
+    {"bufferView": 1, "componentType": 5126, "count": 640, "type": "VEC3"},
+    {"bufferView": 2, "componentType": 5126, "count": 640, "type": "VEC4"},
+    {"bufferView": 3, "componentType": 5126, "count": 640, "type": "VEC2"},
+    {"bufferView": 4, "componentType": 5121, "normalized": true, "count": 640, "type": "VEC4"},
+    {"bufferView": 5, "componentType": 5125, "count": 1770, "type": "SCALAR"}
+  ],
+  "meshes": [{"name": "SM_R9_Wildflower", "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TANGENT": 2, "TEXCOORD_0": 3, "COLOR_0": 4}, "indices": 5}]}]
+}

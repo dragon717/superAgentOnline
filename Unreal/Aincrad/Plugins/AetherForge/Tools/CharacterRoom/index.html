@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>A02 · 角色参数调整器</title>
+<link rel="icon" href="data:,"><link rel="stylesheet" href="room.css">
+<body>
+<header><strong>角色参数调整器 <a href="/residents/?id=K03" class="residentLink">居民精调 ↗</a></strong>
+  <div class="bar" aria-label="视角" id="views"><button data-deg="0">正面</button><button data-deg="45">斜面</button><button data-deg="90">侧面</button><button data-deg="180">背面</button></div>
+  <div class="bar eyeChoice" id="eyeChoice" role="group" aria-label="第一人称视点"><button data-eye="-1" aria-pressed="false">左眼</button><button data-eye="0" aria-pressed="true">中央</button><button data-eye="1" aria-pressed="false">右眼</button></div>
+  <div class="actions"><button id="portrait" aria-pressed="false">脸部</button><button id="trial" aria-pressed="false">动态测试</button><button id="run">播放演示</button></div>
+</header>
+<main>
+ <div id="view">
+   <canvas id="picture" width="1920" height="1080" aria-label="可拖动旋转的 AF 三维模型"></canvas>
+   <output id="status" role="status">正在生成 AF 角色…</output>
+   <div id="modes" class="bar"><button data-step="0">素体</button><button data-step="1">完整着装</button><button data-step="2">布料仿真</button></div>
+   <div class="transport"><button id="trialPlay">重播</button><button id="quarter" aria-pressed="false" title="从落步开始四分之一速回放">¼ 速</button><input type="range" id="time" aria-label="时间" min="0" max="12" step=".01" value="0"><button id="push" aria-pressed="false">按压</button><button id="stress" aria-pressed="false">受压区</button></div>
+   <button id="fit" type="button" title="恢复相机">复位</button>
+ </div>
+ <aside>
+   <div class="heading"><strong>角色配方</strong><button id="reset">恢复默认</button></div>
+   <p class="shapeNote">当前体尺由 AF 配方生成。</p>
+   <p class="testNote">左侧拖动旋转，右侧拖动移动测量垫。双眼共用一套形变。</p>
+   <details id="dynamics"><summary>软组织与视角</summary>
+    <div class="bar quick" id="quick"><button data-index="0">轻支撑</button><button data-index="1">常规</button><button data-index="2">高支撑</button></div>
+    <section id="motion"></section></details>
+   <section id="main"></section>
+   <div class="checks"><label><input type="checkbox" id="hair">头发</label><label><input type="checkbox" id="clay" checked>灰模</label><label title="全身使用精模，五官特写自动使用精模"><input type="checkbox" id="quality">精模</label></div>
+   <div id="clothTools" hidden>
+    <div id="scrub" hidden><div class="scrubHead"><button id="windPlay">播放</button><output id="windClock" for="windFrame"></output></div><input id="windFrame" aria-label="布料帧" type="range" min="0" max="120" step="1" value="0">
+      <label class="wind">侧风速度<input id="windSpeed" type="number" min="0" max="8" step="0.05" value="1.85">m/s</label>
+    </div>
+    <label title="仅隐藏左侧披风的渲染，仿真照常"><input type="checkbox" id="seeSkirt">查看披风下层</label>
+    <label title="用同体尺的独立素体检查从衣面露出的躯干"><input type="checkbox" id="inspectFit">躯干穿插检查</label>
+    <p id="fitHint" hidden>橙色为素体外露，紫色为后髋附近可见的裤层。仅检查当前视角。</p>
+   </div>
+   <details id="appearance"></details>
+   <details id="morphs"><summary>五官与脸型</summary><section id="traits"></section></details>
+   <details><summary>体型细调</summary><section id="more"></section></details>
+
+   <div class="facts"><span>肩高 <b id="shoulder"></b></span><span>髋高 <b id="hip"></b></span><span>膝高 <b id="knee"></b></span></div>
+   <div class="recipeButtons"><button id="variant">派生</button><button id="importRecipe">载入</button><button id="export">导出配方</button></div>
+   <input id="file" type="file" accept=".json,application/json" hidden>
+   <div class="note" id="diagnostics"></div>
+ </aside>
+</main>
+<script type="module" src="room.js"></script>
+</body></html>

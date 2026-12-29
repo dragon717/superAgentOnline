@@ -1,0 +1,307 @@
+{
+  "meshes": {
+    "SM_R8_Maple_Trunk": {
+      "name": "SM_R8_Maple_Trunk",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Maple_Trunk.SM_R8_Maple_Trunk",
+      "verts": 5098,
+      "tris": 7148,
+      "expectedTris": 7148,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": -19.63,
+      "maxZ_cm": 462.85,
+      "sizeX_cm": 474.66,
+      "sizeY_cm": 486.55,
+      "uv0VRange": [
+        null,
+        null
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Maple_Leaves": {
+      "name": "SM_R8_Maple_Leaves",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Maple_Leaves.SM_R8_Maple_Leaves",
+      "verts": 85260,
+      "tris": 79170,
+      "expectedTris": 79170,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": 135.66,
+      "maxZ_cm": 473.42,
+      "sizeX_cm": 505.05,
+      "sizeY_cm": 524.37,
+      "uv0VRange": [
+        0.0,
+        0.995
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Ginkgo_Trunk": {
+      "name": "SM_R8_Ginkgo_Trunk",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Ginkgo_Trunk.SM_R8_Ginkgo_Trunk",
+      "verts": 11237,
+      "tris": 13807,
+      "expectedTris": 13807,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": -16.91,
+      "maxZ_cm": 536.14,
+      "sizeX_cm": 563.02,
+      "sizeY_cm": 545.08,
+      "uv0VRange": [
+        null,
+        null
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Ginkgo_Leaves": {
+      "name": "SM_R8_Ginkgo_Leaves",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Ginkgo_Leaves.SM_R8_Ginkgo_Leaves",
+      "verts": 69020,
+      "tris": 73080,
+      "expectedTris": 73080,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": 162.1,
+      "maxZ_cm": 549.29,
+      "sizeX_cm": 597.67,
+      "sizeY_cm": 578.3,
+      "uv0VRange": [
+        0.0,
+        0.98
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Broadleaf_Trunk": {
+      "name": "SM_R8_Broadleaf_Trunk",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Broadleaf_Trunk.SM_R8_Broadleaf_Trunk",
+      "verts": 3977,
+      "tris": 5298,
+      "expectedTris": 5298,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": -15.36,
+      "maxZ_cm": 537.06,
+      "sizeX_cm": 602.82,
+      "sizeY_cm": 587.58,
+      "uv0VRange": [
+        null,
+        null
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Broadleaf_Leaves": {
+      "name": "SM_R8_Broadleaf_Leaves",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Broadleaf_Leaves.SM_R8_Broadleaf_Leaves",
+      "verts": 43848,
+      "tris": 43848,
+      "expectedTris": 43848,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": 181.64,
+      "maxZ_cm": 552.05,
+      "sizeX_cm": 643.8,
+      "sizeY_cm": 619.46,
+      "uv0VRange": [
+        0.0,
+        0.99
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Sakura_Trunk": {
+      "name": "SM_R8_Sakura_Trunk",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Sakura_Trunk.SM_R8_Sakura_Trunk",
+      "verts": 4588,
+      "tris": 6081,
+      "expectedTris": 6081,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": -21.77,
+      "maxZ_cm": 453.74,
+      "sizeX_cm": 601.75,
+      "sizeY_cm": 496.11,
+      "uv0VRange": [
+        null,
+        null
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Sakura_Leaves": {
+      "name": "SM_R8_Sakura_Leaves",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Sakura_Leaves.SM_R8_Sakura_Leaves",
+      "verts": 94395,
+      "tris": 63945,
+      "expectedTris": 63945,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": 136.98,
+      "maxZ_cm": 469.9,
+      "sizeX_cm": 631.97,
+      "sizeY_cm": 525.84,
+      "uv0VRange": [
+        0.0,
+        0.95
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Golden_Trunk": {
+      "name": "SM_R8_Golden_Trunk",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Golden_Trunk.SM_R8_Golden_Trunk",
+      "verts": 4286,
+      "tris": 5674,
+      "expectedTris": 5674,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": -15.18,
+      "maxZ_cm": 564.26,
+      "sizeX_cm": 602.92,
+      "sizeY_cm": 568.98,
+      "uv0VRange": [
+        null,
+        null
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Golden_Leaves": {
+      "name": "SM_R8_Golden_Leaves",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Golden_Leaves.SM_R8_Golden_Leaves",
+      "verts": 48384,
+      "tris": 48384,
+      "expectedTris": 48384,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": 169.84,
+      "maxZ_cm": 587.57,
+      "sizeX_cm": 636.23,
+      "sizeY_cm": 606.72,
+      "uv0VRange": [
+        0.0,
+        0.99
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Conifer_Trunk": {
+      "name": "SM_R8_Conifer_Trunk",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Conifer_Trunk.SM_R8_Conifer_Trunk",
+      "verts": 4933,
+      "tris": 6831,
+      "expectedTris": 6831,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": -11.68,
+      "maxZ_cm": 855.92,
+      "sizeX_cm": 602.58,
+      "sizeY_cm": 615.43,
+      "uv0VRange": [
+        null,
+        null
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Conifer_Leaves": {
+      "name": "SM_R8_Conifer_Leaves",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Conifer_Leaves.SM_R8_Conifer_Leaves",
+      "verts": 83028,
+      "tris": 52836,
+      "expectedTris": 52836,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": 102.66,
+      "maxZ_cm": 891.14,
+      "sizeX_cm": 676.87,
+      "sizeY_cm": 691.74,
+      "uv0VRange": [
+        0.0,
+        0.99
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Shrub_Trunk": {
+      "name": "SM_R8_Shrub_Trunk",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Shrub_Trunk.SM_R8_Shrub_Trunk",
+      "verts": 4138,
+      "tris": 5489,
+      "expectedTris": 5489,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": -9.52,
+      "maxZ_cm": 121.68,
+      "sizeX_cm": 290.85,
+      "sizeY_cm": 281.46,
+      "uv0VRange": [
+        null,
+        null
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    },
+    "SM_R8_Shrub_Leaves": {
+      "name": "SM_R8_Shrub_Leaves",
+      "path": "/Game/Runtime/FoliageR8/SM_R8_Shrub_Leaves.SM_R8_Shrub_Leaves",
+      "verts": 36162,
+      "tris": 36162,
+      "expectedTris": 36162,
+      "lossless": true,
+      "naniteEnabled": false,
+      "minZ_cm": -7.76,
+      "maxZ_cm": 139.16,
+      "sizeX_cm": 323.27,
+      "sizeY_cm": 307.13,
+      "uv0VRange": [
+        0.0,
+        0.99
+      ],
+      "recomputeNormals": null,
+      "recomputeTangents": null,
+      "naniteExplicitTangents": true,
+      "materialBound": true
+    }
+  },
+  "meshBoundsHeightM": {
+    "Maple": 4.9305,
+    "Ginkgo": 5.662,
+    "Broadleaf": 5.6741,
+    "Sakura": 4.9167,
+    "Golden": 6.0275,
+    "Conifer": 9.0282,
+    "Shrub": 1.4868
+  }
+}

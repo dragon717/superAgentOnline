@@ -1,0 +1,8 @@
+owner=character
+threads=11 seed=9968540799781137457
+mesh cold_ms=8.550 median_ms=7.733 worst_ms=8.802 limit_ms=200.000 budget=PASS samples=9
+vertices=262251 triangles=521198 components=833 boundary=0 nonmanifold=0 flipped=0 degenerate=0 bowties=0 invalid=0 euler=1652 audit_ms=55.503
+mesh_bytes=15957663 arena_bytes=953088 rss_mib=79.91 recipe_bytes=31790 pruned=96 merged=4312 sampled=139968 digest=999652ab54403929
+obj_ms=168.19 views_ms=4134.55
+hair_edit_ms=1.020 updated=55 parts=326
+peak_rss_mib=217.00 rss_limit_mib=256.0 correctness=PASS budget=PASS strict=1

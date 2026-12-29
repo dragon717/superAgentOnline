@@ -1,0 +1,10 @@
+#afExchange{width:min(515px,93vw);border:1px solid #d7dfdc;background:#fcfdfa;color:#193430;padding:24px;border-radius:15px;box-shadow:0 20px 72px #192e2e38}
+#afExchange::backdrop{background:#13262bb0}
+#afExchange strong{font-size:18px}
+#afExchange p{font-size:13px;color:#485e59;line-height:1.65;margin:8px 0 12px}
+#afExchange textarea{display:block;width:100%;height:min(310px,39dvh);resize:vertical;font:13px/1.5 Menlo,monospace;background:#f0f6f3;color:#174d42;border:1px solid #c2dbd1;border-radius:7px;padding:11px}
+#afExchange output{display:block;margin:12px 0;color:#5c6c65;font-size:12px;min-height:19px}
+#afExchange div{display:flex;gap:9px;justify-content:flex-end}
+#afExchange button{display:block;padding:6px 13px;font-size:13px;border:1px solid #cedad5}
+#afExchange button[data-id=close]{margin-right:auto;border:none}
+#afExchange button[data-id=apply]{background:#05695f;color:#fff;border-color:#05695f}

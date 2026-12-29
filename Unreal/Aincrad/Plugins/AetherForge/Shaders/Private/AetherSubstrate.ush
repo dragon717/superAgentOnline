@@ -1,0 +1,13 @@
+#ifndef AETHERFORGE_SUBSTRATE
+#define AETHERFORGE_SUBSTRATE
+// Linear shader outputs for the Diffuse Albedo, F0, Roughness and Normal pins of a Substrate slab.
+void AFSubstrateSlab(float3 BaseColor,float3 NormalDX,float Metallic,float Specular,float Roughness,
+                     out float3 DiffuseAlbedo,out float3 F0,out float3 TangentNormal,out float SlabRoughness){
+    float3 base=clamp(BaseColor,.025,.88);
+    float metal=saturate(Metallic);
+    F0=lerp(float3(.08,.08,.08)*saturate(Specular),base,metal);
+    DiffuseAlbedo=(1-metal)*base*(1-F0);
+    TangentNormal=normalize(NormalDX*2-1);
+    SlabRoughness=clamp(Roughness,.045,1.);
+}
+#endif

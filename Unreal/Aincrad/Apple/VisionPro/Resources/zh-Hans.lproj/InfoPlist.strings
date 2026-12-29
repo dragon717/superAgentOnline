@@ -1,0 +1,5 @@
+"NSHandsTrackingUsageDescription" = "在原野中用手拿取物品、施法、格挡和触碰菜单。";
+"NSWorldSensingUsageDescription" = "允许感知周围空间的表面和布局。";
+"NSAccessoryTrackingUsageDescription" = "跟踪已配对的空间手柄，用于瞄准和操作物品。";
+"NSMicrophoneUsageDescription" = "用于语音试音、启动和持杖施法。";
+"NSSpeechRecognitionUsageDescription" = "识别试音文字和游戏口令。默认在设备上识别，允许联网后音频可能发送给 Apple。";

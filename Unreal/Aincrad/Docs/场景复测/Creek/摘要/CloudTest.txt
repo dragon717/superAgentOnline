@@ -1,0 +1,47 @@
+SAO_R9_VINES_MOUNTED components=9 instances=15 active=1
+SAO_R9_HISM_INIT treePairs=7/7 ground=6/6 cliffs=48 vines=15 activeTree=1 activeGround=1 activeVines=1
+SAO_GROVE Legacy Vines.bin skipped (replaced by R9 3D spiral vine HISM)
+SAO_GROVE instances=551121 patches=55607 fireflyClouds=3 holoReady=1 realTrees=1 realLeaf=1 realParts=28 vines=0 vineParts=0
+SAO_RESIDENT_HEADS loaded=1
+SAO_PLAYER_FLOOR Field.regions anchor=-92.0,-4336.0 pages=live
+SAO_DREAM_LIGHTING_R7 init lanterns=45 fogs=12 blockers=14 cloud=1 gobo=1 waterfall=1
+SAO_FIELD_START objects=1 sound_slots=43
+SAO_RUNTIME ticks=1 tracked=1 wall=0.00s mode=1
+SAO_RUNTIME ticks=8 tracked=8 wall=1.14s mode=1
+ENV_GEOMETRY id=0 authored=222215 moving=72601 fixed_bodies=3 triangles=248856
+TIDE_SCULPT 0 pts=222215 triangles=248856
+ENV_GEOMETRY id=1 authored=191455 moving=101028 fixed_bodies=2 triangles=217596
+TIDE_SCULPT 1 pts=191455 triangles=217596
+SAO_TIDE travel creek=1 foot=234.000,-2839.000,4.079 faces=261
+SAO_RUNTIME ticks=60 tracked=60 wall=6.77s mode=2
+SAO_TIDE time=5.583 event=prepare actor=1 target=0
+SAO_TIDE time=6.167 event=lock actor=1 target=0
+SAO_TIDE time=7.250 event=horn actor=1 target=0
+SAO_TIDE time=7.350 event=prepare actor=0 target=1
+SAO_TIDE time=7.467 event=break actor=1 target=5
+SAO_TIDE time=7.517 event=clash actor=1 target=0
+SAO_TIDE time=8.183 event=lock actor=0 target=1
+FIELD_FRAME name=sky-0 xyz=234.000,-2839.000,4.079 clock=8.67 tab=0 count=2
+CREEK_CPU input=0.009 sim=0.011 skin=1.983 stream=0.152 objects=4.775 upload=26.490 hud=0.009 lighting=0.009 rest=0.611 patches=1 trees=0 cover=0
+CREEK_COST test=sky-0 median=47.300 game=43.954 render=44.559 gpu=48.631 p95=53.998 trees=495 cover=17052
+FIELD_FRAME name=sky-1 xyz=234.000,-2839.000,4.079 clock=8.67 tab=0 count=2
+CREEK_COST test=sky-1 median=43.806 game=43.687 render=4.695 gpu=38.899 p95=52.824 trees=495 cover=17052
+FIELD_FRAME name=sky-2 xyz=234.000,-2839.000,4.079 clock=8.67 tab=0 count=2
+SAO_RUNTIME ticks=300 tracked=300 wall=19.89s mode=2
+CREEK_CPU input=0.006 sim=0.000 skin=0.002 stream=0.003 objects=4.790 upload=26.416 hud=0.009 lighting=0.008 rest=0.655 patches=1 trees=0 cover=0
+CREEK_COST test=sky-2 median=46.238 game=46.143 render=4.600 gpu=35.006 p95=58.928 trees=495 cover=17052
+FIELD_FRAME name=sky-3 xyz=234.000,-2839.000,4.079 clock=8.67 tab=0 count=2
+CREEK_CPU input=0.004 sim=0.000 skin=0.001 stream=0.002 objects=4.763 upload=28.478 hud=0.010 lighting=0.009 rest=0.701 patches=1 trees=0 cover=0
+CREEK_COST test=sky-3 median=48.238 game=48.922 render=5.020 gpu=35.874 p95=90.453 trees=495 cover=17052
+FIELD_FRAME name=sky-4 xyz=234.000,-2839.000,4.079 clock=8.67 tab=0 count=2
+CREEK_COST test=sky-4 median=47.966 game=48.116 render=5.420 gpu=34.419 p95=53.742 trees=495 cover=17052
+CREEK_CPU input=0.006 sim=0.000 skin=0.001 stream=0.003 objects=4.990 upload=32.650 hud=0.010 lighting=0.009 rest=0.891 patches=1 trees=0 cover=0
+FIELD_FRAME name=sky-5 xyz=234.000,-2839.000,4.079 clock=8.67 tab=0 count=2
+CREEK_COST test=sky-5 median=44.985 game=44.271 render=4.853 gpu=32.780 p95=50.402 trees=495 cover=17052
+FIELD_FRAME name=sky-6 xyz=234.000,-2839.000,4.079 clock=8.67 tab=0 count=2
+CREEK_CPU input=0.005 sim=0.000 skin=0.001 stream=0.003 objects=4.774 upload=28.164 hud=0.010 lighting=0.009 rest=0.720 patches=1 trees=0 cover=0
+CREEK_COST test=sky-6 median=44.635 game=44.870 render=4.785 gpu=37.773 p95=51.377 trees=495 cover=17052
+FIELD_FRAME name=sky-7 xyz=234.000,-2839.000,4.079 clock=8.67 tab=0 count=2
+CREEK_CPU input=0.004 sim=0.000 skin=0.002 stream=0.003 objects=4.863 upload=30.176 hud=0.009 lighting=0.008 rest=0.971 patches=1 trees=0 cover=0
+CREEK_COST test=sky-7 median=48.861 game=49.046 render=5.802 gpu=49.571 p95=53.728 trees=495 cover=17052
+FIELD_DONE mode=cloudcost ok=1

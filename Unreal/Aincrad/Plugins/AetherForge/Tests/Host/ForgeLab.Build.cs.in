@@ -1,0 +1,7 @@
+using UnrealBuildTool;
+public class ForgeLab:ModuleRules {
+    public ForgeLab(ReadOnlyTargetRules Target):base(Target){
+        PCHUsage=PCHUsageMode.NoPCHs;
+        PublicDependencyModuleNames.AddRange(new[]{"Core","CoreUObject","Engine","AetherForge","RenderCore","RHI","GeometryFramework","GeometryCore"});
+    }
+}

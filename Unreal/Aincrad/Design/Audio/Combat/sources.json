@@ -1,0 +1,59 @@
+{
+  "Duasun": {
+    "title": "Hammer and anvil",
+    "author": "Duasun",
+    "license": "CC0 1.0",
+    "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://freesound.org/people/Duasun/sounds/321889/",
+    "file": "Duasun.mp3",
+    "downloaded": "https://cdn.freesound.org/previews/321/321889_5503971-hq.mp3",
+    "sha256": "f665894920533539551683ab82b51fd5d92ede34c0dec97bc2cf23ad1ee2a345",
+    "checked": "2026-12-26"
+  },
+  "SamsterBirdies": {
+    "title": "Hammering on Anvil",
+    "author": "SamsterBirdies",
+    "license": "CC0 1.0",
+    "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://freesound.org/people/SamsterBirdies/sounds/363169/",
+    "file": "SamsterBirdies.mp3",
+    "downloaded": "https://cdn.freesound.org/previews/363/363169_5487341-hq.mp3",
+    "sha256": "627c31bd0eccbc799aec7106b009e333ff4062adf497543aecf5371590075b13",
+    "checked": "2026-12-26"
+  },
+  "Kastenfrosch": {
+    "title": "Blacksmith Hammer",
+    "author": "Kastenfrosch",
+    "license": "CC0 1.0",
+    "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "source": "https://freesound.org/people/Kastenfrosch/sounds/521972/",
+    "file": "Kastenfrosch.mp3",
+    "downloaded": "https://cdn.freesound.org/previews/521/521972_311243-hq.mp3",
+    "sha256": "4fa896b73a67316ffe29592e799d2157ee26f8a2d184ad52aed81d66a53633f3",
+    "checked": "2026-12-26"
+  },
+  "sfx_hog": {
+    "author": "OpenAI Sound",
+    "origin": "generated for SAO, 2026-12-26",
+    "license": "使用账户适用的服务条款，另行保留生成记录",
+    "prompt": "prompts.json#hog",
+    "file": "sfx_hog.wav",
+    "sha256": "89a11a7d52724440474a551179e06bbbb8a1e6f1ef0fbaec8470c498d4433dc8"
+  },
+  "sfx_iron": {
+    "author": "OpenAI Sound",
+    "origin": "generated for SAO, 2026-12-26",
+    "license": "使用账户适用的服务条款，另行保留生成记录",
+    "prompt": "prompts.json#iron",
+    "file": "sfx_iron.wav",
+    "sha256": "b44e0505b11f586d8434ca04b3fe53967818e5f04dcd0ac95284d5888a035168"
+  },
+  "sfx_blunt": {
+    "author": "OpenAI Sound",
+    "origin": "generated for SAO, 2026-12-26",
+    "license": "使用账户适用的服务条款，另行保留生成记录",
+    "prompt": "prompts.json#blunt",
+    "file": "sfx_blunt.wav",
+    "sha256": "1bb3b76cc456a8cfbecfb30947eb57db70bf7930f220aa579d240fc3fb4af681"
+  }
+}

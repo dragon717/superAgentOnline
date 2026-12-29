@@ -1,0 +1,24 @@
+{
+  "asset": {"version": "2.0", "generator": "SAO_R9_GroundFlora"},
+  "scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [{"mesh": 0, "name": "SM_R9_WaterLily"}],
+  "buffers": [{"uri": "SM_R9_WaterLily.bin", "byteLength": 22128}],
+  "bufferViews": [
+    {"buffer": 0, "byteOffset": 0, "byteLength": 4176, "target": 34962},
+    {"buffer": 0, "byteOffset": 4176, "byteLength": 4176, "target": 34962},
+    {"buffer": 0, "byteOffset": 8352, "byteLength": 5568, "target": 34962},
+    {"buffer": 0, "byteOffset": 13920, "byteLength": 2784, "target": 34962},
+    {"buffer": 0, "byteOffset": 16704, "byteLength": 1392, "target": 34962},
+    {"buffer": 0, "byteOffset": 18096, "byteLength": 4032, "target": 34963}
+  ],
+  "accessors": [
+    {"bufferView": 0, "componentType": 5126, "count": 348, "type": "VEC3", "min": [-0.442525, 0.020000, -0.383467], "max": [0.380780, 0.180157, 0.251128]},
+    {"bufferView": 1, "componentType": 5126, "count": 348, "type": "VEC3"},
+    {"bufferView": 2, "componentType": 5126, "count": 348, "type": "VEC4"},
+    {"bufferView": 3, "componentType": 5126, "count": 348, "type": "VEC2"},
+    {"bufferView": 4, "componentType": 5121, "normalized": true, "count": 348, "type": "VEC4"},
+    {"bufferView": 5, "componentType": 5125, "count": 1008, "type": "SCALAR"}
+  ],
+  "meshes": [{"name": "SM_R9_WaterLily", "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TANGENT": 2, "TEXCOORD_0": 3, "COLOR_0": 4}, "indices": 5}]}]
+}

@@ -1,0 +1,1796 @@
+{
+  "schemaVersion": "1.1.0",
+  "coordinateSystem": "SAO-Metric-ZUp-RightHanded",
+  "meta": {
+    "title": "木鸟领域 · Super Agent Online 空间知识孪生",
+    "subtitle": "艾恩葛朗特百层沙盘 × 模块化技术数字大脑",
+    "baseline": "UE 5.9.0 · 12-29 工作区 / VP v95",
+    "updatedAt": "2026-12-29 21:13 (+08:00)",
+    "totalFloors": 100,
+    "baseDiameterMeters": 10000,
+    "totalHeightMeters": 10860,
+    "f100FloorMeters": 10751.4,
+    "citadelTopMeters": 13208.4
+  },
+  "tower": {
+    "levelRiseMeters": 108.6,
+    "clearHeightMeters": 100.0,
+    "slabThicknessMeters": 8.6,
+    "radiusKnots": [
+      [
+        0,
+        5000
+      ],
+      [
+        1,
+        4982
+      ],
+      [
+        9,
+        4730
+      ],
+      [
+        16,
+        4620
+      ],
+      [
+        24,
+        4340
+      ],
+      [
+        33,
+        4220
+      ],
+      [
+        41,
+        4040
+      ],
+      [
+        47,
+        3660
+      ],
+      [
+        55,
+        3500
+      ],
+      [
+        62,
+        3230
+      ],
+      [
+        68,
+        3110
+      ],
+      [
+        74,
+        2700
+      ],
+      [
+        78,
+        2470
+      ],
+      [
+        84,
+        2180
+      ],
+      [
+        89,
+        2000
+      ],
+      [
+        94,
+        1750
+      ],
+      [
+        97,
+        1480
+      ],
+      [
+        99,
+        1190
+      ]
+    ],
+    "civilizations": [
+      {
+        "id": "civ-1",
+        "index": 1,
+        "floorStart": 1,
+        "floorEnd": 20,
+        "name": "欧洲中世纪 · 起始与风见原野",
+        "subtitle": "石构城邦 · 草坡河谷 · 首套落地文明",
+        "status": "implemented",
+        "statusLabel": "F01 主体实装 · F02 局部衔接",
+        "color": "#6fa684",
+        "accentColor": "#c9a268",
+        "rimColor": "#e5ded0",
+        "motif": "medieval",
+        "livingStyle": "以南端起始之城为核心聚落，居民在东街市集经营工坊、织布与烘焙，旅人与冒险者出北门穿越风见原野、星落溪谷与翡翠湖，向最北迷宫塔推进。",
+        "resourceLoop": "石材采自崖谷、原木取自北门七树种林地、水源沿星落溪三段瀑布汇入翡翠湖并灌溉农牧；玩家修桥、种花与砍伐都会留下持久世界痕迹。",
+        "interFloorFlow": "城中转移门蓝光与最北 600 级迷宫阶梯双路联通；F01→F02 已在 C++ 源码打通层板洞口与独立天空校验基准。",
+        "signatureTwist": "高差丰富的原野气候、可破坏年轮生长树、星落溪双巨兽领地生态，以及“透视进入→苹果落入掌心”的第四面墙起点。",
+        "notes": "可随时在此改写 L01–L20 生态细节；当前为 UE 5.9 与 Vision Pro 首轮验收核心区。",
+        "docLink": "/docs/wiki/游戏内功能与系统全景.md",
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_high_bank.jpg",
+            "caption": "星落溪高岸全景（2026-12-27 实拍）"
+          },
+          {
+            "src": "/docs/wiki/assets/creek_habitat.jpg",
+            "caption": "低滩双巨兽交锋与水体反射"
+          }
+        ]
+      },
+      {
+        "id": "civ-2",
+        "index": 2,
+        "floorStart": 21,
+        "floorEnd": 40,
+        "name": "蒸汽与机械浮岛文明",
+        "subtitle": "黄铜齿轮 · 空中栈道 · 动力工坊（提案可改写）",
+        "status": "draft",
+        "statusLabel": "文明构想提案 · 待定稿",
+        "color": "#b88456",
+        "accentColor": "#4e798d",
+        "rimColor": "#ddd3c2",
+        "motif": "steam",
+        "livingStyle": "居民围绕层间压差与地热蒸汽建立工坊城邦，以铜管风道、轨道缆车与齿轮升降台连接裂谷与悬崖工业镇。",
+        "resourceLoop": "开采浮游城夹层矿脉、利用外缘强风与冷凝水驱动蒸汽轮机，产出精密机械义具、飞行滑翔翼与耐压合金装备。",
+        "interFloorFlow": "巨型垂直齿轮井与热气球货栈取代传统石阶，跨层运输依赖居民工会的班次排程。",
+        "signatureTwist": "可亲手扳动阀门改变气压/风道流向，进而改写飞行轨迹、吹散浓雾或瘫痪机械守卫；金属反射与体积蒸汽构成鲜明辨识度。",
+        "notes": "灵感源自统一渲染规范提到的蒸汽文明方向；你可以直接在右侧编辑器修改主题、名称与配色并保存。",
+        "docLink": "/docs/浮游城/持续开发提示词.md",
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_materials.jpg",
+            "caption": "统一 Stylized PBR 材质金属与粗糙度基准"
+          }
+        ]
+      },
+      {
+        "id": "civ-3",
+        "index": 3,
+        "floorStart": 41,
+        "floorEnd": 60,
+        "name": "东方修仙与云海宗门文明",
+        "subtitle": "浮山飞瀑 · 青玉殿宇 · 灵脉云海（提案可改写）",
+        "status": "draft",
+        "statusLabel": "文明构想提案 · 待定稿",
+        "color": "#579f99",
+        "accentColor": "#dfe9e6",
+        "rimColor": "#cfe0de",
+        "motif": "xianxia",
+        "livingStyle": "层内遍布云海浮山与白石飞檐，宗门与散修结庐于绝壁松林间，AI 居民各有修炼志向、师徒传承与山门恩怨。",
+        "resourceLoop": "以云雾灵气、古木药圃与瀑布灵潭维系炼器与阵法；时间与生长魔法在此演进为御剑、聚露与气象阵纹。",
+        "interFloorFlow": "层间云阶与浮空传送阵依托星象潮汐开放，玩家可随宗门商舟或御风借势登临上层。",
+        "signatureTwist": "低重力浮峰与云海能见度随时间剧烈变化，远山采用水墨空气透视与 3DGS 空间化呈现，近景保留写实水流与竹林风动。",
+        "notes": "对应你在渲染路线中提到的“修仙文明”；支持随时编辑改名与调色。",
+        "docLink": "/docs/浮游城/持续开发提示词.md",
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_canopy.jpg",
+            "caption": "树冠透光与空气透视色彩基础"
+          }
+        ]
+      },
+      {
+        "id": "civ-4",
+        "index": 4,
+        "floorStart": 61,
+        "floorEnd": 80,
+        "name": "东方冥府与幽冥古道文明",
+        "subtitle": "朱柱黛瓦 · 彼岸灯河 · 记忆渡口（提案可改写）",
+        "status": "draft",
+        "statusLabel": "文明构想提案 · 待定稿",
+        "color": "#587196",
+        "accentColor": "#b84d4f",
+        "rimColor": "#c7d0dc",
+        "motif": "underworld",
+        "livingStyle": "深蓝长夜与薄雾灯火交织的东方古渡，河畔灯笼随居民记忆明灭；这里是探讨“死亡祛魅”与新旧身份相认的精神核心带。",
+        "resourceLoop": "引渡舟楫、纸灯香火与石碑刻忆维系秩序，旅人在此回望自己在低层留下的温情痕迹与未竟之约。",
+        "interFloorFlow": "无尽长桥与渡船穿过雾海直通上层牌楼，需以亲历见证或信物换取通行。",
+        "signatureTwist": "主色调转向傍晚深蓝与暖红灯火的强冷暖对比，水面倒影与声音方位引导探索，与「死亡后路由选择」主题深度共振。",
+        "notes": "对应你在渲染路线中提到的“东方冥府”与项目记忆中的“死亡祛魅”主题。",
+        "docLink": "/项目记忆.md",
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_lighting.jpg",
+            "caption": "冷暖双光源与空气透视实机参数"
+          }
+        ]
+      },
+      {
+        "id": "civ-5",
+        "index": 5,
+        "floorStart": 81,
+        "floorEnd": 100,
+        "name": "晶穹神殿与红玉终章文明",
+        "subtitle": "象牙巨构 · 穹顶星港 · 第100层红玉宫（提案可改写）",
+        "status": "concept",
+        "statusLabel": "终章构想 · 衔接多世界星港",
+        "color": "#b86d78",
+        "accentColor": "#f1ece2",
+        "rimColor": "#e8dfdb",
+        "motif": "citadel",
+        "livingStyle": "收束至半径 1.19 km 的高空洁白巨构，外缘直接沐浴万米晴空与翻涌云海；第 100 层红玉宫既是攻略终点，也是通往其他 SAO 世界的星港。",
+        "resourceLoop": "汇聚下方四组文明的技艺与故事，见证人类与 AI Agent 共同书写的世界史诗。",
+        "interFloorFlow": "螺旋晶塔直插红玉宫殿堂，登顶后可俯瞰整座百层灯火并打开通往 Super Agent Online 下一个世界的门扉。",
+        "signatureTwist": "万米高空极纯净天光、云海环绕与近乎神圣的空间留白；对应宣传片“从一盏灯拉远看见百层灯火”的终极意象。",
+        "notes": "按 Space.h / Envelope.cpp 真实建模至 F100（100 层标准叠高 10,860 m，F100 底板 10,751.4 m / 半径 1,190 m，含红玉宫尖顶 13,208.4 m）。",
+        "docLink": "/docs/浮游城/考据与取景.md",
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_low_bank.jpg",
+            "caption": "晴空云海与高透光氛围参照"
+          }
+        ]
+      }
+    ],
+    "f01Route": [
+      [
+        0,
+        -4480
+      ],
+      [
+        0,
+        -4250
+      ],
+      [
+        -124,
+        -3910
+      ],
+      [
+        -98,
+        -3640
+      ],
+      [
+        115,
+        -3210
+      ],
+      [
+        157,
+        -2820
+      ],
+      [
+        197,
+        -2510
+      ],
+      [
+        73,
+        -2210
+      ],
+      [
+        -165,
+        -1750
+      ],
+      [
+        -373,
+        -1190
+      ],
+      [
+        -446,
+        -720
+      ],
+      [
+        -233,
+        -60
+      ],
+      [
+        -127,
+        433
+      ],
+      [
+        143,
+        855
+      ],
+      [
+        248,
+        1373
+      ],
+      [
+        392,
+        1861
+      ],
+      [
+        305,
+        2284
+      ],
+      [
+        153,
+        2671
+      ],
+      [
+        173,
+        3027
+      ],
+      [
+        -86,
+        3600
+      ],
+      [
+        -145,
+        3931
+      ],
+      [
+        -132,
+        4243
+      ],
+      [
+        -112,
+        4410
+      ],
+      [
+        -53,
+        4501
+      ],
+      [
+        0,
+        4580
+      ],
+      [
+        0,
+        4640
+      ]
+    ],
+    "f01River": [
+      [
+        -142,
+        -2892,
+        37.5
+      ],
+      [
+        -118,
+        -2874,
+        24.2
+      ],
+      [
+        -74,
+        -2858,
+        23.2
+      ],
+      [
+        -52,
+        -2858,
+        8.2
+      ],
+      [
+        12,
+        -2876,
+        7.8
+      ],
+      [
+        66,
+        -2844,
+        7.5
+      ],
+      [
+        78,
+        -2838,
+        4.8
+      ],
+      [
+        157,
+        -2820,
+        4.3
+      ],
+      [
+        234,
+        -2839,
+        3.8
+      ],
+      [
+        312,
+        -2792,
+        3.0
+      ]
+    ],
+    "f01Landmarks": [
+      {
+        "id": "f01-plaza",
+        "name": "起始之城 · 转移广场",
+        "tag": "南主城入口",
+        "pos": [
+          0,
+          -4800,
+          0
+        ],
+        "status": "vp_verified",
+        "kind": "plaza",
+        "summary": "第一层最南端半径 45 m 圆形广场，设蓝色转移门晶体、铜质嵌线地面与半圆城墙，是玩家进入艾恩葛朗特后的起点与回城锚点。",
+        "details": "遵循《Progressive》卷一定尺：南端半圆主城直径约 1 km，广场至黑铁宫穹顶中心相距 133 m。Vision Pro v71 已实测验证脚下全息网格展开与入场就绪。",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Space.h",
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Capital.cpp"
+        ],
+        "docLink": "/docs/浮游城/考据与取景.md",
+        "gmLinks": [
+          "gm-in-game",
+          "gm-map"
+        ],
+        "relatedBrainIds": [
+          "world-space",
+          "living-world"
+        ],
+        "images": []
+      },
+      {
+        "id": "f01-palace",
+        "name": "黑铁宫与生命之碑",
+        "tag": "城北轴线地标",
+        "pos": [
+          0,
+          -4667,
+          0
+        ],
+        "status": "code_mac_ok",
+        "kind": "palace",
+        "summary": "位于广场正北 133 m，主穹与侧穹构成第一层主城制高点；宫内生命之碑大厅刻录玩家命运，门洞贯通南北街轴。",
+        "details": "在 Capital.cpp 中按米制实体构建，外部可见主穹轮廓并与广场北向步道对齐；不杜撰官方角色名录，保留真实空间纪念性。",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Capital.cpp"
+        ],
+        "docLink": "/docs/浮游城/考据与取景.md",
+        "gmLinks": [
+          "gm-map"
+        ],
+        "relatedBrainIds": [
+          "world-space",
+          "living-world"
+        ],
+        "images": []
+      },
+      {
+        "id": "f01-market",
+        "name": "东街市集 · 6 位常驻居民与工坊",
+        "tag": "生活与社交核心",
+        "pos": [
+          66,
+          -4772,
+          0
+        ],
+        "status": "code_mac_ok",
+        "kind": "market",
+        "summary": "木构街屋、棚布摊位与 6 位常驻市集居民（陶艺师/药师/果商/乐师/铁匠/卫队长）所在；支持 GM-1 8 组 40 项 FACS 表情、毛发试风与 M_ResidentField 材质调试。",
+        "details": "坐标按 LiveMap.h {66, -4772, 0} 核定；另 2 位居民（信使与侦察员）及苹果托盘交互位于北门原野出生点附近。8 位居民与 3D 尺度 GM (46183) 共用同一份 C++ 源码（12-28 实测颅顶误差 <= 0.35 mm，WIP 待随下版装机）。",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Play/LiveMap.h",
+          "Unreal/Aincrad/Source/Aincrad/Play/ResidentControls.h",
+          "Unreal/Aincrad/Docs/角色规范/05-居民表情与毛发.md"
+        ],
+        "docLink": "/docs/wiki/GM全景汇总.md",
+        "gmLinks": [
+          "gm-in-game",
+          "gm-scale"
+        ],
+        "relatedBrainIds": [
+          "characters",
+          "living-world",
+          "xr-interaction"
+        ],
+        "images": [
+          {
+            "src": "/Unreal/Aincrad/Docs/角色规范/图例/居民/居民GM实测.png",
+            "caption": "2026-12-28 仓库实拍 · 第一层居民 GM 表情与毛发控制"
+          },
+          {
+            "src": "/docs/wiki/assets/scale_gm_coat.jpg",
+            "caption": "尺度 GM · 八位居民职业装米制标尺对照"
+          }
+        ]
+      },
+      {
+        "id": "f01-meadow",
+        "name": "北门原野 · 苹果抓取、七树种与年轮树",
+        "tag": "动态生态与破坏",
+        "pos": [
+          -110,
+          -3520,
+          12
+        ],
+        "status": "code_mac_ok",
+        "kind": "forest",
+        "summary": "出城即入战斗空地（{-92, -4336, 9.40}，含信使/侦察员、野猪试炼与 v95 苹果掌心抓取）与起伏草坡林地：7 树种实体树冠、12-28 羽化草边、可砍断年轮树与炎爆土坑，均支持 8 键时溯复原。",
+        "details": "在 BiomeFlora.cpp 与 Climate.h 中按坡度/道路退让生成群落；12-28 新增 PlayerTrees 桌面优化包与羽化草边；R9 阶段收到人类盲审意见，后续按 Stylized PBR 统一收口。",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Spatial/BiomeFlora.cpp",
+          "Unreal/Aincrad/Docs/界面/苹果近手抓取.md",
+          "Unreal/Aincrad/Docs/可破坏地形与年轮生长树设计.md"
+        ],
+        "docLink": "/docs/wiki/游戏内功能与系统全景.md",
+        "gmLinks": [
+          "gm-in-game",
+          "gm-asset"
+        ],
+        "relatedBrainIds": [
+          "world-space",
+          "rendering",
+          "living-world"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_canopy.jpg",
+            "caption": "环境实验室 · 树冠调色与叶片透光"
+          },
+          {
+            "src": "/docs/wiki/assets/gm_env_wind.jpg",
+            "caption": "环境实验室 · 环境风场与枝叶摆动"
+          }
+        ]
+      },
+      {
+        "id": "f01-waterfall",
+        "name": "星落溪 · 三段梯级瀑布",
+        "tag": "水文奇观主景",
+        "pos": [
+          -63,
+          -2858,
+          23
+        ],
+        "status": "code_mac_ok",
+        "kind": "waterfall",
+        "summary": "Geography.h 冻结三段梯级瀑布：上瀑 37.5m→24.2m（落差 13.3m）、中瀑双叠 23.2m→8.2m（宽 22m / 落差 15.0m）、下瀑 7.5m→4.8m（落差 2.7m）。",
+        "details": "地形下切、瀑布水幕、河岸侵蚀岩根、白沙浅滩与藤蔓均读取同一 RiverQuery / WaterfallStage 结构，防止水岩穿模。",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Geography.h"
+        ],
+        "docLink": "/docs/wiki/GM全景汇总.md",
+        "gmLinks": [
+          "gm-in-game"
+        ],
+        "relatedBrainIds": [
+          "world-space",
+          "rendering"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_high_bank.jpg",
+            "caption": "星落溪高岸全景（241, -2850, 11.01）"
+          }
+        ]
+      },
+      {
+        "id": "f01-bridge",
+        "name": "L2 三孔青石拱桥",
+        "tag": "主干道跨溪节点",
+        "pos": [
+          157,
+          -2820,
+          4.3
+        ],
+        "status": "pending",
+        "kind": "bridge",
+        "summary": "南北主干道跨越星落溪下游的三孔石拱桥，衔接山谷道路与翡翠湖三角洲，同时作为“世界怎样认得我（修桥记忆）”的重要空间承载点。",
+        "details": "桥面高程 Z=7.8 m、水面 Z=4.3 m（Geography.h）。人类盲审指出桥上花簇与藤蔓立体感偏纸片、缠绕路径需贴合实体石缝，列为下轮美术精修重点。",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Geography.h",
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Context.cpp"
+        ],
+        "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+        "gmLinks": [
+          "gm-in-game"
+        ],
+        "relatedBrainIds": [
+          "world-space",
+          "rendering",
+          "living-world"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_color.jpg",
+            "caption": "溪谷桥岸与全局调色实拍"
+          }
+        ]
+      },
+      {
+        "id": "f01-giants",
+        "name": "星落溪低滩 · 双巨兽栖息与交锋区",
+        "tag": "巨物生态 · 性能热点",
+        "pos": [
+          234,
+          -2839,
+          4.1
+        ],
+        "status": "risk",
+        "kind": "giants",
+        "summary": "守滩兽（肩高 9.77m / 体长 36.47m）与巡行者（肩高 15.00m / 塔尖 27.95m / 体长 49.50m）活跃于低滩浅水；可敲铜钟或投石声诱。性能红灯：Mac 720p 中位整帧 56.5–60.1 ms，待 GPU 热点剖析。",
+        "details": "GM-1 巨物页签提供一键传送低滩、重置交锋、敲钟与投石验证；比例对照与细节均在 3D 尺度 GM 中留有正侧背校验图。",
+        "sourceFiles": [
+          "Unreal/Aincrad/Docs/环境实验室与巨物-TODO.md"
+        ],
+        "docLink": "/docs/wiki/GM全景汇总.md",
+        "gmLinks": [
+          "gm-in-game",
+          "gm-scale"
+        ],
+        "relatedBrainIds": [
+          "characters",
+          "gm-suite",
+          "engineering"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/creek_habitat.jpg",
+            "caption": "星落溪双巨兽实机交锋与预警圈（WIP）"
+          },
+          {
+            "src": "/docs/wiki/assets/gm_giants.jpg",
+            "caption": "GM 巨型生命控制台（gmTab=6）"
+          },
+          {
+            "src": "/docs/wiki/assets/giant_warden_sheet.jpg",
+            "caption": "守滩兽四视图概念设定"
+          },
+          {
+            "src": "/docs/wiki/assets/giant_walker_sheet.jpg",
+            "caption": "巡行者四视图概念设定"
+          }
+        ]
+      },
+      {
+        "id": "f01-lake",
+        "name": "东北翡翠花海湖湾（西湖湾入口）",
+        "tag": "水体与天空倒影基准",
+        "pos": [
+          312,
+          -2792,
+          3.0
+        ],
+        "status": "code_mac_ok",
+        "kind": "lake",
+        "summary": "星落溪汇入的清澈浅滩湖泊，保留《有点吓人》参照的“见水底又映晴空”光学标准；Mac 走 Single Layer Water，Vision Pro 走轻量 ShallowWater。",
+        "details": "UE 端由最近一次 Sound::Splash 事件驱动单组水波涟漪向量（Godot 对照版另含独立手/脚水波实验）；严格禁止把单眼平面反射直接套给 VR 双眼。西湖湾入口 {312, -2792}，湖心 {1040, -2488}。",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Geography.h",
+          "docs/浮游城/双片参照.md"
+        ],
+        "docLink": "/docs/wiki/项目规范总索引.md",
+        "gmLinks": [
+          "gm-in-game"
+        ],
+        "relatedBrainIds": [
+          "rendering",
+          "world-space"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_low_bank.jpg",
+            "caption": "低滩水岸仰视与天空水影"
+          }
+        ]
+      },
+      {
+        "id": "f01-arch-islands",
+        "name": "L5 天穹巨石拱门 & L6 浮空群岛",
+        "tag": "中北部奇观崖台",
+        "pos": [
+          -250,
+          460,
+          38
+        ],
+        "status": "code_mac_ok",
+        "kind": "islands",
+        "summary": "沿中部山谷崖台岔路（y≈415 向西）抵达的巨型天然石拱与悬浮晶石浮岛群，承担第一层中段远景剪影与立体空间纵深。",
+        "details": "结合高度雾、丁达尔光束与悬垂藤蔓，拉开近景草坡与北境迷宫的视觉节奏。",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Geography.h",
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Context.cpp"
+        ],
+        "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+        "gmLinks": [
+          "gm-in-game"
+        ],
+        "relatedBrainIds": [
+          "world-space",
+          "rendering"
+        ],
+        "images": []
+      },
+      {
+        "id": "f01-maze-stair",
+        "name": "最北迷宫巨塔 & 600 级通天阶梯",
+        "tag": "F01→F02 垂直贯通",
+        "pos": [
+          0,
+          4836,
+          0
+        ],
+        "status": "code_mac_ok",
+        "kind": "maze",
+        "summary": "直径 300 m、高 100 m（横纵比 3:1）的最北迷宫主塔；内置 6 段 × 100 级折返阶梯（踏面 0.335m / 踢面 0.181m），直穿上方 F02.Plate 矩形天井洞口。",
+        "details": "按 Space.h / Stair.cpp 真实米制建模，用于验证塔内外尺度一致、层高 108.6m 衔接与 F02 独立天空切换。",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Space.h",
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Stair.cpp",
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Space.cpp"
+        ],
+        "docLink": "/docs/浮游城/考据与取景.md",
+        "gmLinks": [
+          "gm-map"
+        ],
+        "relatedBrainIds": [
+          "world-space",
+          "engineering"
+        ],
+        "images": []
+      }
+    ]
+  },
+  "brain": {
+    "healthLegend": {
+      "vp_verified": {
+        "label": "头显实测通过",
+        "color": "#15803d"
+      },
+      "vp_installed": {
+        "label": "已装机 · 佩戴待验",
+        "color": "#2563eb"
+      },
+      "code_mac_ok": {
+        "label": "代码 / Mac 已验",
+        "color": "#0d9488"
+      },
+      "pending": {
+        "label": "构想 / 待开发",
+        "color": "#d97706"
+      },
+      "risk": {
+        "label": "红灯 / 瓶颈耦合",
+        "color": "#dc2626"
+      }
+    },
+    "edgeTypes": {
+      "dataflow": {
+        "label": "数据与驱动流",
+        "color": "#2684bd"
+      },
+      "shared_bus": {
+        "label": "跨系统共享总线",
+        "color": "#d98b24"
+      },
+      "risk_coupling": {
+        "label": "架构割裂 / 性能红灯",
+        "color": "#d64545"
+      },
+      "living_world": {
+        "label": "活世界叙事因果",
+        "color": "#7b5bc4"
+      }
+    },
+    "modules": [
+      {
+        "id": "living-world",
+        "name": "活世界 · Super Agent Online",
+        "shortName": "活世界 SAO",
+        "subtitle": "人类与 AI Agent 共生的灵魂层",
+        "pos": [
+          0,
+          3.6,
+          0
+        ],
+        "color": "#8264c9",
+        "shape": "core",
+        "health": "pending",
+        "summary": "整个项目的终极愿景核：「我想给它，完整的一生。」即使玩家摘下头显，时间与居民的人生依然独立运转，共同事实与有限亲历严丝合缝。",
+        "docLink": "/项目记忆.md",
+        "sourceFiles": [
+          "项目记忆.md",
+          "docs/浮游城/持续开发提示词.md"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_high_bank.jpg",
+            "caption": "「看着云卷云舒，在不会受伤的世界去死亡祛魅」"
+          }
+        ],
+        "children": [
+          {
+            "id": "lw-fourth-wall",
+            "name": "第四面墙 · 透视苹果开场",
+            "health": "pending",
+            "summary": "【已实现部分】Vision Pro 透视窗口确认后展开脚下全息网格入场（v71 实测）；【规划中 MVP】在真实房间透视阶段拿起苹果咬一口并带入艾恩葛朗特尚未开发，当前苹果抓取位于北门原野托盘。",
+            "docLink": "/docs/浮游城/持续开发提示词.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Apple/VisionPro/Launch/SAOApp.swift",
+              "Unreal/Aincrad/Docs/界面/苹果近手抓取.md"
+            ]
+          },
+          {
+            "id": "lw-resident-memory",
+            "name": "有限亲历与居民记忆",
+            "health": "pending",
+            "summary": "谁亲眼看见我修桥，谁才记得这段亲历；其他人只能通过修好的桥或口耳相传得知，杜绝全知 NPC。",
+            "docLink": "/项目记忆.md",
+            "sourceFiles": [
+              "项目记忆.md"
+            ]
+          },
+          {
+            "id": "lw-autonomous-life",
+            "name": "离线自主时间与独立人生",
+            "health": "pending",
+            "summary": "摘下头显后居民照常有家庭、日程、愿望、好恶与冲突；AI Agent 可以一生都不认识我，但彼此选择仍会交织。",
+            "docLink": "/docs/浮游城/持续开发提示词.md",
+            "sourceFiles": [
+              "docs/浮游城/持续开发提示词.md"
+            ]
+          },
+          {
+            "id": "lw-world-traces",
+            "name": "世界持久痕迹（送春/修桥/年轮）",
+            "health": "code_mac_ok",
+            "summary": "河畔开花、砍树断面、炸裂土坑、修桥与战败痕迹都会被世界铭记，区分主动时溯、复原与战败重来。",
+            "docLink": "/项目记忆.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/可破坏地形与年轮生长树设计.md"
+            ]
+          },
+          {
+            "id": "lw-death-routing",
+            "name": "死亡祛魅与路由选择",
+            "health": "pending",
+            "summary": "死亡后玩家可选择携全记忆以原身份醒来，或结束此生以新身份重逢旧世界——个人重来与世界回溯解耦。",
+            "docLink": "/项目记忆.md",
+            "sourceFiles": [
+              "项目记忆.md"
+            ]
+          },
+          {
+            "id": "lw-multi-world",
+            "name": "多世界连接 · 艾恩葛朗特为起点",
+            "health": "pending",
+            "summary": "先把实时画质与性能打平、把第一座世界艾恩葛朗特做通，再正式更名 Super Agent Online 并联通更多世界。",
+            "docLink": "/项目记忆.md",
+            "sourceFiles": [
+              "项目记忆.md",
+              "docs/浮游城/艾恩葛朗特工期估算.html"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "world-space",
+        "name": "百层空间与生态地编",
+        "shortName": "空间地编",
+        "subtitle": "米制百层拓扑 · 水文地形 · 植被破坏",
+        "pos": [
+          -6.2,
+          1.0,
+          3.6
+        ],
+        "color": "#4ea87b",
+        "shape": "hex",
+        "health": "code_mac_ok",
+        "summary": "以纯 C++ 米制几何（无 UE 类型污染）为唯一空间真值，驱动百层外壳、F01/F02 衔接、星落溪水文、七树种生态与可破坏地形。",
+        "docLink": "/docs/wiki/游戏内功能与系统全景.md",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Space.h",
+          "Unreal/Aincrad/Source/Aincrad/Spatial/Geography.h"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_high_bank.jpg",
+            "caption": "星落溪谷地形与水文真值落地"
+          },
+          {
+            "src": "/docs/wiki/assets/gm_env_canopy.jpg",
+            "caption": "树冠实体与色彩层次"
+          }
+        ],
+        "children": [
+          {
+            "id": "ws-envelope",
+            "name": "100 层外壳与五文明曲线",
+            "health": "vp_installed",
+            "summary": "Space.h & Envelope.cpp 精确定义 10km 基底到 1.19km 顶层半径节点、8.6m 层板与 100m 净高。",
+            "docLink": "/docs/浮游城/考据与取景.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Spatial/Envelope.cpp"
+            ]
+          },
+          {
+            "id": "ws-hydrology",
+            "name": "星落溪三瀑与水文真值",
+            "health": "code_mac_ok",
+            "summary": "Geography.h 冻结 RiverQuery 与 3 段瀑布参数，供地形下切、水面网格、岩根侵蚀与运镜共享。",
+            "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Spatial/Geography.h"
+            ]
+          },
+          {
+            "id": "ws-flora-vines",
+            "name": "7 树种实体树冠与 5 地标藤蔓",
+            "health": "pending",
+            "summary": "已实装实体叶片与 7 树种；盲审指出桥花纸片感与缠绕贴合度需与统一 Stylized PBR 协同重塑。",
+            "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Spatial/BiomeFlora.cpp"
+            ]
+          },
+          {
+            "id": "ws-destructible",
+            "name": "可破坏山体、年轮树与时溯",
+            "health": "code_mac_ok",
+            "summary": "砍树露年轮断面、时间/生长魔法催生参天大树、炎爆炸裂山体土坑，全量接入 8 键时溯复原。",
+            "docLink": "/docs/wiki/游戏内功能与系统全景.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/可破坏地形与年轮生长树设计.md"
+            ]
+          },
+          {
+            "id": "ws-landmarks",
+            "name": "L5 巨石拱门 & L6 浮空群岛",
+            "health": "code_mac_ok",
+            "summary": "主干道中北段西侧岔路奇观地标，强化远景空间层次与空中纵深。",
+            "docLink": "/docs/wiki/游戏内功能与系统全景.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Spatial/Context.cpp"
+            ]
+          },
+          {
+            "id": "ws-f02-link",
+            "name": "600 级北塔阶梯 → F02 贯通",
+            "health": "code_mac_ok",
+            "summary": "6×100 级折返楼梯穿透 F02.Plate 洞口，是验证“塔内外尺度一致与独立天空”的几何基准。",
+            "docLink": "/docs/浮游城/考据与取景.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Spatial/Stair.cpp"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "rendering",
+        "name": "统一二次元渲染体系",
+        "shortName": "渲染美学",
+        "subtitle": "Stylized PBR + Anime NPR · 光影总线",
+        "pos": [
+          6.2,
+          1.0,
+          3.6
+        ],
+        "color": "#3f94c4",
+        "shape": "prism",
+        "health": "risk",
+        "summary": "确立「Stylized PBR 环境 + Anime NPR 人物」统一标准。工作区已完成 FieldLight 42 资产（MPC_FirstFloor + 41 材质/实例）与 M_ResidentField 合流，当前主要缺口是双端大气差异、少数未并入材质与人物 NPR 规范。",
+        "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+        "sourceFiles": [
+          "Unreal/Aincrad/Docs/第一层全局光影.md",
+          "Unreal/Aincrad/Docs/梦幻国度视觉与渲染升级方案.md"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_lighting.jpg",
+            "caption": "MPC_FirstFloor 全局光影面板"
+          },
+          {
+            "src": "/docs/wiki/assets/gm_materials.jpg",
+            "caption": "MPC_FirstFloor 全局材质面板"
+          }
+        ],
+        "children": [
+          {
+            "id": "ren-standard",
+            "name": "Stylized PBR + Anime NPR 规范",
+            "health": "pending",
+            "summary": "七阶段统一验收流（灰模→基色→基础材质→风格着色→四时段光影→动态→三端平台）与渲染实验室蓝图。",
+            "docLink": "/docs/wiki/项目规范总索引.md",
+            "sourceFiles": [
+              "docs/wiki/全面调研报告与未覆盖盲区.md"
+            ]
+          },
+          {
+            "id": "ren-character-npr",
+            "name": "人物面部阴影与毛发着色",
+            "health": "pending",
+            "summary": "已有 MetaHuman/皮肤/角膜/发丝基础，亟需补齐统一柔和三层赛璐璐、面部 SDF/法线修正与局部可变描边。",
+            "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/角色规范/05-居民表情与毛发.md"
+            ]
+          },
+          {
+            "id": "ren-mpc-bus",
+            "name": "双端光影总线 MPC_FirstFloor",
+            "health": "code_mac_ok",
+            "summary": "工作区已在 /Game/Runtime/FieldLight/ 构建 42 个资产（MPC_FirstFloor + 41 派生材质/实例，另有 People/M_ResidentField 同步读取），供给 50 项环境实验室与全局材质/光影页签（784 包 VisionOS 烘焙通过，待签名装机）。",
+            "docLink": "/docs/wiki/GM全景汇总.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Editor/FieldLight/build_light.py",
+              "Unreal/Aincrad/Source/Aincrad/Play/WorldLighting.inl",
+              "Unreal/Aincrad/Docs/第一层全局光影.md"
+            ]
+          },
+          {
+            "id": "ren-dual-bus-risk",
+            "name": "双端大气差异与少数材质未并入",
+            "health": "risk",
+            "summary": "核心 42 个环境/角色材质已合流至 FieldLight/MPC_FirstFloor，但 DreamLighting.inl 的三时段体积云雾与 14 道遮光板仍锁在 #if !AINCRAD_VISIONOS，且 M_DreamCloud/M_Firefly 尚未并入。",
+            "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/People/DreamLighting.inl",
+              "Unreal/Aincrad/Source/Aincrad/Play/WorldLighting.inl",
+              "Unreal/Aincrad/Docs/梦幻国度视觉与渲染升级方案.md"
+            ]
+          },
+          {
+            "id": "ren-neural",
+            "name": "神经着色实验（Godot 遗产待迁）",
+            "health": "pending",
+            "summary": "旧 Godot 已有 skin/forelock/fibre MLP 权重推理代码，UE 端需通过同机位对比与 GPU 耗时证明价值后决定是否引入。",
+            "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+            "sourceFiles": [
+              "shaders/skin_weights.gdshaderinc",
+              "shaders/face.gdshader"
+            ]
+          },
+          {
+            "id": "ren-3dgs",
+            "name": "3DGS 四时段远景空间化",
+            "health": "pending",
+            "summary": "面向远山、浮游城外景与静态巨构：四时段共享高斯几何并插值球谐颜色，近景动态交互仍用实体网格。",
+            "docLink": "/docs/浮游城/持续开发提示词.md",
+            "sourceFiles": [
+              "docs/浮游城/持续开发提示词.md"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "xr-interaction",
+        "name": "跨平台 XR 与空间交互",
+        "shortName": "XR 交互",
+        "subtitle": "裸手操作柄 · 液态玻璃 · 多头显解耦",
+        "pos": [
+          -6.8,
+          -1.6,
+          -2.6
+        ],
+        "color": "#3d9fa3",
+        "shape": "ring",
+        "health": "risk",
+        "summary": "玩法层（五指操作柄、翻滚、苹果抓取）已基本脱离苹果前臂依赖，但 C++ 源码中 107 处 AINCRAD_VISIONOS 宏（含 Build.cs 与注释共 109 处/25 文件）、Aincrad.uproject 插件白名单与 Build.cs 仍与苹果 SDK 强耦合。",
+        "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Play/HandFrame.h",
+          "Unreal/Aincrad/Docs/空间界面与手腕摇杆.md"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_hub.jpg",
+            "caption": "Vision Pro 同源液态玻璃弧窗设计"
+          }
+        ],
+        "children": [
+          {
+            "id": "xr-handframe",
+            "name": "统一手部数据帧 HandFrame",
+            "health": "vp_installed",
+            "summary": "真实手追踪与离线演示/测试共用同一份 HandFrame 结构体，保证交互逻辑可重放、可回归。",
+            "docLink": "/docs/wiki/版本时间线与验证矩阵.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Play/HandFrame.h"
+            ]
+          },
+          {
+            "id": "xr-gripstick",
+            "name": "五指虚握操作柄 GripStick",
+            "health": "vp_installed",
+            "summary": "v81/v95 已脱离 ARKit 前臂依赖，改由五指虚握就地记零、前推后拉移动与左右同向转身；已覆装 Vision Pro，15 分钟佩戴疲劳与垂手追踪待真机验收。",
+            "docLink": "/Unreal/Aincrad/Docs/空间界面与手腕摇杆.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Play/GripStick.h"
+            ]
+          },
+          {
+            "id": "xr-apple-grab",
+            "name": "苹果掌心近手抓取与咬合",
+            "health": "vp_installed",
+            "summary": "v95 完成近手落掌、单/双手换手、咬合缺口旋转跟随及支撑面碰撞持久化（331 万次采样零穿透）；已覆装真机，佩戴手感待验。",
+            "docLink": "/Unreal/Aincrad/Docs/界面/苹果近手抓取.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/界面/苹果近手抓取.md"
+            ]
+          },
+          {
+            "id": "xr-hands-combat",
+            "name": "双主角原手与剑术/十法术",
+            "health": "vp_installed",
+            "summary": "v92/v95 清理旧手资产，桐人/亚丝娜各自使用原模双手，支撑拔剑、格挡、翻滚与九术+凝水；已覆装真机，佩戴待验。",
+            "docLink": "/docs/wiki/游戏内功能与系统全景.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/十法术迁移对照.md",
+              "Unreal/Aincrad/Docs/武器传感.md"
+            ]
+          },
+          {
+            "id": "xr-forearm",
+            "name": "盾牌前臂追踪 Forearm.mm",
+            "health": "pending",
+            "summary": "目前唯一仍依赖苹果 ARKit 前臂骨骼的局部模块（盾面对齐）；未来跨平台需增加姿态估算与降级策略。",
+            "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/空间界面与手腕摇杆.md"
+            ]
+          },
+          {
+            "id": "xr-apple-lock-risk",
+            "name": "跨平台耦合（C++ 107 处宏 / uproject / Build.cs）",
+            "health": "risk",
+            "summary": "AINCRAD_VISIONOS 在 C++ 源码出现 107 处/24 文件（含 Build.cs 与注释共 109 处/25 文件）混载 5 种语义，Aincrad.uproject 三个 OpenXR 插件白名单硬编码 VisionOS，Build.cs 无条件链接 CoreText/CoreGraphics，AincradOptics 绑定 Metal。",
+            "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Aincrad.uproject",
+              "Unreal/Aincrad/Source/Aincrad/Aincrad.Build.cs",
+              "Unreal/Aincrad/Source/Aincrad/FieldPawn.cpp"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "characters",
+        "name": "角色、居民与巨型生命",
+        "shortName": "角色巨物",
+        "subtitle": "米制比例 · 40 项表情 · 双巨兽生态",
+        "pos": [
+          0,
+          -2.5,
+          5.8
+        ],
+        "color": "#d48d55",
+        "shape": "tower",
+        "health": "risk",
+        "summary": "坚持「模型与剪影优先、共用米制标尺、5mm 远近切换上限」，覆盖双主角、8 位第一层居民、野猪与星落溪双巨兽。",
+        "docLink": "/docs/wiki/项目规范总索引.md",
+        "sourceFiles": [
+          "Unreal/Aincrad/Docs/角色规范/04-角色与怪物比例对照.md",
+          "Unreal/Aincrad/Docs/角色规范/05-居民表情与毛发.md"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/scale_gm_all.jpg",
+            "caption": "11 角色/生物同台比例验收"
+          },
+          {
+            "src": "/docs/wiki/assets/creek_habitat.jpg",
+            "caption": "星落溪双巨兽交锋实拍"
+          }
+        ],
+        "children": [
+          {
+            "id": "ch-proportions",
+            "name": "11 角色/怪物米制比例规范",
+            "health": "code_mac_ok",
+            "summary": "人形赤足 T-Pose、四足量肩高，共用 3D 地面与 1/5/10cm 标尺，LOD 切换严控 5mm 上限。",
+            "docLink": "/Unreal/Aincrad/Docs/角色规范/04-角色与怪物比例对照.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/角色规范/04-角色与怪物比例对照.md"
+            ]
+          },
+          {
+            "id": "ch-residents-facs",
+            "name": "8 位居民与 40 项 FACS/毛发",
+            "health": "code_mac_ok",
+            "summary": "8 组每组 5 项共 40 项实时控制（造型保持归发型组），游戏内与 ScaleGM 共享 C++ 解算；12-28 新增 M_ResidentField 材质与 0.35 mm 颅顶误差实测（WIP 待装机）。",
+            "docLink": "/Unreal/Aincrad/Docs/角色规范/05-居民表情与毛发.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Play/ResidentControls.h",
+              "Unreal/Aincrad/Editor/People/build_resident_finish.py"
+            ]
+          },
+          {
+            "id": "ch-cloth-wardrobe",
+            "name": "布料裁片与 6 套启动试装",
+            "health": "vp_installed",
+            "summary": "双主角 × 布衣/软甲/硬甲 6 套 USDZ 预览同步；布料每物理步解一次、左右眼共用。",
+            "docLink": "/Unreal/Aincrad/Docs/裁衣与护甲.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/裁衣与护甲.md"
+            ]
+          },
+          {
+            "id": "ch-giants-ecology",
+            "name": "星落溪双巨兽（守滩兽 / 巡行者）",
+            "health": "code_mac_ok",
+            "summary": "守滩兽（肩高 9.77m / 体长 36.47m）与巡行者（肩高 15.00m / 体长 49.50m）在星落溪实时对峙，含预警圈、铜钟与投石声诱机制（WIP）。",
+            "docLink": "/docs/wiki/GM全景汇总.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/环境实验室与巨物-TODO.md"
+            ]
+          },
+          {
+            "id": "ch-giants-perf-risk",
+            "name": "性能红灯（星落溪 56.5–60.1 ms）",
+            "health": "risk",
+            "summary": "星落溪双巨兽场景 720p 中位整帧达 56.5–60.1 ms（远超 90Hz 11.1ms 预算），需靠环境实验室性能页签与 LOD 联合压测。",
+            "docLink": "/docs/wiki/全面调研报告与未覆盖盲区.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/环境实验室与巨物-TODO.md"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "audio",
+        "name": "声学与空间听感",
+        "shortName": "声学盲听",
+        "subtitle": "64 战斗波形 · Botanica v4 · 空间方位",
+        "pos": [
+          6.8,
+          -1.6,
+          -2.6
+        ],
+        "color": "#58a88b",
+        "shape": "dome",
+        "health": "pending",
+        "summary": "遵循「输入、物理、地表决定结果，声画读同一个状态」；战斗已拆清破风/接触/格挡/受击，生态引入 Botanica v4，待头显盲听终验。",
+        "docLink": "/docs/wiki/项目规范总索引.md",
+        "sourceFiles": [
+          "Unreal/Aincrad/Docs/声音/06-战斗换音.md",
+          "Unreal/Aincrad/Docs/Botanica-v4-音效使用说明.md"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_wind.jpg",
+            "caption": "风场驱动草木与环境声联动"
+          }
+        ],
+        "children": [
+          {
+            "id": "au-combat-64",
+            "name": "战斗四态换音（64 个波形）",
+            "health": "code_mac_ok",
+            "summary": "项目已完成战斗四态换音（移除 10 项旧合成音、工作区共 64 个波形并通过免签烘焙核验）；已装机 v95 仍为 56 旧波形，新音待随下版覆盖安装。",
+            "docLink": "/Unreal/Aincrad/Docs/声音/06-战斗换音.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/声音/06-战斗换音.md"
+            ]
+          },
+          {
+            "id": "au-botanica",
+            "name": "Botanica v4 自然声场",
+            "health": "pending",
+            "summary": "Botanica v4 商用库（638 条）目前仅用于战斗换音；生态自然声场替换与环境风场实时联动尚未开发，列为下一阶段声学工单。",
+            "docLink": "/Unreal/Aincrad/Docs/Botanica-v4-音效使用说明.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/Botanica-v4-音效使用说明.md"
+            ]
+          },
+          {
+            "id": "au-spatial-cues",
+            "name": "近手交互方位与铜钟声诱",
+            "health": "code_mac_ok",
+            "summary": "开场近手触碰与星落溪敲钟/投石牵引巨兽均依赖准确的空间声源定位与余韵中断。",
+            "docLink": "/docs/wiki/游戏内功能与系统全景.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/环境实验室与巨物-TODO.md"
+            ]
+          },
+          {
+            "id": "au-vp-blind-test",
+            "name": "头显双端声学盲听与新音装机待验",
+            "health": "pending",
+            "summary": "已装机 v95 仍含旧 56 波形；64 波形战斗换音与 CreekMix 巨物降噪已入库，尚未签名安装，12 人闭眼盲听与头显实耳听感待验。",
+            "docLink": "/docs/wiki/版本时间线与验证矩阵.md",
+            "sourceFiles": [
+              "docs/浮游城/开发进度.md"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "gm-suite",
+        "name": "四大 GM 与实验室中枢",
+        "shortName": "GM 生态",
+        "subtitle": "11 页签 · 50 项实验室 · 46183 / 46173",
+        "pos": [
+          -4.6,
+          -3.2,
+          -6.4
+        ],
+        "color": "#d69d3b",
+        "shape": "grid",
+        "health": "code_mac_ok",
+        "summary": "全项目 4 套 GM 工具各司其职且严格隔离冒险存档：27e3e13/v95 含 4 页签 GM + 活点地图；工程扩展至 11 页签与 50 项环境实验室；另配 3D 尺度 GM (46183) 与 Godot 资产 GM (46173)。",
+        "docLink": "/docs/wiki/GM全景汇总.md",
+        "sourceFiles": [
+          "Unreal/Aincrad/Source/Aincrad/Play/Interface.h",
+          "Unreal/Aincrad/Source/Aincrad/Play/EnvironmentRows.inl"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_hub.jpg",
+            "caption": "GM-1 环境实验室 10 组目录（WIP）"
+          },
+          {
+            "src": "/Unreal/Aincrad/Docs/角色规范/图例/居民/居民GM实测.png",
+            "caption": "2026-12-28 居民 GM 40 项表情与毛发实拍"
+          },
+          {
+            "src": "/docs/wiki/assets/scale_gm_3.jpg",
+            "caption": "GM-3 八位居民素体身高标尺（早版快照）"
+          }
+        ],
+        "children": [
+          {
+            "id": "gm-in-game-9",
+            "name": "GM-1 游戏内弧窗（11 页签）",
+            "health": "code_mac_ok",
+            "summary": "27e3e13/v95 已装 4 页签（玻璃/双手/入场/物品）；工程扩展至 11 页签（新增材质/光影/巨物/表情 40 项/环境实验室、塑形、渲染实验），严格与 FirstFloor.v6 隔离。",
+            "docLink": "/docs/wiki/GM全景汇总.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Play/Interface.h"
+            ]
+          },
+          {
+            "id": "gm-env-lab-50",
+            "name": "环境实验室（10 组 50 项滑杆）",
+            "health": "code_mac_ok",
+            "summary": "工程新增 10 组 50 项实时滑杆（头显隐去桌面 FOV 留 49 项）、低滩/高岸视角与原光影预设，附实时帧时间读数，待合入下版装机。",
+            "docLink": "/docs/wiki/GM全景汇总.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Play/EnvironmentRows.inl"
+            ]
+          },
+          {
+            "id": "gm-live-map",
+            "name": "GM-2 独立活点地图弧窗 (M)",
+            "health": "vp_installed",
+            "summary": "与 GM-1 叠放时只绘前窗，实时显示地形、水系、居民、野猪、苹果位置与地标测距。",
+            "docLink": "/docs/wiki/GM全景汇总.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Play/MapInk.inl"
+            ]
+          },
+          {
+            "id": "gm-scale-46183",
+            "name": "GM-3 3D 尺度 GM & WASM (46183)",
+            "health": "code_mac_ok",
+            "summary": "独立本机服务：11 角色米制标尺、5mm 偏差审计、WASM 40 项人像试风、灰模分屏与布料试穿。",
+            "docLink": "/docs/wiki/GM全景汇总.md",
+            "gmPort": 46183,
+            "sourceFiles": [
+              "Unreal/Aincrad/Validation/Atelier/Residents/Clay/ScaleGM/README.md",
+              "docs/wiki/GM全景汇总.md"
+            ]
+          },
+          {
+            "id": "gm-asset-46173",
+            "name": "GM-4 Godot 资产 GM (46173)",
+            "health": "code_mac_ok",
+            "summary": "Godot 对照版配套工作台：灰模对比、实机放映室、SQLite 资产台账 (.asset-gm/) 与原野布局编辑。",
+            "docLink": "/docs/wiki/GM全景汇总.md",
+            "gmPort": 46173,
+            "sourceFiles": [
+              "tools/asset_gm/server.py"
+            ]
+          }
+        ]
+      },
+      {
+        "id": "engineering",
+        "name": "工程、版本与真机验收",
+        "shortName": "工程验收",
+        "subtitle": "UE v95 · Godot 对照 · C++ 出片 · 90Hz",
+        "pos": [
+          4.6,
+          -3.2,
+          -6.4
+        ],
+        "color": "#647a96",
+        "shape": "slab",
+        "health": "vp_installed",
+        "summary": "单一长期 UE 5.9 工程 + Godot 只读对照 + 双路 C++ 影视出片 + 三代存档保护；v95 已覆装待佩戴终验，12-29 工程更新已分批提交，真机待验证。",
+        "docLink": "/docs/wiki/版本时间线与验证矩阵.md",
+        "sourceFiles": [
+          "Unreal/Aincrad/Docs/进度.md",
+          "docs/浮游城/开发进度.md"
+        ],
+        "images": [
+          {
+            "src": "/docs/wiki/assets/gm_env_perf.jpg",
+            "caption": "实时帧时间监控与取景性能基线"
+          }
+        ],
+        "children": [
+          {
+            "id": "eng-ue-v95",
+            "name": "UE 5.9 + Vision Pro v95 基线",
+            "health": "vp_installed",
+            "summary": "识别码 0952612271535（commit 27e3e13）已覆装真机，三代存档逐字节无损；12-29 工程 含环境/巨物/居民/音频大合流，真机待复核。",
+            "docLink": "/docs/wiki/版本时间线与验证矩阵.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/进度.md"
+            ]
+          },
+          {
+            "id": "eng-godot-ref",
+            "name": "Godot 4.8 冻结可运行对照",
+            "health": "code_mac_ok",
+            "summary": "保留 153 项无头自动化测试（aincrad_xr 32 + aincrad_play 121）与旧着色器遗产作为对照标杆。",
+            "docLink": "/docs/浮游城/开发进度.md",
+            "sourceFiles": [
+              "tests/aincrad_xr.gd",
+              "tests/aincrad_play.gd"
+            ]
+          },
+          {
+            "id": "eng-cinema",
+            "name": "同一游玩记录 · 双路 C++ 影视出片",
+            "health": "pending",
+            "summary": "游戏只算一次事实，UE C++ 与独立 Metal C++ 盲测 6s/24fps/1080p 样片，画质优先定胜者。",
+            "docLink": "/docs/浮游城/持续开发提示词.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/游戏与出片.md"
+            ]
+          },
+          {
+            "id": "eng-save-isolation",
+            "name": "三代存档与设备设置严格隔离",
+            "health": "vp_installed",
+            "summary": "冒险存档 FirstFloor.v6 逐字节保护，GM 调试参数仅存本机偏好，绝不互相污染。",
+            "docLink": "/docs/wiki/GM全景汇总.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Source/Aincrad/Play/SpatialSettings.h"
+            ]
+          },
+          {
+            "id": "eng-vp-comfort",
+            "name": "v95+ 真人佩戴与双目 90Hz 目标",
+            "health": "pending",
+            "summary": "当前 Mac 截图与模拟输入不能替代头显舒适度结论；需实测 90Hz 稳帧、转头漂移与前臂低位稳定性。",
+            "docLink": "/docs/wiki/版本时间线与验证矩阵.md",
+            "sourceFiles": [
+              "Unreal/Aincrad/Docs/工程保留与真机.md"
+            ]
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "from": "lw-fourth-wall",
+        "to": "xr-apple-grab",
+        "type": "living_world",
+        "label": "规划联动：透视拿起苹果 → 带入艾恩葛朗特掌心（当前分别在入场与原野）"
+      },
+      {
+        "from": "lw-resident-memory",
+        "to": "ch-residents-facs",
+        "type": "living_world",
+        "label": "居民亲历记忆驱动对话与微表情"
+      },
+      {
+        "from": "lw-resident-memory",
+        "to": "eng-save-isolation",
+        "type": "living_world",
+        "label": "共同事实持久化写入 FirstFloor.v6"
+      },
+      {
+        "from": "lw-world-traces",
+        "to": "ws-destructible",
+        "type": "living_world",
+        "label": "砍树年轮/炸坑/送春花迹长期留存"
+      },
+      {
+        "from": "lw-autonomous-life",
+        "to": "ws-envelope",
+        "type": "living_world",
+        "label": "离线世界时钟驱动百层文明演进"
+      },
+      {
+        "from": "lw-death-routing",
+        "to": "eng-save-isolation",
+        "type": "living_world",
+        "label": "个人重来与世界回溯状态分离"
+      },
+      {
+        "from": "ws-hydrology",
+        "to": "ws-flora-vines",
+        "type": "dataflow",
+        "label": "RiverQuery 唯一水文驱动植被排斥与湿岸"
+      },
+      {
+        "from": "ws-hydrology",
+        "to": "ch-giants-ecology",
+        "type": "dataflow",
+        "label": "星落溪低滩水深决定双巨兽巡游与预警"
+      },
+      {
+        "from": "ws-envelope",
+        "to": "gm-live-map",
+        "type": "dataflow",
+        "label": "百层米制坐标直供活点地图测距"
+      },
+      {
+        "from": "ws-f02-link",
+        "to": "eng-ue-v95",
+        "type": "dataflow",
+        "label": "F01→F02 贯通作为首轮空间灰模验收基准"
+      },
+      {
+        "from": "ren-mpc-bus",
+        "to": "gm-env-lab-50",
+        "type": "shared_bus",
+        "label": "MPC_FirstFloor 双向驱动 50 项环境滑杆"
+      },
+      {
+        "from": "ren-mpc-bus",
+        "to": "gm-in-game-9",
+        "type": "shared_bus",
+        "label": "全局材质/光影页签直写同一总线"
+      },
+      {
+        "from": "ren-mpc-bus",
+        "to": "ch-giants-ecology",
+        "type": "shared_bus",
+        "label": "巨兽与水雾共享第一层实时光色"
+      },
+      {
+        "from": "ren-mpc-bus",
+        "to": "ren-character-npr",
+        "type": "shared_bus",
+        "label": "人物与环境必须共享同一世界时刻"
+      },
+      {
+        "from": "ren-dual-bus-risk",
+        "to": "ren-mpc-bus",
+        "type": "risk_coupling",
+        "label": "剩余缺口：M_DreamCloud / M_Firefly 尚未并入 FieldLight 42 资产总线"
+      },
+      {
+        "from": "ren-dual-bus-risk",
+        "to": "eng-vp-comfort",
+        "type": "risk_coupling",
+        "label": "Mac 三时段体积云雾路径在 VisionOS 被隔离，需等价轻量大气"
+      },
+      {
+        "from": "ren-neural",
+        "to": "eng-godot-ref",
+        "type": "dataflow",
+        "label": "继承 Godot MLP 皮肤/发丝权重做 UE 对照"
+      },
+      {
+        "from": "ren-standard",
+        "to": "ws-flora-vines",
+        "type": "risk_coupling",
+        "label": "R9 盲审塑料感与桥花纸片感需按统一标准重塑"
+      },
+      {
+        "from": "xr-handframe",
+        "to": "xr-gripstick",
+        "type": "dataflow",
+        "label": "统一手部帧驱动五指操作柄移动"
+      },
+      {
+        "from": "xr-handframe",
+        "to": "xr-apple-grab",
+        "type": "dataflow",
+        "label": "手势与回放共享 HandFrame 确保可回归"
+      },
+      {
+        "from": "xr-handframe",
+        "to": "xr-hands-combat",
+        "type": "dataflow",
+        "label": "双主角原手姿态与挥剑法术输入"
+      },
+      {
+        "from": "xr-apple-lock-risk",
+        "to": "xr-forearm",
+        "type": "risk_coupling",
+        "label": "盾牌前臂追踪仍强依赖 ARKit，跨平台需姿态降级"
+      },
+      {
+        "from": "xr-apple-lock-risk",
+        "to": "eng-ue-v95",
+        "type": "risk_coupling",
+        "label": "107 处 AINCRAD_VISIONOS 宏与 uproject 插件白名单阻塞多头显"
+      },
+      {
+        "from": "ch-residents-facs",
+        "to": "gm-scale-46183",
+        "type": "shared_bus",
+        "label": "游戏内表情 GM 与 ScaleGM 共用 C++ FACS 源码"
+      },
+      {
+        "from": "ch-proportions",
+        "to": "gm-scale-46183",
+        "type": "shared_bus",
+        "label": "11 角色 5mm 比例上限在尺度 GM 实测锁定"
+      },
+      {
+        "from": "ch-giants-perf-risk",
+        "to": "eng-vp-comfort",
+        "type": "risk_coupling",
+        "label": "巨物 56.5–60.1ms 热点严重威胁双目 90Hz（11.1ms 预算）"
+      },
+      {
+        "from": "ch-giants-perf-risk",
+        "to": "gm-env-lab-50",
+        "type": "dataflow",
+        "label": "通过环境实验室 10/10 性能页签定位瓶颈"
+      },
+      {
+        "from": "au-botanica",
+        "to": "gm-env-lab-50",
+        "type": "dataflow",
+        "label": "规划联动：未来由环境风场参数驱动 Botanica 自然声场"
+      },
+      {
+        "from": "au-spatial-cues",
+        "to": "ch-giants-ecology",
+        "type": "dataflow",
+        "label": "铜钟与投石声源实时牵引巨兽行为"
+      },
+      {
+        "from": "au-vp-blind-test",
+        "to": "eng-vp-comfort",
+        "type": "risk_coupling",
+        "label": "工作区 64 波形新声场待随下版装机与真人佩戴一并盲测"
+      },
+      {
+        "from": "gm-in-game-9",
+        "to": "eng-save-isolation",
+        "type": "shared_bus",
+        "label": "GM 参数仅写设备偏好，严禁污染冒险存档"
+      },
+      {
+        "from": "gm-asset-46173",
+        "to": "eng-godot-ref",
+        "type": "dataflow",
+        "label": "管理 Godot 对照版资产台账与原野布局"
+      }
+    ]
+  },
+  "gmHub": [
+    {
+      "id": "gm-in-game",
+      "code": "GM-1",
+      "name": "游戏内玩家 GM 弧窗（含环境实验室）",
+      "engine": "UE 5.9 C++ · 桌面 F9 / VP 小水晶",
+      "port": null,
+      "launchHint": "运行 UE 5.9 场景后按 F9",
+      "summary": "27e3e13/v95 含 4 页签（玻璃/双手/入场/物品）；工程扩展至 11 页签（新增材质/光影/巨物/表情 40 项/环境实验室 50 项、塑形、渲染实验），严格与 FirstFloor.v6 存档隔离。",
+      "docLink": "/docs/wiki/GM全景汇总.md",
+      "image": "/docs/wiki/assets/gm_env_hub.jpg"
+    },
+    {
+      "id": "gm-map",
+      "code": "GM-2",
+      "name": "独立活点地图弧窗",
+      "engine": "UE 5.9 C++ · 桌面 M / VP 小水晶",
+      "port": null,
+      "launchHint": "运行 UE 5.9 场景后按 M 键，可与 GM-1 叠放共生",
+      "summary": "实时呈现第一层地形、星落溪水系、道路、居民/野猪/苹果状态与地标测距，可自由缩放至全层。",
+      "docLink": "/docs/wiki/GM全景汇总.md",
+      "image": null
+    },
+    {
+      "id": "gm-scale",
+      "code": "GM-3",
+      "name": "3D 尺度 GM & WASM 人像工作台",
+      "engine": "本地 WebGL + C++/WASM 服务",
+      "port": 46183,
+      "url": "http://127.0.0.1:46183/",
+      "launchHint": "双击项目内 Unreal/Aincrad/打开尺度GM.command。数据在同级 ScaleGM 目录。",
+      "summary": "11 角色同台米制标尺与 5mm 偏差审计、WASM 40 项 FACS 表情与毛发试风、灰模分屏、布料试穿。",
+      "docLink": "/docs/wiki/GM全景汇总.md",
+      "image": "/docs/wiki/assets/scale_gm_all.jpg"
+    },
+    {
+      "id": "gm-asset",
+      "code": "GM-4",
+      "name": "Godot 资产 GM 本地工作台",
+      "engine": "Python + Three.js · Godot 对照工程",
+      "port": 46173,
+      "url": "http://127.0.0.1:46173/",
+      "launchHint": "双击仓库根目录 启动资产GM.command",
+      "summary": "模型灰模/线框/曲面同机位对比、逐帧放映室、SQLite 资产台账与原野建筑布局编辑。",
+      "docLink": "/docs/wiki/GM全景汇总.md",
+      "image": null
+    }
+  ],
+  "tourStops": [
+    {
+      "id": "tour-1",
+      "title": "① 全塔远眺",
+      "caption": "艾恩葛朗特 100 层真实米制轮廓（基底 10 km → F100 直径 2.38 km，100 层叠高 10.86 km，含红玉宫尖顶 13.21 km），呈现晴空实体微缩沙盘与三时段光影。",
+      "mode": "tower",
+      "explode": 0.08,
+      "f01Open": false,
+      "focusId": null,
+      "camera": [
+        28.5,
+        16.5,
+        31.5
+      ],
+      "target": [
+        0,
+        9.6,
+        0
+      ]
+    },
+    {
+      "id": "tour-2",
+      "title": "② 五文明炸开",
+      "caption": "100 层按每 20 层一组立体炸开：中世纪风见原野、蒸汽浮岛、东方修仙、东方冥府、晶穹红玉终章，点击任意组可在右侧安全编辑并原子落盘。",
+      "mode": "tower",
+      "explode": 0.85,
+      "f01Open": false,
+      "focusId": "civ-3",
+      "camera": [
+        47.5,
+        24.5,
+        49.5
+      ],
+      "target": [
+        0,
+        15.6,
+        0
+      ]
+    },
+    {
+      "id": "tour-3",
+      "title": "③ F01 解剖",
+      "caption": "F01 圆盘展开为米制实景沙盘：南城广场与黑铁宫、东街 6 居民市集、北门原野与星落溪三瀑、双巨兽低滩、翡翠湖、巨石拱门与北端 600 级通天阶梯。",
+      "mode": "tower",
+      "explode": 0.35,
+      "f01Open": true,
+      "focusId": "f01-waterfall",
+      "camera": [
+        11.8,
+        10.6,
+        14.5
+      ],
+      "target": [
+        -0.2,
+        0.5,
+        1.2
+      ]
+    },
+    {
+      "id": "tour-4",
+      "title": "④ 技术大脑",
+      "caption": "8 大实体积木主核与 43 颗裂变子粒悬浮于晴空，通过 4 类立体突触光流清晰呈现数据驱动、共享总线、架构红灯与活世界因果。",
+      "mode": "brain",
+      "fissionIds": [
+        "living-world"
+      ],
+      "edgeFilter": "all",
+      "focusId": "living-world",
+      "camera": [
+        13.5,
+        9.8,
+        16.5
+      ],
+      "target": [
+        0,
+        0.2,
+        0
+      ]
+    },
+    {
+      "id": "tour-5",
+      "title": "⑤ 红灯透视",
+      "caption": "自动裂变全部红灯关联模块，一眼定位 3 处系统级核心攻坚点：双端大气与少数材质未并入、107 处跨平台 XR 耦合、星落溪巨物 56.5–60.1 ms 性能热点。",
+      "mode": "brain",
+      "fissionIds": [
+        "rendering",
+        "xr-interaction",
+        "characters"
+      ],
+      "edgeFilter": "risk_coupling",
+      "focusId": "ren-dual-bus-risk",
+      "camera": [
+        12.0,
+        8.2,
+        15.0
+      ],
+      "target": [
+        0.5,
+        -0.8,
+        1.0
+      ]
+    }
+  ]
+}

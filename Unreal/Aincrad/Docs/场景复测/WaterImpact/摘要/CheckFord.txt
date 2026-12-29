@@ -1,0 +1,27 @@
+SAO_FLOW surface=/Game/Runtime/WaterResponse/M_DreamWater.M_DreamWater
+SAO_TREE_LODS requested=1 loaded=14 expected=14
+SAO_GRASS_EDGE grass_cm=7400 flower_cm=7800
+SAO_R9_VINES_MOUNTED components=9 instances=15 active=1
+SAO_R9_HISM_INIT treePairs=7/7 ground=6/6 cliffs=48 vines=15 activeTree=1 activeGround=1 activeVines=1
+SAO_GROVE Legacy Vines.bin skipped (replaced by R9 3D spiral vine HISM)
+SAO_GROVE instances=551121 patches=55607 fireflyClouds=3 holoReady=0 realTrees=1 realLeaf=1 realParts=28 vines=0 vineParts=0
+SAO_RESIDENT_HEADS loaded=1
+SAO_PLAYER_FLOOR Field.regions anchor=-92.0,-4336.0 pages=live
+SAO_DREAM_LIGHTING_R7 init lanterns=45 fogs=12 blockers=14 cloud=1 gobo=1 waterfall=1
+SAO_BREAK binding parts=247663 sites=551121 total=798847
+SAO_FLOW curtains cells=385 vertices=5862
+SAO_FIELD_START objects=1 sound_slots=43
+SAO_RUNTIME ticks=1 tracked=1 wall=0.00s mode=1
+SAO_RUNTIME ticks=8 tracked=8 wall=0.50s mode=1
+SAO_RUNTIME ticks=60 tracked=60 wall=2.42s mode=2
+FIELD_FRAME name=ford-032 xyz=-41.000,-2851.300,7.102 clock=0.00 tab=0 count=2
+FIELD_FRAME name=ford-058 xyz=-41.000,-2851.300,7.102 clock=0.00 tab=0 count=2
+WATER_CROSS n=58 y=-2851.300 draft=1.120 eye_clearance=0.530 waves=3 fall=0
+FIELD_FRAME name=ford-164 xyz=-40.178,-2846.205,7.097 clock=0.00 tab=0 count=2
+WATER_CROSS n=164 y=-2846.205 draft=1.120 eye_clearance=0.530 waves=24 fall=0
+SAO_RUNTIME ticks=300 tracked=300 wall=11.28s mode=2
+FIELD_FRAME name=ford-267 xyz=-39.300,-2840.769,7.410 clock=0.00 tab=0 count=2
+WATER_CROSS n=267 y=-2840.769 draft=0.800 eye_clearance=0.840 waves=24 fall=0
+FIELD_FRAME name=ford-424 xyz=-37.786,-2831.746,8.441 clock=0.00 tab=0 count=2
+WATER_CROSS n=424 y=-2831.746 draft=0.000 eye_clearance=1.650 waves=0 fall=0
+FIELD_DONE mode=deepwater ok=1

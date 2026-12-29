@@ -1,0 +1,17 @@
+片段	画面帧	树冠采样窗极暗像素	树冠绿色通道均值	巡行者脸部窗口RGB均值
+GameWindTake	79	0	135.7	48.0
+GameWindTake	80	0	135.6	105.2
+GameWindTake	81	0	135.6	104.9
+GameWindTake	82	0	135.6	105.0
+GameBankTake	79	0	118.3	47.9
+GameBankTake	80	0	118.2	105.1
+GameBankTake	81	1	114.2	104.9
+GameBankTake	82	0	113.8	105.0
+BankFinal	79	316	93.0	48.0
+BankFinal	80	0	107.6	104.9
+BankFinal	81	0	108.5	104.8
+BankFinal	82	0	108.9	105.0
+PlayFilm	80	0	111.5	113.6
+PlayFilm	81	1	111.5	111.8
+PlayFilm	82	0	111.5	109.5
+PlayFilm	83	0	111.4	108.9

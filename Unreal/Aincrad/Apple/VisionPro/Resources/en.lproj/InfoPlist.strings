@@ -1,0 +1,5 @@
+"NSHandsTrackingUsageDescription" = "Use your hands to pick up objects, cast spells, block and touch menus.";
+"NSWorldSensingUsageDescription" = "Allow sensing of surfaces and the layout of your surroundings.";
+"NSAccessoryTrackingUsageDescription" = "Track paired spatial controllers to aim and handle objects.";
+"NSMicrophoneUsageDescription" = "Use the microphone for speech tests, voice start and staff commands.";
+"NSSpeechRecognitionUsageDescription" = "Recognize test phrases and commands on device by default. If you enable online recognition, audio may be sent to Apple.";

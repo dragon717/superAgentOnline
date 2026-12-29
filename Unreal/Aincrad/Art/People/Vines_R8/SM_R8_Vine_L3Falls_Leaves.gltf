@@ -1,0 +1,24 @@
+{
+  "asset": {"version": "2.0", "generator": "export_r8_vines_r9r2"},
+  "scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [{"name": "SM_R8_Vine_L3Falls_Leaves", "mesh": 0}],
+  "buffers": [{"uri": "SM_R8_Vine_L3Falls_Leaves.bin", "byteLength": 768852}],
+  "bufferViews": [
+    {"buffer": 0, "byteOffset": 0, "byteLength": 142884, "target": 34962},
+    {"buffer": 0, "byteOffset": 142884, "byteLength": 142884, "target": 34962},
+    {"buffer": 0, "byteOffset": 285768, "byteLength": 190512, "target": 34962},
+    {"buffer": 0, "byteOffset": 476280, "byteLength": 95256, "target": 34962},
+    {"buffer": 0, "byteOffset": 571536, "byteLength": 47628, "target": 34962},
+    {"buffer": 0, "byteOffset": 619164, "byteLength": 149688, "target": 34963}
+  ],
+  "accessors": [
+    {"bufferView": 0, "componentType": 5126, "count": 11907, "type": "VEC3", "min": [-15.890281,-7.574272,-6.139886], "max": [16.032160,9.426586,6.882651]},
+    {"bufferView": 1, "componentType": 5126, "count": 11907, "type": "VEC3"},
+    {"bufferView": 2, "componentType": 5126, "count": 11907, "type": "VEC4"},
+    {"bufferView": 3, "componentType": 5126, "count": 11907, "type": "VEC2"},
+    {"bufferView": 4, "componentType": 5121, "normalized": true, "count": 11907, "type": "VEC4"},
+    {"bufferView": 5, "componentType": 5125, "count": 37422, "type": "SCALAR"}
+  ],
+  "meshes": [{"name": "SM_R8_Vine_L3Falls_Leaves", "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TANGENT": 2, "TEXCOORD_0": 3, "COLOR_0": 4}, "indices": 5}]}]
+}

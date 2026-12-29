@@ -1,0 +1,24 @@
+{
+  "asset": {"version": "2.0", "generator": "SAO_R9_GroundFlora"},
+  "scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [{"mesh": 0, "name": "SM_R9_GrassClump"}],
+  "buffers": [{"uri": "SM_R9_GrassClump.bin", "byteLength": 28908}],
+  "bufferViews": [
+    {"buffer": 0, "byteOffset": 0, "byteLength": 5580, "target": 34962},
+    {"buffer": 0, "byteOffset": 5580, "byteLength": 5580, "target": 34962},
+    {"buffer": 0, "byteOffset": 11160, "byteLength": 7440, "target": 34962},
+    {"buffer": 0, "byteOffset": 18600, "byteLength": 3720, "target": 34962},
+    {"buffer": 0, "byteOffset": 22320, "byteLength": 1860, "target": 34962},
+    {"buffer": 0, "byteOffset": 24180, "byteLength": 4728, "target": 34963}
+  ],
+  "accessors": [
+    {"bufferView": 0, "componentType": 5126, "count": 465, "type": "VEC3", "min": [-0.611529, -0.040512, -0.648471], "max": [0.628416, 0.505094, 0.527170]},
+    {"bufferView": 1, "componentType": 5126, "count": 465, "type": "VEC3"},
+    {"bufferView": 2, "componentType": 5126, "count": 465, "type": "VEC4"},
+    {"bufferView": 3, "componentType": 5126, "count": 465, "type": "VEC2"},
+    {"bufferView": 4, "componentType": 5121, "normalized": true, "count": 465, "type": "VEC4"},
+    {"bufferView": 5, "componentType": 5125, "count": 1182, "type": "SCALAR"}
+  ],
+  "meshes": [{"name": "SM_R9_GrassClump", "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TANGENT": 2, "TEXCOORD_0": 3, "COLOR_0": 4}, "indices": 5}]}]
+}

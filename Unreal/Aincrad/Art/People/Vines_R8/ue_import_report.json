@@ -1,0 +1,518 @@
+{
+  "SM_R8_Vine_L1Lamp_Stem": {
+    "name": "SM_R8_Vine_L1Lamp_Stem",
+    "path": "/Game/Runtime/FoliageR8/SM_R8_Vine_L1Lamp_Stem.SM_R8_Vine_L1Lamp_Stem",
+    "verts": 1958,
+    "sourceVerts": 1958,
+    "tris": 3254,
+    "sourceTris": 3254,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      2.98,
+      -4.29,
+      188.18
+    ],
+    "minCm": [
+      -26.88,
+      -36.12,
+      0.37
+    ],
+    "maxCm": [
+      32.83,
+      27.55,
+      376.0
+    ],
+    "sizeX_cm": 59.71,
+    "sizeY_cm": 63.66,
+    "sizeZ_cm": 375.63,
+    "gltfMinM": [
+      -0.268769,
+      0.003687,
+      -0.361167
+    ],
+    "gltfMaxM": [
+      0.328282,
+      3.759989,
+      0.27545
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FoliageR8/MI_R8_VineStem",
+    "materialBound": true
+  },
+  "SM_R8_Vine_L1Lamp_Leaves": {
+    "name": "SM_R8_Vine_L1Lamp_Leaves",
+    "path": "/Game/Runtime/FoliageR8/SM_R8_Vine_L1Lamp_Leaves.SM_R8_Vine_L1Lamp_Leaves",
+    "verts": 8507,
+    "sourceVerts": 8507,
+    "tris": 11584,
+    "sourceTris": 11584,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      4.68,
+      -3.0,
+      191.65
+    ],
+    "minCm": [
+      -29.75,
+      -36.73,
+      9.03
+    ],
+    "maxCm": [
+      39.11,
+      30.73,
+      374.27
+    ],
+    "sizeX_cm": 68.85,
+    "sizeY_cm": 67.46,
+    "sizeZ_cm": 365.24,
+    "gltfMinM": [
+      -0.297478,
+      0.09032,
+      -0.367261
+    ],
+    "gltfMaxM": [
+      0.391062,
+      3.742708,
+      0.307302
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FoliageR8/MI_R8_IvyLeaf",
+    "materialBound": true
+  },
+  "SM_R8_Vine_L5Arch_Stem": {
+    "name": "SM_R8_Vine_L5Arch_Stem",
+    "path": "/Game/Runtime/FoliageR8/SM_R8_Vine_L5Arch_Stem.SM_R8_Vine_L5Arch_Stem",
+    "verts": 14146,
+    "sourceVerts": 14146,
+    "tris": 23506,
+    "sourceTris": 23506,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      7.04,
+      -92.67,
+      -1554.36
+    ],
+    "minCm": [
+      -1710.17,
+      -4392.39,
+      -3789.44
+    ],
+    "maxCm": [
+      1724.26,
+      4207.04,
+      680.72
+    ],
+    "sizeX_cm": 3434.42,
+    "sizeY_cm": 8599.43,
+    "sizeZ_cm": 4470.16,
+    "gltfMinM": [
+      -17.101686,
+      -37.894413,
+      -43.923893
+    ],
+    "gltfMaxM": [
+      17.242554,
+      6.807157,
+      42.070412
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FoliageR8/MI_R8_VineStem",
+    "materialBound": true
+  },
+  "SM_R8_Vine_L5Arch_Leaves": {
+    "name": "SM_R8_Vine_L5Arch_Leaves",
+    "path": "/Game/Runtime/FoliageR8/SM_R8_Vine_L5Arch_Leaves.SM_R8_Vine_L5Arch_Leaves",
+    "verts": 54033,
+    "sourceVerts": 54033,
+    "tris": 56606,
+    "sourceTris": 56606,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      34.47,
+      -11.09,
+      -1316.77
+    ],
+    "minCm": [
+      -1823.66,
+      -4379.16,
+      -3422.35
+    ],
+    "maxCm": [
+      1892.6,
+      4356.98,
+      788.82
+    ],
+    "sizeX_cm": 3716.25,
+    "sizeY_cm": 8736.14,
+    "sizeZ_cm": 4211.17,
+    "gltfMinM": [
+      -18.236574,
+      -34.223495,
+      -43.791588
+    ],
+    "gltfMaxM": [
+      18.925955,
+      7.888178,
+      43.569828
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FoliageR8/MI_R8_IvyLeaf",
+    "materialBound": true
+  },
+  "SM_R8_Vine_L2Bridge_Stem": {
+    "name": "SM_R8_Vine_L2Bridge_Stem",
+    "path": "/Game/Runtime/FoliageR8/SM_R8_Vine_L2Bridge_Stem.SM_R8_Vine_L2Bridge_Stem",
+    "verts": 10542,
+    "sourceVerts": 10542,
+    "tris": 17510,
+    "sourceTris": 17510,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      -0.0,
+      0.01,
+      234.65
+    ],
+    "minCm": [
+      -1223.58,
+      -804.19,
+      -4.13
+    ],
+    "maxCm": [
+      1223.58,
+      804.21,
+      473.43
+    ],
+    "sizeX_cm": 2447.16,
+    "sizeY_cm": 1608.4,
+    "sizeZ_cm": 477.56,
+    "gltfMinM": [
+      -12.235801,
+      -0.041266,
+      -8.041878
+    ],
+    "gltfMaxM": [
+      12.235758,
+      4.734284,
+      8.042102
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FoliageR8/MI_R8_VineStem",
+    "materialBound": true
+  },
+  "SM_R8_Vine_L2Bridge_Leaves": {
+    "name": "SM_R8_Vine_L2Bridge_Leaves",
+    "path": "/Game/Runtime/FoliageR8/SM_R8_Vine_L2Bridge_Leaves.SM_R8_Vine_L2Bridge_Leaves",
+    "verts": 76610,
+    "sourceVerts": 76610,
+    "tris": 104320,
+    "sourceTris": 104320,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      2.28,
+      -1.67,
+      236.85
+    ],
+    "minCm": [
+      -1198.24,
+      -800.81,
+      -10.04
+    ],
+    "maxCm": [
+      1202.79,
+      797.47,
+      483.73
+    ],
+    "sizeX_cm": 2401.02,
+    "sizeY_cm": 1598.29,
+    "sizeZ_cm": 493.77,
+    "gltfMinM": [
+      -11.982356,
+      -0.100404,
+      -8.008143
+    ],
+    "gltfMaxM": [
+      12.027892,
+      4.837342,
+      7.974708
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FoliageR8/MI_R8_IvyLeaf",
+    "materialBound": true
+  },
+  "SM_R8_Vine_L2Bridge_Flowers": {
+    "name": "SM_R8_Vine_L2Bridge_Flowers",
+    "path": "/Game/Runtime/FoliageR8/SM_R8_Vine_L2Bridge_Flowers.SM_R8_Vine_L2Bridge_Flowers",
+    "verts": 73292,
+    "sourceVerts": 73292,
+    "tris": 65688,
+    "sourceTris": 65688,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      -4.49,
+      2.09,
+      246.42
+    ],
+    "minCm": [
+      -1169.3,
+      -758.52,
+      11.5
+    ],
+    "maxCm": [
+      1160.32,
+      762.7,
+      481.34
+    ],
+    "sizeX_cm": 2329.62,
+    "sizeY_cm": 1521.21,
+    "sizeZ_cm": 469.84,
+    "gltfMinM": [
+      -11.693011,
+      0.115029,
+      -7.585166
+    ],
+    "gltfMaxM": [
+      11.60316,
+      4.813433,
+      7.626967
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FloraR9/MI_R9_Wildflower",
+    "materialBound": true
+  },
+  "SM_R8_Vine_L3Falls_Stem": {
+    "name": "SM_R8_Vine_L3Falls_Stem",
+    "path": "/Game/Runtime/FoliageR8/SM_R8_Vine_L3Falls_Stem.SM_R8_Vine_L3Falls_Stem",
+    "verts": 2547,
+    "sourceVerts": 2547,
+    "tris": 4148,
+    "sourceTris": 4148,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      17.08,
+      44.48,
+      113.23
+    ],
+    "minCm": [
+      -1526.52,
+      -544.78,
+      -753.75
+    ],
+    "maxCm": [
+      1560.69,
+      633.74,
+      980.21
+    ],
+    "sizeX_cm": 3087.21,
+    "sizeY_cm": 1178.52,
+    "sizeZ_cm": 1733.96,
+    "gltfMinM": [
+      -15.2652,
+      -7.537505,
+      -5.447763
+    ],
+    "gltfMaxM": [
+      15.606868,
+      9.80214,
+      6.337418
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FoliageR8/MI_R8_VineStem",
+    "materialBound": true
+  },
+  "SM_R8_Vine_L3Falls_Leaves": {
+    "name": "SM_R8_Vine_L3Falls_Leaves",
+    "path": "/Game/Runtime/FoliageR8/SM_R8_Vine_L3Falls_Leaves.SM_R8_Vine_L3Falls_Leaves",
+    "verts": 11907,
+    "sourceVerts": 11907,
+    "tris": 12474,
+    "sourceTris": 12474,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      7.09,
+      37.14,
+      92.62
+    ],
+    "minCm": [
+      -1589.03,
+      -613.99,
+      -757.43
+    ],
+    "maxCm": [
+      1603.22,
+      688.27,
+      942.66
+    ],
+    "sizeX_cm": 3192.24,
+    "sizeY_cm": 1302.25,
+    "sizeZ_cm": 1700.09,
+    "gltfMinM": [
+      -15.890281,
+      -7.574272,
+      -6.139886
+    ],
+    "gltfMaxM": [
+      16.03216,
+      9.426586,
+      6.882651
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FoliageR8/MI_R8_IvyLeaf",
+    "materialBound": true
+  },
+  "SM_R8_Vine_L6Island_Stem": {
+    "name": "SM_R8_Vine_L6Island_Stem",
+    "path": "/Game/Runtime/FoliageR8/SM_R8_Vine_L6Island_Stem.SM_R8_Vine_L6Island_Stem",
+    "verts": 4362,
+    "sourceVerts": 4362,
+    "tris": 7128,
+    "sourceTris": 7128,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      -59.75,
+      202.29,
+      -2349.2
+    ],
+    "minCm": [
+      -3162.74,
+      -3459.69,
+      -4638.49
+    ],
+    "maxCm": [
+      3043.24,
+      3864.27,
+      -59.9
+    ],
+    "sizeX_cm": 6205.98,
+    "sizeY_cm": 7323.96,
+    "sizeZ_cm": 4578.59,
+    "gltfMinM": [
+      -31.627434,
+      -46.384876,
+      -34.596867
+    ],
+    "gltfMaxM": [
+      30.43235,
+      -0.599022,
+      38.642719
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FoliageR8/MI_R8_VineStem",
+    "materialBound": true
+  },
+  "SM_R8_Vine_L6Island_Leaves": {
+    "name": "SM_R8_Vine_L6Island_Leaves",
+    "path": "/Game/Runtime/FoliageR8/SM_R8_Vine_L6Island_Leaves.SM_R8_Vine_L6Island_Leaves",
+    "verts": 24675,
+    "sourceVerts": 24675,
+    "tris": 25850,
+    "sourceTris": 25850,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      -36.98,
+      156.89,
+      -2181.61
+    ],
+    "minCm": [
+      -3263.14,
+      -3589.47,
+      -4343.88
+    ],
+    "maxCm": [
+      3189.17,
+      3903.26,
+      -19.34
+    ],
+    "sizeX_cm": 6452.31,
+    "sizeY_cm": 7492.73,
+    "sizeZ_cm": 4324.54,
+    "gltfMinM": [
+      -32.631378,
+      -43.438793,
+      -35.894714
+    ],
+    "gltfMaxM": [
+      31.891697,
+      -0.193432,
+      39.032574
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FoliageR8/MI_R8_IvyLeaf",
+    "materialBound": true
+  },
+  "SM_R8_StoneProxy_L1Lamp": {
+    "name": "SM_R8_StoneProxy_L1Lamp",
+    "path": "/Game/Runtime/FoliageR8/StoneProxy_L1Lamp/StaticMeshes/SM_R8_StoneProxy_L1Lamp.SM_R8_StoneProxy_L1Lamp",
+    "verts": 1020,
+    "sourceVerts": 884,
+    "tris": 424,
+    "sourceTris": 424,
+    "lossless": true,
+    "naniteEnabled": false,
+    "originCm": [
+      0.0,
+      0.0,
+      179.0
+    ],
+    "minCm": [
+      -44.0,
+      -44.0,
+      -75.0
+    ],
+    "maxCm": [
+      44.0,
+      44.0,
+      433.0
+    ],
+    "sizeX_cm": 88.0,
+    "sizeY_cm": 88.0,
+    "sizeZ_cm": 508.0,
+    "gltfMinM": [
+      -0.44,
+      -0.75,
+      -0.44
+    ],
+    "gltfMaxM": [
+      0.44,
+      4.33,
+      0.44
+    ],
+    "recomputeNormals": false,
+    "recomputeTangents": false,
+    "naniteExplicitTangents": true,
+    "materialPath": "/Game/Runtime/FoliageR8/M_R8_StoneMossTest",
+    "materialBound": true
+  }
+}

@@ -1,0 +1,28 @@
+﻿编号,路径,真峰dBTP,折单声道dB,复核原因
+B4-e69f59fd3ce3,"Botanica V4/Button __/Granular, Button, Select   (15).wav",0.2,-0.0,浮点保留余量再转定点
+B4-2fc61c76ea13,"Botanica V4/Button __/Granular, Button, Select   (18).wav",1.7,-0.0,浮点保留余量再转定点
+B4-dc723070634f,"Botanica V4/Button __/Granular, Button, Select   (21).wav",0.9,-0.0,浮点保留余量再转定点
+B4-68fcd019a7b5,"Botanica V4/Button __/Mechanical, Click (4).wav",7.5,-2.23,浮点保留余量再转定点
+B4-0e8c5c0dd9f7,"Botanica V4/Button __/Mouse, Cursor, Click (2).wav",0.6,-0.84,浮点保留余量再转定点
+B4-a9a98f8d84d1,Botanica V4/Foley __/Paper Flip (1).wav,0.1,-1.0,浮点保留余量再转定点
+B4-31abda79d721,"Botanica V4/Glitch & Flicker _/Glitch, Flicker, Text  (4).wav",1.5,-0.04,浮点保留余量再转定点
+B4-0fe6475a09ec,Botanica V4/Granular Combo __/Granular Combo (7).wav,0.2,-2.77,浮点保留余量再转定点
+B4-d66df69a8000,"Botanica V4/Granular __/Granular, Transform, Move, Splash (50).wav",1.6,-0.13,浮点保留余量再转定点
+B4-792cdd700a4e,"Botanica V4/Impact & Hit __/Glitch, Impact.wav",1.1,-0.37,浮点保留余量再转定点
+B4-df078eb14627,"Botanica V4/Impact & Hit __/Impact, Engine, Turn off.wav",1.9,-0.4,浮点保留余量再转定点
+B4-d87e4e3636fe,Botanica V4/Music Transtion __/Fast B.Music Transition (2).wav,0.6,-0.64,浮点保留余量再转定点
+B4-69d57bd84fee,Botanica V4/Music Transtion __/Faster B.Music Transition (2).wav,1.5,-1.55,浮点保留余量再转定点
+B4-882a839f3da5,Botanica V4/Music Transtion __/Faster B.Music Transition (4).wav,1.9,-0.55,浮点保留余量再转定点
+B4-1211ac853273,Botanica V4/Music Transtion __/Long B.Music Transition (1).wav,3.5,-1.11,浮点保留余量再转定点
+B4-3d17d521dbb1,Botanica V4/Music Transtion __/Longer B.Music Transition (2).wav,1.5,-1.33,浮点保留余量再转定点
+B4-0fc429938f24,Botanica V4/Transition _/DJ Spinner/Spinback  (2).wav,1.8,-0.76,浮点保留余量再转定点
+B4-2c4607665b50,Botanica V4/Transition _/DJ Spinner/Spinback  (4).wav,0.3,-0.33,浮点保留余量再转定点
+B4-34929ba6e871,Botanica V4/Transition _/DJ Spinner/Spinback  (5).wav,2.1,-0.07,浮点保留余量再转定点
+B4-bbd4e03df32f,"Botanica V4/Transition _/Musical/Musical, Transition, Risers (2).wav",-15.2,-10.4,检查立体声抵消，另选点声源或重做单声道
+B4-2cd057dc8162,Botanica V4/Transition _/Risers/Riser (3).wav,-7.4,-7.46,检查立体声抵消，另选点声源或重做单声道
+B4-7411bcaf9067,Botanica V4/Transition _/Risers/Riser (4).wav,-4.6,-10.15,检查立体声抵消，另选点声源或重做单声道
+B4-f08fd1118b89,Botanica V4/Transition _/Sparkle/Sparkle Whoosh (2).wav,0.2,-1.36,浮点保留余量再转定点
+B4-a020e223e190,"__ Bonus SFX __/Ambience __/Ambience, Nature (7).wav",-15.8,-6.06,检查立体声抵消，另选点声源或重做单声道
+B4-1e9e4fdd0be4,"__ Bonus SFX __/BG (Atmosphere) __/Atmo, BG, Static, Musical  (11).wav",0.3,-3.03,浮点保留余量再转定点
+B4-98463f54f0a1,"__ Bonus SFX __/BG (Atmosphere) __/Atmo, BG, Static, Musical  (13).wav",0.1,-2.11,浮点保留余量再转定点
+B4-c13a5e23e6d5,__ Bonus SFX __/Cartoon/Cartoon Smash.wav,0.5,-0.02,浮点保留余量再转定点

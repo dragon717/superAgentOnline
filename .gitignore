@@ -1,0 +1,24 @@
+.godot/
+.DS_Store
+build/
+__pycache__/
+.asset-gm/
+
+# Local reference originals stay outside source control.
+/参考/*
+!/参考/.gdignore
+
+# Local assistant session notes can contain machine-specific signing details.
+/.workbuddy/memory/
+
+# Machine-local databases and journals
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.db3
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*
+*.duckdb

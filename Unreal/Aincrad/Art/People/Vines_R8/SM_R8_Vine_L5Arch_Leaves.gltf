@@ -1,0 +1,24 @@
+{
+  "asset": {"version": "2.0", "generator": "export_r8_vines_r9r2"},
+  "scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [{"name": "SM_R8_Vine_L5Arch_Leaves", "mesh": 0}],
+  "buffers": [{"uri": "SM_R8_Vine_L5Arch_Leaves.bin", "byteLength": 3488988}],
+  "bufferViews": [
+    {"buffer": 0, "byteOffset": 0, "byteLength": 648396, "target": 34962},
+    {"buffer": 0, "byteOffset": 648396, "byteLength": 648396, "target": 34962},
+    {"buffer": 0, "byteOffset": 1296792, "byteLength": 864528, "target": 34962},
+    {"buffer": 0, "byteOffset": 2161320, "byteLength": 432264, "target": 34962},
+    {"buffer": 0, "byteOffset": 2593584, "byteLength": 216132, "target": 34962},
+    {"buffer": 0, "byteOffset": 2809716, "byteLength": 679272, "target": 34963}
+  ],
+  "accessors": [
+    {"bufferView": 0, "componentType": 5126, "count": 54033, "type": "VEC3", "min": [-18.236574,-34.223495,-43.791588], "max": [18.925955,7.888178,43.569828]},
+    {"bufferView": 1, "componentType": 5126, "count": 54033, "type": "VEC3"},
+    {"bufferView": 2, "componentType": 5126, "count": 54033, "type": "VEC4"},
+    {"bufferView": 3, "componentType": 5126, "count": 54033, "type": "VEC2"},
+    {"bufferView": 4, "componentType": 5121, "normalized": true, "count": 54033, "type": "VEC4"},
+    {"bufferView": 5, "componentType": 5125, "count": 169818, "type": "SCALAR"}
+  ],
+  "meshes": [{"name": "SM_R8_Vine_L5Arch_Leaves", "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TANGENT": 2, "TEXCOORD_0": 3, "COLOR_0": 4}, "indices": 5}]}]
+}

@@ -1,0 +1,21 @@
+/* The fitting controls occupy a row, never the measurement surface. */
+article:has(#clothPanel:not([hidden])){grid-template-rows:auto auto minmax(0,1fr) auto}
+#clothPanel{background:#f5faf6;border-bottom:1px solid #b7cfc7;padding:8px 20px 7px;color:#234443;font:12px var(--sans)}
+.clothControls,.clothReadout,.clothButtons,.clothControls label{display:flex;align-items:center;gap:9px}
+.clothControls{gap:clamp(9px,1.8vw,26px)}
+.clothControls strong{color:#045f57;white-space:nowrap;letter-spacing:.35px;font-size:14px}
+.clothControls small{margin-left:4px;color:var(--muted);font-size:11px}
+.clothControls label{flex:1;white-space:nowrap;min-width:92px}
+#clothPanel input{accent-color:#076d63;cursor:pointer;flex:1;min-width:36px;width:100%;margin:0;height:19px}
+#clothPanel output{font:12px var(--mono);font-variant-numeric:tabular-nums}
+#fitClothText{min-width:36px}
+#windClothText{min-width:23px}
+.clothButtons{gap:5px}
+.clothButtons button{font-size:12px;padding:5px 10px;border:1px solid var(--line);background:white}
+.clothButtons button:hover{background:#dfebe8}
+#clothPanel #runCloth{color:white;background:var(--ink);border-color:var(--ink)}
+.clothReadout{padding-top:4px;color:#52716c;font-size:11px}
+#clothResult{font-variant-numeric:tabular-nums;white-space:nowrap;min-width:175px;text-align:right}
+@media(max-width:1030px){#clothPanel{padding:7px 12px}.clothControls{gap:10px}.clothControls strong small{display:none}.clothControls label{gap:5px}.clothButtons button{padding-inline:8px}}
+@media(max-width:930px){#toolbar{gap:4px;padding-inline:8px}.compact button{padding-inline:9px}#options button{padding-inline:7px}.clothControls strong{font-size:12px}}
+@media(max-width:670px){#toolbar{flex-wrap:wrap}.clothControls{flex-wrap:wrap;gap:5px 10px}.clothControls strong{font-size:12px;order:3}.clothControls strong small{display:inline}.clothControls label{width:44%;flex:1 0 40%}.clothButtons{order:4;margin-left:auto}#clothPanel{padding:6px 10px}.clothReadout{font-size:10px;gap:4px}#clothResult{min-width:0}.clothReadout output{font-size:10px}#clothPanel .clothButtons button{padding-block:3px}#options{margin-left:auto}#views button{padding-inline:7px}}

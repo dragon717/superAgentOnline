@@ -1,0 +1,24 @@
+      Start  1: scope
+ 1/10 Test  #1: scope ............................   Passed    0.36 sec
+      Start  2: regression
+ 2/10 Test  #2: regression .......................   Passed    1.55 sec
+      Start  3: core
+ 3/10 Test  #3: core .............................   Passed    1.01 sec
+      Start  4: c_abi
+ 4/10 Test  #4: c_abi ............................   Passed    0.36 sec
+      Start  5: mesh_budget
+ 5/10 Test  #5: mesh_budget ......................   Passed    0.16 sec
+      Start  6: texture_4k
+ 6/10 Test  #6: texture_4k .......................   Passed    1.30 sec
+      Start  7: mcp_stdio
+ 7/10 Test  #7: mcp_stdio ........................   Passed    1.28 sec
+      Start  8: mesh_250k
+ 8/10 Test  #8: mesh_250k ........................   Passed    0.08 sec
+      Start  9: forbidden_kind
+ 9/10 Test  #9: forbidden_kind ...................   Passed    0.01 sec
+      Start 10: check_deadline
+10/10 Test #10: check_deadline ...................   Passed    0.13 sec
+
+100% tests passed out of 10
+
+Total Test time (real) =   6.25 sec

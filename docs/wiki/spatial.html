@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>木鸟领域 · SAO 3D 空间立体 Wiki</title>
+  <link rel="stylesheet" href="/docs/wiki/spatial.css">
+  <!-- 使用本地固化的 MIT 官方 Three.js r172，确保完全离线秒开 -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/docs/wiki/vendor/three/three.module.min.js",
+      "three/addons/": "/docs/wiki/vendor/three/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="viewport" aria-label="SAO 三维空间立体沙盘"></div>
+  <!-- 3D 标牌牵引线矢量层，置于标牌正下方 -->
+  <svg id="leader-layer" aria-hidden="true"></svg>
+  <div id="label-layer"></div>
+
+  <!-- 初始液态玻璃加载层（加载完毕自动淡出，避免首屏蓝板闪烁） -->
+  <div id="boot-overlay" role="status" aria-live="polite">
+    <div class="boot-card glass">
+      <div class="boot-spinner" aria-hidden="true"></div>
+      <div class="boot-title">正在装载艾恩葛朗特空间知识孪生</div>
+      <div class="boot-sub">同步百层米制几何真值与 8 核 43 粒技术大脑…</div>
+    </div>
+  </div>
+
+  <!-- 顶部液态玻璃总控条（所有控件严格单行不折行） -->
+  <header id="topbar">
+    <div class="brand-pill glass" id="brand-pill">
+      <div class="brand-emblem" aria-hidden="true">SAO</div>
+      <div class="brand-info">
+        <h1 id="brand-title">木鸟领域 · 空间知识孪生</h1>
+        <span id="brand-meta" title="UE 5.9.0 · 12-29 工作区 / VP v95">UE 5.9 · 12-29 / VP v95</span>
+      </div>
+    </div>
+
+    <div class="mode-switch glass" role="tablist" aria-label="三维空间视图切换">
+      <button type="button" class="mode-btn active" id="btn-mode-tower" data-mode="tower" role="tab" aria-selected="true" aria-controls="tower-controls">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 4 7v10l8 5 8-5V7z"/><path d="M4 7l8 5 8-5"/><path d="M12 12v10"/></svg>
+        <span>百层沙盘</span>
+      </button>
+      <button type="button" class="mode-btn" id="btn-mode-brain" data-mode="brain" role="tab" aria-selected="false" aria-controls="brain-controls">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="2.2"/><circle cx="5" cy="17" r="2.2"/><circle cx="19" cy="17" r="2.2"/><circle cx="12" cy="13" r="2.5"/><path d="M12 7.2v3.3M9.9 14.3 6.9 15.9M14.1 14.3l3 1.6"/></svg>
+        <span>技术大脑</span>
+      </button>
+    </div>
+
+    <div class="top-actions">
+      <button type="button" class="pill-btn search-trigger" id="btn-search" title="全局检索文明、地标、技术节点与源码 (⌘K / /)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <span>检索</span>
+        <kbd>⌘K</kbd>
+      </button>
+      <button type="button" class="pill-btn" id="btn-gm-hub" aria-pressed="false" title="查看四大 GM 工具与本地端口实时状态">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="11" cy="18" r="2"/></svg>
+        <span>GM 枢纽</span>
+      </button>
+      <button type="button" class="pill-btn primary-pill" id="btn-present" aria-pressed="false" title="进入纯净演说展示模式 (P)">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        <span id="btn-present-label">演说模式</span>
+      </button>
+      <a class="pill-btn" href="/docs/wiki/README.md" title="切换到 2D Markdown 全文阅读">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v17H6.5A2.5 2.5 0 0 0 4 22z"/><path d="M4 5.5V20"/></svg>
+        <span>2D 文档</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- 左侧栏折叠唤醒小胶囊（折叠时显示） -->
+  <button type="button" id="btn-dock-expand" class="glass dock-expand-btn" title="展开左侧空间控制台" aria-label="展开左侧空间控制台">
+    <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>
+    <span>控制台</span>
+  </button>
+
+  <!-- 左侧轻量化空间控制台 -->
+  <aside id="left-dock" class="glass" aria-label="三维空间控制台">
+    <div class="dock-head">
+      <span id="dock-mode-label">百层沙盘控制</span>
+      <button type="button" class="dock-min-btn" id="btn-dock-collapse" title="收起控制台以释放更多画布空间" aria-label="收起控制台">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 6 9 12 15 18"/></svg>
+      </button>
+    </div>
+
+    <div class="dock-scroll">
+      <!-- 百层塔模式控件 -->
+      <div id="tower-controls">
+        <div class="panel-sec-title"><span>立体爆炸与解剖</span><span class="mono-readout" id="tower-height-readout">10.86 km · 100 层</span></div>
+        <div class="slider-row">
+          <div class="slider-head">
+            <label for="explode-slider">百层纵向炸开幅度</label>
+            <output id="explode-val" for="explode-slider">16%</output>
+          </div>
+          <input type="range" id="explode-slider" min="0" max="100" value="16" aria-label="百层纵向炸开幅度">
+        </div>
+
+        <div class="btn-grid" style="margin-top:9px;">
+          <button type="button" class="chip-btn" id="btn-explode-toggle" aria-pressed="false">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/></svg>
+            <span>炸开五文明</span>
+          </button>
+          <button type="button" class="chip-btn" id="btn-f01-anatomy" aria-pressed="false">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 6 9 3 15 6 21 3 21 18 15 21 9 18 3 21"/><line x1="9" y1="3" x2="9" y2="18"/><line x1="15" y1="6" x2="15" y2="21"/></svg>
+            <span>解剖 F01 层</span>
+          </button>
+          <button type="button" class="chip-btn full" id="btn-tower-reset">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+            <span>复位全塔视角 (R)</span>
+          </button>
+        </div>
+
+        <!-- 三时段大气光影切换（晴空 / 金暮 / 百层灯火） -->
+        <div class="panel-sec-title" style="margin-top:12px;"><span>时段光影与百层灯火</span></div>
+        <div class="mood-switch" id="mood-switch" role="group" aria-label="时段光影切换">
+          <button type="button" class="mood-btn active" data-mood="day" aria-pressed="true">晴空</button>
+          <button type="button" class="mood-btn" data-mood="dusk" aria-pressed="false">金暮</button>
+          <button type="button" class="mood-btn" data-mood="night" aria-pressed="false">百层灯火</button>
+        </div>
+
+        <div class="panel-sec-title" style="margin-top:12px;">
+          <span>五组 20 层文明生态</span>
+          <span class="sec-hint">点击聚焦/改写</span>
+        </div>
+        <div class="civ-list" id="civ-list"></div>
+      </div>
+
+      <!-- 技术大脑模式控件 -->
+      <div id="brain-controls" style="display:none;">
+        <div class="panel-sec-title"><span>模块颗粒裂变 (1 → N)</span><span class="mono-readout" id="brain-count-readout">8 核 / 43 粒</span></div>
+        <div class="btn-grid">
+          <button type="button" class="chip-btn" id="btn-fission-all">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M18.4 5.6l-2.8 2.8M8.4 15.6l-2.8 2.8"/></svg>
+            <span>全部裂变</span>
+          </button>
+          <button type="button" class="chip-btn" id="btn-collapse-all">
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9z"/></svg>
+            <span>收起 8 核</span>
+          </button>
+          <button type="button" class="chip-btn danger full" id="btn-risk-only" aria-pressed="false">
+            <span class="status-dot" style="background:#c9353b;"></span>
+            <span>只看架构红灯与瓶颈耦合</span>
+          </button>
+        </div>
+
+        <div class="panel-sec-title" style="margin-top:12px;"><span>突触连线类型过滤</span></div>
+        <div class="btn-grid" id="edge-filters">
+          <button type="button" class="chip-btn active" data-edge="all" aria-pressed="true">全部连线</button>
+          <button type="button" class="chip-btn" data-edge="living_world" aria-pressed="false"><span class="status-dot" style="background:#7b5bc4;"></span><span>活世界因果</span></button>
+          <button type="button" class="chip-btn" data-edge="dataflow" aria-pressed="false"><span class="status-dot" style="background:#2684bd;"></span><span>数据驱动流</span></button>
+          <button type="button" class="chip-btn" data-edge="shared_bus" aria-pressed="false"><span class="status-dot" style="background:#d98b24;"></span><span>共享总线</span></button>
+          <button type="button" class="chip-btn full" data-edge="risk_coupling" aria-pressed="false"><span class="status-dot" style="background:#c9353b;"></span><span>架构割裂 / 性能红灯</span></button>
+        </div>
+
+        <div class="panel-sec-title" style="margin-top:12px;"><span>五维验证状态图例</span></div>
+        <div class="legend-list" id="health-legend"></div>
+      </div>
+    </div>
+
+    <div class="dock-foot">
+      <span>左键旋转 · 滚轮缩放 · 右键平移</span>
+      <button type="button" class="foot-link" id="btn-toggle-pins" title="显隐全部 3D 浮标 (H)">标牌 (H)</button>
+    </div>
+  </aside>
+
+  <!-- 右侧按需滑出液态玻璃详情抽屉 -->
+  <aside id="inspector" class="glass collapsed" aria-hidden="true" inert>
+    <div class="insp-head">
+      <div class="insp-head-txt">
+        <div class="insp-kicker" id="insp-kicker">空间详情</div>
+        <h2 id="insp-title">点击 3D 对象查看详情</h2>
+        <div class="insp-sub" id="insp-sub">支持实拍图、规范原文与实时改写</div>
+      </div>
+      <button type="button" class="icon-close" id="btn-close-insp" title="关闭详情抽屉 (Esc)" aria-label="关闭详情抽屉">×</button>
+    </div>
+    <div class="insp-body" id="insp-body"></div>
+  </aside>
+
+  <!-- 底部单行演说巡航条（演说模式下内置上一镜/下一镜/页码与纯净退出） -->
+  <nav id="tour-bar" class="glass" aria-label="演说分镜导览">
+    <div class="tour-caption" id="tour-caption">点击下方分镜一键运镜演示 SAO 世界蓝图与技术大脑。</div>
+    <div class="tour-row">
+      <button type="button" class="tour-nav-btn" id="btn-tour-prev" title="上一镜 (←)" aria-label="上一分镜">‹</button>
+      <div class="tour-steps" id="tour-steps"></div>
+      <button type="button" class="tour-nav-btn" id="btn-tour-next" title="下一镜 (→)" aria-label="下一分镜">›</button>
+      <span class="tour-progress" id="tour-progress" aria-live="polite">1 / 5</span>
+      <button type="button" class="tour-exit-btn" id="btn-present-exit" title="退出演说模式 (Esc)">退出演说</button>
+    </div>
+  </nav>
+
+  <!-- 突触连线悬停语义浮泡 -->
+  <div id="edge-tooltip" class="glass" role="tooltip" aria-hidden="true"></div>
+
+  <!-- 全局空间搜索命令面板 (Cmd+K / /) -->
+  <div id="search-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="全局空间检索" aria-hidden="true">
+    <div class="search-modal glass">
+      <div class="search-head">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <input type="search" id="search-input" placeholder="检索文明、F01 地标、技术主核/子粒、GM 工具或 C++ 路径…" autocomplete="off" aria-label="输入关键词检索">
+        <kbd>ESC</kbd>
+      </div>
+      <div class="search-results" id="search-results" role="listbox"></div>
+      <div class="search-foot">
+        <span>↑↓ 选择 · Enter 飞镜定位</span>
+        <span>快捷键：1 百层塔 · 2 大脑 · P 演说 · H 标牌 · R 复位</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 内嵌 Markdown 原文阅读弹窗（站内链接原地切换不离开 3D 空间） -->
+  <div id="doc-modal-backdrop" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="doc-modal-title" aria-hidden="true">
+    <div class="doc-modal">
+      <div class="doc-modal-head">
+        <div class="doc-head-left">
+          <button type="button" class="act-btn" id="btn-doc-back" style="display:none;">← 返回</button>
+          <div style="min-width:0;">
+            <strong id="doc-modal-title">规范全文</strong>
+            <div class="doc-modal-path" id="doc-modal-path"></div>
+          </div>
+        </div>
+        <div class="doc-head-right">
+          <a id="doc-modal-ext" class="act-btn" href="#" target="_blank" rel="noopener noreferrer">新标签打开 ↗</a>
+          <button type="button" class="icon-close" id="btn-close-doc" title="关闭文档弹窗 (Esc)" aria-label="关闭文档弹窗">×</button>
+        </div>
+      </div>
+      <div class="doc-modal-body" id="doc-modal-body">加载中…</div>
+    </div>
+  </div>
+
+  <!-- 高清实拍大图灯箱 -->
+  <div id="lightbox" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="实拍大图预览" aria-hidden="true" title="点击任意处或按 Esc 关闭">
+    <img id="lightbox-img" src="" alt="">
+  </div>
+
+  <div id="toast" class="glass" role="status" aria-live="polite"></div>
+
+  <script type="module" src="/docs/wiki/spatial_app.js"></script>
+</body>
+</html>

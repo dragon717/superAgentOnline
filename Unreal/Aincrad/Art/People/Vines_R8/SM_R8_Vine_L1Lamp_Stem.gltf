@@ -1,0 +1,24 @@
+{
+  "asset": {"version": "2.0", "generator": "export_r8_vines_r9r2"},
+  "scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [{"name": "SM_R8_Vine_L1Lamp_Stem", "mesh": 0}],
+  "buffers": [{"uri": "SM_R8_Vine_L1Lamp_Stem.bin", "byteLength": 140864}],
+  "bufferViews": [
+    {"buffer": 0, "byteOffset": 0, "byteLength": 23496, "target": 34962},
+    {"buffer": 0, "byteOffset": 23496, "byteLength": 23496, "target": 34962},
+    {"buffer": 0, "byteOffset": 46992, "byteLength": 31328, "target": 34962},
+    {"buffer": 0, "byteOffset": 78320, "byteLength": 15664, "target": 34962},
+    {"buffer": 0, "byteOffset": 93984, "byteLength": 7832, "target": 34962},
+    {"buffer": 0, "byteOffset": 101816, "byteLength": 39048, "target": 34963}
+  ],
+  "accessors": [
+    {"bufferView": 0, "componentType": 5126, "count": 1958, "type": "VEC3", "min": [-0.268769,0.003687,-0.361167], "max": [0.328282,3.759989,0.275450]},
+    {"bufferView": 1, "componentType": 5126, "count": 1958, "type": "VEC3"},
+    {"bufferView": 2, "componentType": 5126, "count": 1958, "type": "VEC4"},
+    {"bufferView": 3, "componentType": 5126, "count": 1958, "type": "VEC2"},
+    {"bufferView": 4, "componentType": 5121, "normalized": true, "count": 1958, "type": "VEC4"},
+    {"bufferView": 5, "componentType": 5125, "count": 9762, "type": "SCALAR"}
+  ],
+  "meshes": [{"name": "SM_R8_Vine_L1Lamp_Stem", "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TANGENT": 2, "TEXCOORD_0": 3, "COLOR_0": 4}, "indices": 5}]}]
+}

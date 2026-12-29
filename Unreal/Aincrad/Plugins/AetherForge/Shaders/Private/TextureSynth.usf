@@ -1,0 +1,200 @@
+#if !AF_PORTABLE
+#include "/Engine/Public/Platform.ush"
+#endif
+// CPU and GPU use the same lattice addresses and pre-mixed 64-bit seed salts.
+StructuredBuffer<uint4> AFNodes;
+StructuredBuffer<uint> AFPatches;
+uint2 AFSize;
+uint AFCount;
+uint AFPatchPeriod;
+float4 AFTint;
+float4 AFSettings;
+RWTexture2D<float> OutHeight;
+RWTexture2D<float4> OutAlbedo;
+Texture2D<float> InHeight;
+RWTexture2D<float4> OutNormal;
+RWTexture2D<float> OutRoughness;
+RWTexture2D<float> OutAO;
+
+uint AFHash(uint2 q,uint salt){
+    uint x=(q.x*0x8da6b343u)^(q.y*0xd8163841u)^salt;
+    x=(x^(x>>16))*0x7feb352du;
+    x=(x^(x>>15))*0x846ca68bu;
+    return x^(x>>16);
+}
+float AFRandom(uint h){return (h>>8)*(1.0/16777216.0);}
+int2 AFWrap(int2 q,int n){
+    return q+int2(q<0)*n-int2(q>=n)*n;
+}
+float AFOsc(float turns){
+    float x=4*abs(frac(turns)-.5)-1;
+    float t=x*1.57079632679,z=t*t;
+    return t*(1+z*(-.16666667+z*(.008333331+z*(-.000198409+z*2.7526e-6))));
+}
+float AFGaussian(float x){
+    float a=x*(1./32.),b=1+a*a*(1./3.);
+    float e=(b-a)/(b+a);e=e*e;e=e*e;e=e*e;return e*e;
+}
+float3 AFSimplex(float2 uv,int n,uint salt){
+    float2 p=uv*n,f=frac(p);
+    int2 cell=int2(p);
+    int2 axis=f.x>=f.y?int2(1,0):int2(0,1);
+    float3 sum=0;
+    [unroll]for(int q=0;q<3;++q){
+        int2 shift=q==0?int2(0,0):(q==1?axis:int2(1,1));
+        uint h=AFHash(uint2(AFWrap(cell+shift,n)),salt);
+        float2 d=f-shift;d-=(d.x+d.y)*.2113248654051871;
+        float2 g=float2(h&255u,(h>>8)&255u)*(1./127.5)-1;
+        float w=max(0.,.5-d.x*d.x-d.y*d.y),w2=w*w,w3=w2*w,w4=w2*w2;
+        float l=dot(d,g);
+        sum+=float3(w4*l,w4*g-8*w3*l*d);
+    }
+    return sum*65;
+}
+float AFBase(uint op,float2 uv,int n,uint salt,float inputValue){
+    if(op==1u)return AFSimplex(uv,n,salt).x;
+    if(op==2u){float3 s=AFSimplex(uv,n,salt);return (.71*s.z-.29*s.y)*.23;}
+    if(op==4u){
+        float h=inputValue;
+        [unroll]for(int l=0;l<3;++l){
+            float3 s=AFSimplex(uv,n<<l,salt+0x6d2b79f5u*uint(l));
+            float slope=saturate((abs(s.y)+abs(s.z))*.16);
+            float channel=1-smoothstep(0.,1.,abs(s.x)*3.4);
+            h-=channel*(.24+.76*slope)*saturate(h*2.7)*(.061/float(1<<l));
+        }
+        return h;
+    }
+    if(op==6u){
+        float d=AFSimplex(uv,max(1,n/48),salt).x;
+        return AFOsc(uv.y*n+d*.45)*(.6+d*.35);
+    }
+    float2 p=uv*n,f=frac(p);int2 cell=int2(p);
+    float d1=10,d2=10,tone=0,sum=0;
+    [unroll]for(int j=-1;j<=1;++j)[unroll]for(int i=-1;i<=1;++i){
+        // A scratch is at most .547 units long in X and .188 in Y, inside its .23 Y margin.
+        if(op==5u&&j!=0)continue;
+        int2 s=int2(i,j);
+        uint h=AFHash(uint2(AFWrap(cell+s,n)),salt);
+        float2 r=float2(h&1023u,(h>>10)&1023u)*(1./1024.);
+        float2 q=f-(float2(s)+.23)-.54*r;
+        float d=dot(q,q);
+        if(op==0u){
+            tone=d<=d1?AFRandom(h):tone;
+            d2=min(d2,max(d1,d));d1=min(d1,d);
+        }else if(op==3u){
+            float win=saturate(1-d);
+            sum+=win*win*AFGaussian(d*4.1)*AFOsc(2.28*q.x+1.17*q.y+AFRandom(h));
+        }else if(op==5u){
+            float slope=AFRandom(h)*.61-.305;
+            float tip=saturate(1-q.x*q.x*3.34);
+            sum+=tip*tip*(1-smoothstep(0.,1.,abs(q.y-slope*q.x)*49));
+        }
+    }
+    if(op!=0u)return sum;
+    float gap=sqrt(d2)-sqrt(d1),edge=smoothstep(0.,1.,gap*16);
+    return .23+.33*edge+.098*smoothstep(0.,1.,gap*3.15)+(tone-.5)*.24*edge;
+}
+float3 AFPixel(uint index){
+    uint v=AFPatches[index];
+    return float3(v&255u,(v>>8)&255u,(v>>16)&255u)*(1./255.);
+}
+float3 AFPatch(float2 uv){
+    float2 q=uv*AFPatchPeriod;float2 f=frac(q),blend=f*f*(3-2*f);uint2 ix=uint2(q);
+    float3 result=0;
+    [unroll]for(uint j=0;j<2;++j)[unroll]for(uint i=0;i<2;++i){
+        uint h=AFHash((ix+uint2(i,j))%AFPatchPeriod,AFNodes[0].z^0x729bd3adu);
+        float2 p=(f-float2(i,j))*.5;
+        if((h&32u)!=0)p.x=-p.x;
+        if((h&64u)!=0)p.y=-p.y;
+        if((h&128u)!=0)p=p.yx;
+        p=(p+.5)*19;
+        uint2 corner=min(uint2(p),18u);float2 mixUV=p-float2(corner);
+        uint start=(h&15u)*400u+corner.y*20u+corner.x;
+        float3 a=lerp(AFPixel(start),AFPixel(start+1u),mixUV.x);
+        float3 b=lerp(AFPixel(start+20u),AFPixel(start+21u),mixUV.x);
+        result+=lerp(a,b,mixUV.y)*(i==1?blend.x:1-blend.x)*(j==1?blend.y:1-blend.y);
+    }
+    return result;
+}
+float AFGraph(float2 uv,float patchValue){
+    float values[32];
+    [loop]for(uint k=0u;k<AFCount;++k){
+        uint4 d=AFNodes[2u*k];float2 settings=asfloat(AFNodes[2u*k+1u].xy);
+        uint op=d.x&255u,ia=(d.x>>8u)&255u,ib=(d.x>>16u)&255u;
+        float a=0,b=0;
+        if(ia<k)a=values[ia];
+        if(ib<k)b=values[ib];
+        float value=0;
+        if(op==7u)value=a+b;
+        else if(op==8u)value=lerp(a,b,settings.x);
+        else if(op==9u)value=a*b;
+        else if(op==10u)value=patchValue;
+        else{
+            value=AFBase(op,uv,int(d.y),d.z,a);
+            float fraction=asfloat(d.w);
+            if(fraction>0)value=lerp(value,AFBase(op,uv,int(d.y)+1,d.z,a),fraction);
+        }
+        values[k]=clamp((op==8u?value:value*settings.x)+settings.y,-32.,32.);
+    }
+    return values[AFCount-1u];
+}
+// A pre-expanded graph for the default recipe. Its salts are still recipe-dependent.
+float AFCarapace(float2 uv){
+    float h=AFBase(0u,uv,8,AFNodes[0].z,0)+.079*AFBase(1u,uv,38,AFNodes[2].z,0);
+    h=AFBase(4u,uv,27,AFNodes[6].z,h);
+    h+=.041*AFBase(2u,uv,13,AFNodes[8].z,0);
+    h+=.022*AFBase(3u,uv,91,AFNodes[12].z,0);
+    h-=.048*AFBase(5u,uv,31,AFNodes[16].z,0);
+    h+=.0026*AFBase(6u,uv,898,AFNodes[20].z,0);
+    return h;
+}
+float AFClasp(float2 uv){
+    float h=.648+.039*AFBase(1u,uv,14,AFNodes[0].z,0);
+    h+=.031*AFBase(3u,uv,67,AFNodes[2].z,0);
+    h-=.061*AFBase(5u,uv,24,AFNodes[6].z,0);
+    h+=.016*AFBase(6u,uv,676,AFNodes[10].z,0);
+    return h;
+}
+[numthreads(8,8,1)]
+void SynthesizeCS(uint3 id:SV_DispatchThreadID){
+    if(any(id.xy>=AFSize))return;
+    float2 uv=(float2(id.xy)+.5)/float2(AFSize);
+    float3 col=.5;
+    if(AFPatchPeriod>0u)col=AFPatch(uv);
+    float luma=dot(col,float3(.2126,.7152,.0722));
+#if AF_PROFILE==1
+    float h=AFClasp(uv);
+#elif AF_PROFILE==2
+    float h=AFCarapace(uv);
+#else
+    float h=AFGraph(uv,luma);
+#endif
+    h=saturate(lerp(.5+(h-.5)*AFTint.a,luma,AFSettings.z));
+    float3 base=clamp(lerp(AFTint.rgb*(.29+1.06*h),col,AFSettings.z),.025,.88);
+    OutHeight[id.xy]=h;
+    OutAlbedo[id.xy]=float4(base,1);
+}
+groupshared float AFHalo[100];
+[numthreads(8,8,1)]
+void ResolveCS(uint3 id:SV_DispatchThreadID,uint3 group:SV_GroupID,uint index:SV_GroupIndex,uint3 tid:SV_GroupThreadID){
+    [unroll]for(uint j=0u;j<2u;++j){
+        uint k=index+j*64u;
+        if(k<100u){
+            int2 p=int2(group.xy)*8+int2(k%10u,k/10u)-1;
+            p=(p+int2(AFSize))%int2(AFSize);
+            AFHalo[k]=InHeight.Load(int3(p,0));
+        }
+    }
+    GroupMemoryBarrierWithGroupSync();
+    if(any(id.xy>=AFSize))return;
+    uint center=tid.y*10+tid.x+11;
+    float tl=AFHalo[center-11],tc=AFHalo[center-10],tr=AFHalo[center-9];
+    float ml=AFHalo[center-1],h=AFHalo[center],mr=AFHalo[center+1];
+    float bl=AFHalo[center+9],bc=AFHalo[center+10],br=AFHalo[center+11];
+    float2 delta=float2(3*(tr-tl)+10*(mr-ml)+3*(br-bl),3*(bl-tl)+10*(bc-tc)+3*(br-tr))*(1./32.);
+    float3 n=normalize(float3(-delta*AFSettings.x*float2(AFSize),1));
+    float cavity=(tc+bc+ml+mr)*.25-h;
+    OutNormal[id.xy]=float4(n*.5+.5,1);
+    OutRoughness[id.xy]=clamp(AFSettings.y+(.55-h)*.37+(1-n.z)*.08,.045,1.);
+    OutAO[id.xy]=1-saturate(cavity*32)*.62-.28*saturate((.48-h)*3);
+}

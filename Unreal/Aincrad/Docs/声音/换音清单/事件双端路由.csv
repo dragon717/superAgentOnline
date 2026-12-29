@@ -1,0 +1,44 @@
+﻿槽位,事件,语义,逻辑名,常规,调用,visionOS优先,Legacy不可用,例外,常规不可用,显式发声位置_静态检索
+0,Enter,进场,enter,enter,2D,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:479
+1,Reveal,揭示,reveal,reveal,2D,同常规,不适用,,组内换一条，全部缺失跳过,Play/Clock.cpp:99
+2,Touch,点选或触物,touch,gear_tap,2D,同常规,不适用,同包按下攻击时不重复点选,组内换一条，全部缺失跳过,Play/Arts.cpp:189 | Play/Encounter.cpp:402 | Play/Encounter.cpp:537 | Vision/Battle.h:271 | Vision/HandInput.inl:130 | Vision/HandInput.inl:136 | Vision/HandInput.inl:142 | Vision/HandInput.inl:226 | Vision/HandInput.inl:325 | Vision/HandInput.inl:392
+3,Dismiss,关闭,dismiss,dismiss,2D,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:510 | Play/Encounter.cpp:516 | Vision/Battle.h:350
+4,Grip,抓握,grip,grip,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,People/ActionTake.h:161 | Play/Holding.cpp:76 | Play/Pocket.h:87 | Play/Pocket.h:102 | Play/WorldGrip.h:84 | Vision/Battle.h:131 | Vision/Battle.h:141 | Vision/Battle.h:350 | Vision/Battle.h:353 | Vision/HandInput.inl:149
+5,Release,放手,release,release,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Holding.cpp:83 | Play/Pocket.h:60 | Play/Pocket.h:77
+6,Bite,咬下,bite,bite,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Holding.cpp:169
+7,Drop,落地,drop,drop,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Holding.cpp:186 | Vision/Battle.h:125 | Vision/Battle.h:350
+8,Handoff,换手,handoff,handoff,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Holding.cpp:76
+9,Start,开试炼,start,start,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:506
+10,Alert,预警或惊动,alert,boar_warning,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Arts.cpp:35 | Play/Encounter.cpp:195 | Play/Encounter.cpp:291
+11,Rush,冲锋,rush,boar_hooves_a | boar_hooves_b | boar_hooves_c,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:295
+12,Block,格挡或盾击,block,guard_iron_a | guard_iron_b | guard_iron_c,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:218 | Play/Encounter.cpp:331
+13,Hurt,受击,hurt,armor_thump_a | armor_thump_b | armor_thump_c,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:331
+14,Miss,未中,miss,swipe_light,AtLocation,同常规,不适用,普通剑挥空只留事件，其他未中用轻风,组内换一条，全部缺失跳过,Play/Arts.cpp:138 | Play/Encounter.cpp:521
+15,Edge,硬面接触,edge,blade_bind_a | blade_bind_b | blade_bind_c,AtLocation,同常规,不适用,木构件用 timber，104 地震已有爆鸣，跳过刃击,组内换一条，全部缺失跳过,Play/Matter.cpp:162
+16,Hit,伤害,hit,strike_body_a | strike_body_b | strike_body_c,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:65
+17,Victory,胜利,victory,victory,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:68
+18,Unlock,解锁,unlock,unlock,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:82 | Play/Encounter.cpp:396
+19,Loot,拾取,loot,loot,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:411
+20,Denied,拒绝,denied,denied,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:387 | Play/Encounter.cpp:504 | Play/Pocket.h:83
+21,Defeat,失败,defeat,defeat,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:333
+22,Charge,蓄力,charge,grip_draw,AtLocation,同常规,不适用,普通剑不触发,组内换一条，全部缺失跳过,Play/Arts.cpp:217 | Play/Arts.cpp:254 | Play/Arts.cpp:261
+23,Swipe,掠风或翻滚,swipe,swipe,AtLocation,Legacy_sweep,swipe,,组内换一条，全部缺失跳过,Play/Arts.cpp:146 | Play/Arts.cpp:203 | Play/Arts.cpp:289 | Play/Arts.cpp:405 | Play/Clock.cpp:141 | Play/Footwork.cpp:46 | Vision/Battle.h:193
+24,Ignition,引燃,ignition,ignition,AtLocation,Legacy_ash,ignition,,组内换一条，全部缺失跳过,Play/Matter.cpp:155
+25,Steam,蒸汽,steam,steam,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Matter.cpp:142
+26,Ice,结冰,ice,ice,AtLocation,Legacy_rime,ice,,组内换一条，全部缺失跳过,Play/Matter.cpp:158
+27,Flower,花开,flower,flower,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Matter.cpp:160 | Play/Sorcery.cpp:68
+28,Splash,水花,splash,splash,AtLocation,inPond(pos) → Legacy_plunge | 其他 → Legacy_pearls,splash,,组内换一条，全部缺失跳过,Play/Arts.cpp:102 | Play/Arts.cpp:136 | Play/Matter.cpp:159
+29,Wind,风,wind,wind,AtLocation,Legacy_lift,wind,,组内换一条，全部缺失跳过,People/ActionTake.h:158 | Play/Arts.cpp:356 | Play/Arts.cpp:409 | Play/Matter.cpp:157 | Play/Matter.cpp:161 | Vision/Battle.h:82
+30,Arc,雷闪或剑技,arc,arc,AtLocation,Legacy_ink,arc,,组内换一条，全部缺失跳过,Play/Arts.cpp:149 | Play/Matter.cpp:78
+31,Rumble,爆鸣,rumble,rumble,AtLocation,id == 4 → Legacy_fault | 其他 → Legacy_collapse,rumble,,组内换一条，全部缺失跳过,People/MagicPlayShow.inl:282 | Play/Arts.cpp:152 | Play/Arts.cpp:154 | Play/Matter.cpp:156
+32,Stone,石块,stone,stone,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Matter.cpp:99 | Play/Matter.cpp:209 | Play/Matter.cpp:254 | Play/Sorcery.cpp:173 | Play/Storm.h:310
+33,Timber,木构件,timber,timber,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,People/MagicPlayShow.inl:249 | Play/Arts.cpp:282 | Play/Matter.cpp:162 | Play/Matter.cpp:209 | Play/Matter.cpp:220 | Play/Matter.cpp:254 | Play/Matter.cpp:312 | Play/Sorcery.cpp:29 | Play/Sorcery.cpp:155 | Play/Storm.h:310 | Play/StormBreak.h:44
+34,Split,劈裂,split,split,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Matter.cpp:67
+35,Stop,时停,stop,stop,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Arts.cpp:214 | Play/Arts.cpp:308 | Play/Arts.cpp:323
+36,Rewind,时溯,rewind,rewind,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Arts.cpp:314
+37,Restore,恢复或复原,restore,restore,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Arts.cpp:308 | Play/Arts.cpp:323 | Play/Encounter.cpp:489 | Play/Encounter.cpp:497 | Play/Sorcery.cpp:58
+38,Cancel,取消,cancel,cancel,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:461 | Play/Encounter.cpp:470 | Play/Holding.cpp:83 | Play/Matter.cpp:73
+39,Rain,云雨,rain,rain,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Storm.h:67
+40,Thunder,雷击,thunder,thunder,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Storm.h:294 | Play/Storm.h:296
+41,Resident,居民,resident,resident,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Encounter.cpp:440
+42,Foot,脚步或蹄步,foot,foot,AtLocation,同常规,不适用,,组内换一条，全部缺失跳过,Play/Clock.cpp:134 | Play/Encounter.cpp:260

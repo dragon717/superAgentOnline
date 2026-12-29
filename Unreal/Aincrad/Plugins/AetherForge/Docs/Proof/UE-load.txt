@@ -1,0 +1,20 @@
+AF_VIEW hair=0 length=1.00 vertices=91756 faces=182992 changed=130 incremental=0 core_ms=8.064 apply_ms=29.064 ok=1
+AF_VIEW hair=1 length=1.00 vertices=262251 faces=521198 changed=326 incremental=0 core_ms=23.135 apply_ms=87.687 ok=1
+AF_VIEW hair=1 length=0.75 vertices=262251 faces=521198 changed=55 incremental=1 core_ms=3.388 apply_ms=10.568 ok=1
+AF_MATCH restoring=0 tested=262251 moved=41356 different_normals=42006 max_mm=66.0349773
+AF_VIEW hair=1 length=1.00 vertices=262251 faces=521198 changed=55 incremental=1 core_ms=1.421 apply_ms=5.196 ok=1
+AF_MATCH restoring=1 tested=262251 moved=0 different_normals=0 max_mm=0.0000000
+AF_VIEW hair=1 length=1.00 vertices=262251 faces=521198 changed=0 incremental=1 core_ms=0.082 apply_ms=0.001 ok=1
+AF_BUDGET owner=1 size=4096 samples=5 synchronized_median_ms=11.349 worst_ms=12.368 target15=PASS
+AF_BUDGET owner=2 size=4096 samples=5 synchronized_median_ms=24.131 worst_ms=32.187 target15=MISS
+AF_DONE ok=0
+AF_VIEW hair=0 length=1.00 vertices=91756 faces=182992 changed=130 incremental=0 core_ms=12.840 apply_ms=42.410 ok=1
+AF_VIEW hair=1 length=1.00 vertices=262251 faces=521198 changed=326 incremental=0 core_ms=14.137 apply_ms=85.471 ok=1
+AF_VIEW hair=1 length=0.75 vertices=262251 faces=521198 changed=55 incremental=1 core_ms=5.709 apply_ms=67.048 ok=1
+AF_MATCH restoring=0 tested=262251 moved=41356 different_normals=42006 max_mm=66.0349773
+AF_VIEW hair=1 length=1.00 vertices=262251 faces=521198 changed=55 incremental=1 core_ms=2.488 apply_ms=10.804 ok=1
+AF_MATCH restoring=1 tested=262251 moved=0 different_normals=0 max_mm=0.0000000
+AF_VIEW hair=1 length=1.00 vertices=262251 faces=521198 changed=0 incremental=1 core_ms=0.064 apply_ms=0.002 ok=1
+AF_BUDGET owner=1 size=4096 samples=5 synchronized_median_ms=8.124 worst_ms=8.445 target15=PASS
+AF_BUDGET owner=2 size=4096 samples=5 synchronized_median_ms=13.661 worst_ms=14.911 target15=PASS
+AF_DONE ok=1

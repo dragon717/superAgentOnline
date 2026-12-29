@@ -1,0 +1,30 @@
+owner=character
+threads=11 seed=9968540799781137457
+size=4096 backend=scalar
+texture cold_ms=411.988 median_ms=408.277 worst_ms=416.385 limit_ms=15.000 budget=MISS samples=3
+pbr_errors=0 wrap_errors=0 normal_errors=0 texture_bytes=234881024 recipe_bytes=150 rss_mib=225.98 digest=dcc3106942e4d455
+tint_ms=5.918 resampled=0
+peak_rss_mib=225.98 rss_limit_mib=768.0 correctness=PASS budget=MISS strict=0
+owner=character
+threads=11 seed=9968540799781137457
+size=4096 backend=neonx4
+texture cold_ms=172.653 median_ms=166.016 worst_ms=167.249 limit_ms=15.000 budget=MISS samples=5
+pbr_errors=0 wrap_errors=0 normal_errors=0 texture_bytes=234881024 recipe_bytes=150 rss_mib=226.02 digest=dcc3106942e4d455
+png_ms=769.97
+tint_ms=6.152 resampled=0
+peak_rss_mib=344.69 rss_limit_mib=768.0 correctness=PASS budget=MISS strict=0
+owner=character
+threads=11 seed=9968540799781137457
+size=4096 backend=avx2x8
+texture cold_ms=1327.700 median_ms=1236.614 worst_ms=1236.614 limit_ms=15.000 budget=MISS samples=1
+pbr_errors=0 wrap_errors=0 normal_errors=0 texture_bytes=234881024 recipe_bytes=150 rss_mib=227.66 digest=dcc3106942e4d455
+tint_ms=15.136 resampled=0
+peak_rss_mib=227.68 rss_limit_mib=768.0 correctness=PASS budget=MISS strict=0
+owner=monster
+threads=11 seed=9968540799781137457
+size=4096 backend=neonx4
+texture cold_ms=276.228 median_ms=273.608 worst_ms=282.527 limit_ms=15.000 budget=MISS samples=3
+pbr_errors=0 wrap_errors=0 normal_errors=0 texture_bytes=234881024 recipe_bytes=215 rss_mib=226.00 digest=be3de30cc8a1b854
+png_ms=902.22
+tint_ms=8.649 resampled=0
+peak_rss_mib=344.67 rss_limit_mib=768.0 correctness=PASS budget=MISS strict=0

@@ -1,0 +1,213 @@
+SAO_FLOW surface=/Game/Runtime/WaterResponse/M_DreamWater.M_DreamWater
+SAO_TREE_LODS requested=1 loaded=14 expected=14
+SAO_GRASS_EDGE grass_cm=7400 flower_cm=7800
+SAO_R9_VINES_MOUNTED components=9 instances=15 active=1
+SAO_R9_HISM_INIT treePairs=7/7 ground=6/6 cliffs=48 vines=15 activeTree=1 activeGround=1 activeVines=1
+SAO_GROVE Legacy Vines.bin skipped (replaced by R9 3D spiral vine HISM)
+SAO_GROVE instances=551121 patches=55607 fireflyClouds=3 holoReady=0 realTrees=1 realLeaf=1 realParts=28 vines=0 vineParts=0
+SAO_RESIDENT_HEADS loaded=1
+SAO_PLAYER_FLOOR Field.regions anchor=-92.0,-4336.0 pages=live
+SAO_DREAM_LIGHTING_R7 init lanterns=45 fogs=12 blockers=14 cloud=1 gobo=1 waterfall=1
+SAO_BREAK binding parts=247663 sites=551121 total=798847
+SAO_FIELD_START objects=1 sound_slots=43
+SAO_RUNTIME ticks=1 tracked=1 wall=0.00s mode=1
+SAO_RUNTIME ticks=8 tracked=8 wall=0.78s mode=1
+ENV_GEOMETRY id=0 authored=222215 moving=72601 fixed_bodies=3 triangles=248856
+TIDE_SCULPT 0 pts=222215 triangles=248856
+ENV_GEOMETRY id=1 authored=191455 moving=101028 fixed_bodies=2 triangles=217596
+TIDE_SCULPT 1 pts=191455 triangles=217596
+SAO_TIDE travel creek=1 foot=157.520,-2811.600,7.251 faces=3879
+SAO_BANK_START patches=195 trees=432 ground=14080 dressing_ms=2.696
+FIELD_SOUND -1,stone,2395.1268,-683.6847,-0.7996,0.1249973,1.000000,0
+BRIDGE_ENTRY xyz=157.520 -2811.600 7.251 ready=1
+SAO_RUNTIME ticks=60 tracked=60 wall=3.26s mode=2
+FIELD_SOUND 11,stone,2318.5535,-3218.0605,-171.5295,0.0981842,1.000000,0
+FIELD_SOUND 25,splash,1214.6228,-8927.4106,-369.1936,0.0040430,1.000000,0
+FIELD_SOUND 27,splash,1451.4827,-94.4588,-243.0981,0.0920807,1.000000,0
+FIELD_FRAME name=bridge-0000 xyz=157.520,-2811.600,7.251 clock=3.17 tab=0 count=2
+FIELD_FRAME name=bridge-0001 xyz=157.520,-2811.600,7.251 clock=3.20 tab=0 count=2
+FIELD_SOUND 43,splash,2280.7332,-3736.5415,-188.3477,0.0790278,1.000000,0
+FIELD_FRAME name=bridge-0002 xyz=157.520,-2811.600,7.251 clock=3.25 tab=0 count=2
+FIELD_FRAME name=bridge-0003 xyz=157.520,-2811.600,7.251 clock=3.28 tab=0 count=2
+FIELD_FRAME name=bridge-0004 xyz=157.520,-2811.600,7.251 clock=3.33 tab=0 count=2
+FIELD_FRAME name=bridge-0005 xyz=157.520,-2811.600,7.251 clock=3.37 tab=0 count=2
+FIELD_FRAME name=bridge-0006 xyz=157.520,-2811.600,7.251 clock=3.42 tab=0 count=2
+FIELD_FRAME name=bridge-0007 xyz=157.520,-2811.600,7.251 clock=3.45 tab=0 count=2
+FIELD_FRAME name=bridge-0008 xyz=157.520,-2811.600,7.251 clock=3.50 tab=0 count=2
+FIELD_FRAME name=bridge-0009 xyz=157.520,-2811.600,7.251 clock=3.53 tab=0 count=2
+FIELD_FRAME name=bridge-0010 xyz=157.520,-2811.600,7.251 clock=3.58 tab=0 count=2
+FIELD_FRAME name=bridge-0011 xyz=157.520,-2811.600,7.251 clock=3.62 tab=0 count=2
+FIELD_FRAME name=bridge-0012 xyz=157.520,-2811.600,7.251 clock=3.67 tab=0 count=2
+FIELD_FRAME name=bridge-0013 xyz=157.520,-2811.600,7.251 clock=3.70 tab=0 count=2
+FIELD_FRAME name=bridge-0014 xyz=157.520,-2811.600,7.251 clock=3.75 tab=0 count=2
+FIELD_FRAME name=bridge-0015 xyz=157.520,-2811.600,7.251 clock=3.78 tab=0 count=2
+FIELD_SOUND 57,stone,2337.7081,-1642.8744,-125.6242,0.1170206,1.000000,0
+FIELD_FRAME name=bridge-0016 xyz=157.520,-2811.600,7.251 clock=3.83 tab=0 count=2
+BRIDGE_PROOF before solid=1 mask=3100
+FIELD_FRAME name=bridge-0017 xyz=157.520,-2811.600,7.251 clock=3.87 tab=0 count=2
+FIELD_FRAME name=bridge-0018 xyz=157.520,-2811.600,7.251 clock=3.92 tab=0 count=2
+FIELD_FRAME name=bridge-0019 xyz=157.520,-2811.600,7.251 clock=3.95 tab=0 count=2
+FIELD_FRAME name=bridge-0020 xyz=157.520,-2811.600,7.251 clock=4.00 tab=0 count=2
+FIELD_FRAME name=bridge-0021 xyz=157.520,-2811.600,7.251 clock=4.03 tab=0 count=2
+FIELD_SOUND 63,grip_draw,773.5200,-0.0000,-0.0000,0.3233000,1.000000,0
+FIELD_FRAME name=bridge-0022 xyz=157.520,-2811.600,7.251 clock=4.08 tab=0 count=2
+FIELD_FRAME name=bridge-0023 xyz=157.520,-2811.600,7.251 clock=4.12 tab=0 count=2
+FIELD_FRAME name=bridge-0024 xyz=157.520,-2811.600,7.251 clock=4.17 tab=0 count=2
+FIELD_FRAME name=bridge-0025 xyz=157.520,-2811.600,7.251 clock=4.20 tab=0 count=2
+FIELD_FRAME name=bridge-0026 xyz=157.520,-2811.600,7.251 clock=4.25 tab=0 count=2
+FIELD_FRAME name=bridge-0027 xyz=157.520,-2811.600,7.251 clock=4.28 tab=0 count=2
+FIELD_FRAME name=bridge-0028 xyz=157.520,-2811.600,7.251 clock=4.33 tab=0 count=2
+FIELD_FRAME name=bridge-0029 xyz=157.520,-2811.600,7.251 clock=4.37 tab=0 count=2
+FIELD_FRAME name=bridge-0030 xyz=157.520,-2811.600,7.251 clock=4.42 tab=0 count=2
+FIELD_FRAME name=bridge-0031 xyz=157.520,-2811.600,7.251 clock=4.45 tab=0 count=2
+FIELD_FRAME name=bridge-0032 xyz=157.520,-2811.600,7.251 clock=4.50 tab=0 count=2
+FIELD_SOUND 74,splash,1241.5574,-7999.9122,-358.0548,0.0167408,1.000000,0
+FIELD_FRAME name=bridge-0033 xyz=157.520,-2811.600,7.251 clock=4.53 tab=0 count=2
+FIELD_FRAME name=bridge-0034 xyz=157.520,-2811.600,7.251 clock=4.58 tab=0 count=2
+FIELD_FRAME name=bridge-0035 xyz=157.520,-2811.600,7.251 clock=4.62 tab=0 count=2
+FIELD_FRAME name=bridge-0036 xyz=157.520,-2811.600,7.251 clock=4.67 tab=0 count=2
+FIELD_FRAME name=bridge-0037 xyz=157.520,-2811.600,7.251 clock=4.70 tab=0 count=2
+FIELD_FRAME name=bridge-0038 xyz=157.520,-2811.600,7.251 clock=4.75 tab=0 count=2
+FIELD_FRAME name=bridge-0039 xyz=157.520,-2811.600,7.251 clock=4.78 tab=0 count=2
+BRIDGE_CAST skill=4 held=0.792 error=0.236
+FIELD_FRAME name=bridge-0040 xyz=157.520,-2811.600,7.251 clock=4.83 tab=0 count=2
+FIELD_SOUND 82,stone,773.5200,-0.0000,-0.0000,0.2135000,1.000000,0
+FIELD_SOUND 82,rumble,773.5200,-0.0000,-0.0000,0.3914167,1.000000,0
+FIELD_FRAME name=bridge-0041 xyz=157.520,-2811.600,7.251 clock=4.87 tab=0 count=2
+FIELD_FRAME name=bridge-0042 xyz=157.520,-2811.600,7.251 clock=4.92 tab=0 count=2
+FIELD_FRAME name=bridge-0043 xyz=157.520,-2811.600,7.251 clock=4.95 tab=0 count=2
+FIELD_FRAME name=bridge-0044 xyz=157.520,-2811.600,7.251 clock=5.00 tab=0 count=2
+FIELD_FRAME name=bridge-0045 xyz=157.520,-2811.600,7.251 clock=5.03 tab=0 count=2
+FIELD_SOUND 87,stone,2305.6256,-2122.4693,-19.9962,0.1117320,1.000000,0
+FIELD_FRAME name=bridge-0046 xyz=157.520,-2811.600,7.251 clock=5.08 tab=0 count=2
+FIELD_FRAME name=bridge-0047 xyz=157.520,-2811.600,7.251 clock=5.12 tab=0 count=2
+FIELD_FRAME name=bridge-0048 xyz=157.520,-2811.600,7.251 clock=5.17 tab=0 count=2
+FIELD_FRAME name=bridge-0049 xyz=157.520,-2811.600,7.251 clock=5.20 tab=0 count=2
+FIELD_FRAME name=bridge-0050 xyz=157.520,-2811.600,7.251 clock=5.25 tab=0 count=2
+FIELD_FRAME name=bridge-0051 xyz=157.520,-2811.600,7.251 clock=5.28 tab=0 count=2
+FIELD_FRAME name=bridge-0052 xyz=157.520,-2811.600,7.251 clock=5.33 tab=0 count=2
+FIELD_FRAME name=bridge-0053 xyz=157.520,-2811.600,7.251 clock=5.37 tab=0 count=2
+FIELD_SOUND 95,splash,400.7241,181.7260,-250.2816,0.1309434,1.000000,0
+FIELD_FRAME name=bridge-0054 xyz=157.520,-2811.600,7.251 clock=5.42 tab=0 count=2
+FIELD_FRAME name=bridge-0055 xyz=157.520,-2811.600,7.251 clock=5.45 tab=0 count=2
+FIELD_FRAME name=bridge-0056 xyz=157.520,-2811.600,7.251 clock=5.50 tab=0 count=2
+FIELD_FRAME name=bridge-0057 xyz=157.520,-2811.600,7.251 clock=5.53 tab=0 count=2
+SAO_TIDE time=5.583 event=prepare actor=1 target=0
+FIELD_SOUND 99,splash,1285.7783,-7536.4849,197.8645,0.0249043,1.000000,0
+FIELD_SOUND 99,rumble,1304.2320,-7528.5706,957.5709,0.0304219,1.000000,0
+FIELD_FRAME name=bridge-0058 xyz=157.520,-2811.600,7.251 clock=5.58 tab=0 count=2
+FIELD_FRAME name=bridge-0059 xyz=157.520,-2811.600,7.251 clock=5.62 tab=0 count=2
+FIELD_FRAME name=bridge-0060 xyz=157.520,-2811.600,7.251 clock=5.67 tab=0 count=2
+FIELD_FRAME name=bridge-0061 xyz=157.520,-2811.600,7.251 clock=5.70 tab=0 count=2
+FIELD_FRAME name=bridge-0062 xyz=157.520,-2811.600,7.251 clock=5.75 tab=0 count=2
+FIELD_FRAME name=bridge-0063 xyz=157.520,-2811.600,7.251 clock=5.78 tab=0 count=2
+FIELD_FRAME name=bridge-0064 xyz=157.520,-2811.600,7.251 clock=5.83 tab=0 count=2
+FIELD_FRAME name=bridge-0065 xyz=157.520,-2811.600,7.251 clock=5.87 tab=0 count=2
+FIELD_FRAME name=bridge-0066 xyz=157.520,-2811.600,7.251 clock=5.92 tab=0 count=2
+FIELD_FRAME name=bridge-0067 xyz=157.520,-2811.600,7.251 clock=5.95 tab=0 count=2
+FIELD_FRAME name=bridge-0068 xyz=157.520,-2811.600,7.251 clock=6.00 tab=0 count=2
+FIELD_FRAME name=bridge-0069 xyz=157.520,-2811.600,7.251 clock=6.03 tab=0 count=2
+FIELD_FRAME name=bridge-0070 xyz=157.520,-2811.600,7.251 clock=6.08 tab=0 count=2
+FIELD_FRAME name=bridge-0071 xyz=157.520,-2811.600,7.251 clock=6.12 tab=0 count=2
+SAO_TIDE time=6.167 event=lock actor=1 target=0
+FIELD_SOUND 113,grip_draw,1361.1356,-6749.8918,866.2778,0.1114554,1.000000,0
+FIELD_FRAME name=bridge-0072 xyz=157.520,-2811.600,7.251 clock=6.17 tab=0 count=2
+FIELD_FRAME name=bridge-0073 xyz=157.520,-2811.600,7.251 clock=6.20 tab=0 count=2
+FIELD_FRAME name=bridge-0074 xyz=157.520,-2811.600,7.251 clock=6.25 tab=0 count=2
+BRIDGE_PROOF n=117 solid=0 mask=2096156 shards=176 ripples=48
+FIELD_FRAME name=bridge-0075 xyz=157.520,-2811.600,7.251 clock=6.28 tab=0 count=2
+FIELD_FRAME name=bridge-0076 xyz=157.520,-2811.600,7.251 clock=6.33 tab=0 count=2
+FIELD_FRAME name=bridge-0077 xyz=157.520,-2811.600,7.251 clock=6.37 tab=0 count=2
+FIELD_SOUND 119,splash,436.7826,-806.3391,-253.2909,0.0903211,1.000000,0
+FIELD_SOUND 119,stone,2088.4386,-2640.9502,893.9417,0.0380289,1.000000,0
+FIELD_FRAME name=bridge-0078 xyz=157.520,-2811.600,7.251 clock=6.42 tab=0 count=2
+FIELD_FRAME name=bridge-0079 xyz=157.520,-2811.600,7.251 clock=6.45 tab=0 count=2
+FIELD_FRAME name=bridge-0080 xyz=157.520,-2811.600,7.251 clock=6.50 tab=0 count=2
+FIELD_FRAME name=bridge-0081 xyz=157.520,-2811.600,7.251 clock=6.53 tab=0 count=2
+FIELD_FRAME name=bridge-0082 xyz=157.520,-2811.600,7.251 clock=6.58 tab=0 count=2
+FIELD_FRAME name=bridge-0083 xyz=157.520,-2811.600,7.251 clock=6.62 tab=0 count=2
+FIELD_FRAME name=bridge-0084 xyz=157.520,-2811.600,7.251 clock=6.67 tab=0 count=2
+FIELD_FRAME name=bridge-0085 xyz=157.520,-2811.600,7.251 clock=6.70 tab=0 count=2
+FIELD_FRAME name=bridge-0086 xyz=157.520,-2811.600,7.251 clock=6.75 tab=0 count=2
+FIELD_FRAME name=bridge-0087 xyz=157.520,-2811.600,7.251 clock=6.78 tab=0 count=2
+FIELD_FRAME name=bridge-0088 xyz=157.520,-2811.600,7.251 clock=6.83 tab=0 count=2
+FIELD_FRAME name=bridge-0089 xyz=157.520,-2811.600,7.251 clock=6.87 tab=0 count=2
+FIELD_FRAME name=bridge-0090 xyz=157.520,-2811.600,7.251 clock=6.92 tab=0 count=2
+FIELD_SOUND 132,splash,1907.2944,-7784.6728,657.6781,0.0178038,1.000000,0
+FIELD_FRAME name=bridge-0091 xyz=157.520,-2811.600,7.251 clock=6.95 tab=0 count=2
+FIELD_FRAME name=bridge-0092 xyz=157.520,-2811.600,7.251 clock=7.00 tab=0 count=2
+FIELD_FRAME name=bridge-0093 xyz=157.520,-2811.600,7.251 clock=7.03 tab=0 count=2
+FIELD_FRAME name=bridge-0094 xyz=157.520,-2811.600,7.251 clock=7.08 tab=0 count=2
+FIELD_FRAME name=bridge-0095 xyz=157.520,-2811.600,7.251 clock=7.12 tab=0 count=2
+FIELD_FRAME name=bridge-0096 xyz=157.520,-2811.600,7.251 clock=7.17 tab=0 count=2
+FIELD_FRAME name=bridge-0097 xyz=157.520,-2811.600,7.251 clock=7.20 tab=0 count=2
+SAO_TIDE time=7.250 event=horn actor=1 target=0
+FIELD_SOUND 139,swipe,1552.6715,-6793.6694,427.7543,0.0893978,1.000000,0
+FIELD_FRAME name=bridge-0098 xyz=157.520,-2811.600,7.251 clock=7.25 tab=0 count=2
+FIELD_FRAME name=bridge-0099 xyz=157.520,-2811.600,7.251 clock=7.28 tab=0 count=2
+FIELD_FRAME name=bridge-0100 xyz=157.520,-2811.600,7.251 clock=7.33 tab=0 count=2
+SAO_TIDE time=7.350 event=prepare actor=0 target=1
+FIELD_SOUND 142,rumble,1339.3107,-5885.5638,1052.2790,0.0615281,1.000000,0
+FIELD_FRAME name=bridge-0101 xyz=157.520,-2811.600,7.251 clock=7.37 tab=0 count=2
+FIELD_FRAME name=bridge-0102 xyz=157.520,-2811.600,7.251 clock=7.42 tab=0 count=2
+FIELD_FRAME name=bridge-0103 xyz=157.520,-2811.600,7.251 clock=7.45 tab=0 count=2
+SAO_TIDE time=7.467 event=break actor=1 target=5
+FIELD_SOUND 145,timber,1691.2581,-6466.2236,-195.8441,0.0557854,1.000000,0
+FIELD_FRAME name=bridge-0104 xyz=157.520,-2811.600,7.251 clock=7.50 tab=0 count=2
+SAO_TIDE time=7.517 event=clash actor=1 target=0
+FIELD_SOUND 146,strike_body_a,1550.2572,-6500.1648,290.0144,0.1961832,1.000000,0
+FIELD_FRAME name=bridge-0105 xyz=157.520,-2811.600,7.251 clock=7.53 tab=0 count=2
+FIELD_FRAME name=bridge-0106 xyz=157.520,-2811.600,7.251 clock=7.58 tab=0 count=2
+FIELD_FRAME name=bridge-0107 xyz=157.520,-2811.600,7.251 clock=7.62 tab=0 count=2
+FIELD_FRAME name=bridge-0108 xyz=157.520,-2811.600,7.251 clock=7.67 tab=0 count=2
+FIELD_FRAME name=bridge-0109 xyz=157.520,-2811.600,7.251 clock=7.70 tab=0 count=2
+FIELD_SOUND 151,splash,1297.5610,-8308.9195,-329.1945,0.0042049,1.000000,0
+FIELD_FRAME name=bridge-0110 xyz=157.520,-2811.600,7.251 clock=7.75 tab=0 count=2
+FIELD_FRAME name=bridge-0111 xyz=157.520,-2811.600,7.251 clock=7.78 tab=0 count=2
+FIELD_FRAME name=bridge-0112 xyz=157.520,-2811.600,7.251 clock=7.83 tab=0 count=2
+FIELD_FRAME name=bridge-0113 xyz=157.520,-2811.600,7.251 clock=7.87 tab=0 count=2
+FIELD_FRAME name=bridge-0114 xyz=157.520,-2811.600,7.251 clock=7.92 tab=0 count=2
+FIELD_FRAME name=bridge-0115 xyz=157.520,-2811.600,7.251 clock=0.00 tab=0 count=2
+FIELD_FRAME name=bridge-0116 xyz=157.520,-2811.600,7.251 clock=0.03 tab=0 count=2
+FIELD_FRAME name=bridge-0117 xyz=157.520,-2811.600,7.251 clock=0.08 tab=0 count=2
+FIELD_FRAME name=bridge-0118 xyz=157.520,-2811.600,7.251 clock=0.12 tab=0 count=2
+FIELD_FRAME name=bridge-0119 xyz=157.520,-2811.600,7.251 clock=0.17 tab=0 count=2
+FIELD_FRAME name=bridge-0120 xyz=157.520,-2811.600,7.251 clock=0.20 tab=0 count=2
+FIELD_FRAME name=bridge-0121 xyz=157.520,-2811.600,7.251 clock=0.25 tab=0 count=2
+FIELD_FRAME name=bridge-0122 xyz=157.520,-2811.600,7.251 clock=0.28 tab=0 count=2
+FIELD_FRAME name=bridge-0123 xyz=157.520,-2811.600,7.251 clock=0.33 tab=0 count=2
+FIELD_FRAME name=bridge-0124 xyz=157.520,-2811.600,7.251 clock=0.37 tab=0 count=2
+FIELD_FRAME name=bridge-0125 xyz=157.520,-2811.600,7.251 clock=0.42 tab=0 count=2
+FIELD_FRAME name=bridge-0126 xyz=157.520,-2811.600,7.251 clock=0.45 tab=0 count=2
+FIELD_FRAME name=bridge-0127 xyz=157.520,-2811.600,7.251 clock=0.50 tab=0 count=2
+FIELD_FRAME name=bridge-0128 xyz=157.520,-2811.600,7.251 clock=0.53 tab=0 count=2
+FIELD_FRAME name=bridge-0129 xyz=157.520,-2811.600,7.251 clock=0.58 tab=0 count=2
+FIELD_FRAME name=bridge-0130 xyz=157.520,-2811.600,7.251 clock=0.62 tab=0 count=2
+FIELD_FRAME name=bridge-0131 xyz=157.520,-2811.600,7.251 clock=0.67 tab=0 count=2
+FIELD_FRAME name=bridge-0132 xyz=157.520,-2811.600,7.251 clock=0.70 tab=0 count=2
+FIELD_FRAME name=bridge-0133 xyz=157.520,-2811.600,7.251 clock=0.75 tab=0 count=2
+FIELD_FRAME name=bridge-0134 xyz=157.520,-2811.600,7.251 clock=0.78 tab=0 count=2
+FIELD_FRAME name=bridge-0135 xyz=157.520,-2811.600,7.251 clock=0.83 tab=0 count=2
+FIELD_FRAME name=bridge-0136 xyz=157.520,-2811.600,7.251 clock=0.87 tab=0 count=2
+BRIDGE_PROOF n=179 solid=1 mask=0 shards=0 ripples=0
+FIELD_FRAME name=bridge-0137 xyz=157.520,-2811.600,7.251 clock=0.92 tab=0 count=2
+FIELD_FRAME name=bridge-0138 xyz=157.520,-2811.600,7.251 clock=0.95 tab=0 count=2
+FIELD_FRAME name=bridge-0139 xyz=157.520,-2811.600,7.251 clock=1.00 tab=0 count=2
+FIELD_FRAME name=bridge-0140 xyz=157.520,-2811.600,7.251 clock=1.03 tab=0 count=2
+FIELD_FRAME name=bridge-0141 xyz=157.520,-2811.600,7.251 clock=1.08 tab=0 count=2
+FIELD_FRAME name=bridge-0142 xyz=157.520,-2811.600,7.251 clock=1.12 tab=0 count=2
+FIELD_FRAME name=bridge-0143 xyz=157.520,-2811.600,7.251 clock=1.17 tab=0 count=2
+FIELD_FRAME name=bridge-0144 xyz=157.520,-2811.600,7.251 clock=1.20 tab=0 count=2
+FIELD_FRAME name=bridge-0145 xyz=157.520,-2811.600,7.251 clock=1.25 tab=0 count=2
+FIELD_FRAME name=bridge-0146 xyz=157.520,-2811.600,7.251 clock=1.28 tab=0 count=2
+FIELD_FRAME name=bridge-0147 xyz=157.520,-2811.600,7.251 clock=1.33 tab=0 count=2
+FIELD_SOUND 189,stone,2395.1268,-683.6847,-0.7996,0.1249973,1.000000,0
+FIELD_FRAME name=bridge-0148 xyz=157.520,-2811.600,7.251 clock=1.37 tab=0 count=2
+FIELD_FRAME name=bridge-0149 xyz=157.520,-2811.600,7.251 clock=1.42 tab=0 count=2
+FIELD_FRAME name=bridge-0150 xyz=157.520,-2811.600,7.251 clock=1.45 tab=0 count=2
+FIELD_FRAME name=bridge-0151 xyz=157.520,-2811.600,7.251 clock=1.50 tab=0 count=2
+FIELD_FRAME name=bridge-0152 xyz=157.520,-2811.600,7.251 clock=1.53 tab=0 count=2
+FIELD_FRAME name=bridge-0153 xyz=157.520,-2811.600,7.251 clock=1.58 tab=0 count=2
+FIELD_FRAME name=bridge-0154 xyz=157.520,-2811.600,7.251 clock=1.62 tab=0 count=2
+FIELD_FRAME name=bridge-0155 xyz=157.520,-2811.600,7.251 clock=1.67 tab=0 count=2
+FIELD_DONE mode=bridgefilm ok=1

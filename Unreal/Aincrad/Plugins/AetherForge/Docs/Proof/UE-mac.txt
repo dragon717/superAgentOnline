@@ -1,0 +1,32 @@
+AF_PROOF unauthorized_empty_monster_ambiguous=1 material=VertexColorMaterial
+AF_VIEW hair=0 length=1.00 vertices=91756 faces=182992 changed=130 incremental=0 core_ms=5.849 apply_ms=28.829 ok=1
+AF_VIEW hair=1 length=1.00 vertices=262251 faces=521198 changed=326 incremental=0 core_ms=12.908 apply_ms=77.155 ok=1
+AF_VIEW hair=1 length=0.75 vertices=262251 faces=521198 changed=55 incremental=1 core_ms=2.535 apply_ms=5.578 ok=1
+AF_MATCH restoring=0 tested=262251 moved=41356 different_normals=42006 max_mm=66.0349773
+AF_VIEW hair=1 length=1.00 vertices=262251 faces=521198 changed=55 incremental=1 core_ms=6.849 apply_ms=11.481 ok=1
+AF_MATCH restoring=1 tested=262251 moved=0 different_normals=0 max_mm=0.0000000
+AF_VIEW hair=1 length=1.00 vertices=262251 faces=521198 changed=0 incremental=1 core_ms=0.051 apply_ms=0.001 ok=1
+AF_VIEW hair=1 length=1.00 vertices=262251 faces=521198 changed=55 incremental=1 core_ms=1.843 apply_ms=4.929 ok=1
+AF_MATCH restoring=1 tested=262251 moved=0 different_normals=0 max_mm=0.0000000
+AF_EDITS n=20 median_ms=5.750 p95_ms=9.022 worst_ms=17.280
+AF_GPU test=1 size=137x131 height_max=0.00000250 color=1 normal=1 roughness=0 ao=1 failing_values=0
+AF_GPU test=2 size=137x131 height_max=0.00000173 color=1 normal=1 roughness=0 ao=0 failing_values=0
+AF_GPU test=3 size=137x131 height_max=0.00000274 color=0 normal=0 roughness=1 ao=1 failing_values=0
+AF_GPU test=4 size=4096x4096 height_max=0.00000513 color=1 normal=1 roughness=1 ao=1 failing_values=0
+AF_MICRO owner=1 trial=0 rdg_wait_ms=17.521
+AF_MICRO owner=1 trial=1 rdg_wait_ms=7.862
+AF_MICRO owner=1 trial=2 rdg_wait_ms=7.431
+AF_MICRO owner=1 trial=3 rdg_wait_ms=6.925
+AF_MICRO owner=1 trial=4 rdg_wait_ms=9.467
+AF_MICRO owner=1 trial=5 rdg_wait_ms=6.681
+AF_MICRO owner=1 trial=6 rdg_wait_ms=6.571
+AF_BUDGET owner=1 size=4096 samples=5 synchronized_median_ms=6.925 worst_ms=9.467 target15=PASS
+AF_MICRO owner=2 trial=0 rdg_wait_ms=13.915
+AF_MICRO owner=2 trial=1 rdg_wait_ms=12.413
+AF_MICRO owner=2 trial=2 rdg_wait_ms=12.584
+AF_MICRO owner=2 trial=3 rdg_wait_ms=14.785
+AF_MICRO owner=2 trial=4 rdg_wait_ms=12.401
+AF_MICRO owner=2 trial=5 rdg_wait_ms=13.765
+AF_MICRO owner=2 trial=6 rdg_wait_ms=13.534
+AF_BUDGET owner=2 size=4096 samples=5 synchronized_median_ms=13.534 worst_ms=14.785 target15=PASS
+AF_DONE ok=1

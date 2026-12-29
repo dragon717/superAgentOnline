@@ -1,0 +1,90 @@
+:root{font:14px/1.45 "PingFang SC",sans-serif;color:#193b3a;--line:#d0dcd7;--mat:#076e64;--paper:#fbfcfa}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;background:#edf1ee}
+body{display:flex;flex-direction:column}
+header,header strong,.bar,.actions,.heading,.checks,.facts{display:flex;align-items:center;gap:12px}
+header{height:66px;justify-content:space-between;background:var(--paper);padding:0 20px;border-bottom:1px solid var(--line)}
+strong{font-size:17px}small{font-size:12px;font-weight:500;color:#617976;white-space:nowrap}
+button{appearance:none;cursor:pointer;font:inherit;font-size:13px;border-radius:7px;border:1px solid var(--line);background:var(--paper);padding:7px 13px;color:inherit;white-space:nowrap}
+button:focus-visible{outline:2px solid #e5ad52;outline-offset:3px}button:hover{background:#dfede7}
+button:disabled{opacity:.47;cursor:default}
+button[aria-pressed=true],#run,#export{background:var(--mat);color:white;border-color:transparent}
+.bar{border-radius:99px;padding:3px;background:#e6eeea;gap:2px;border:1px solid #1b29290c}
+.bar button{background:none;border:none;padding:6px 13px;border-radius:99px}.bar button[aria-pressed=true]{background:var(--mat)}
+main{display:flex;flex:1;min-height:0}
+#view{position:relative;flex:1;display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;background:#ebeeeb;overflow:hidden;padding-bottom:58px}
+canvas{display:block;width:100%;height:100%;object-fit:contain;touch-action:none;cursor:grab;user-select:none}
+canvas:active{cursor:grabbing}
+#status{position:absolute;left:50%;top:53%;transform:translate(-50%,-50%);padding:10px 17px;color:var(--mat);background:#f9fcf8f0;border:1px solid var(--line);border-radius:9px}
+#status:empty{display:none}
+#modes,#fit{position:absolute;bottom:14px}#fit{right:15px}#modes{left:50%;transform:translateX(-50%)}
+aside{width:274px;overflow:auto;padding:20px 21px;background:var(--paper);border-left:1px solid var(--line)}
+.heading{justify-content:space-between}.heading button{color:var(--mat);border:none;padding:4px 0;background:none}
+p,.note{font-size:11px;color:#637976;margin:6px 0 20px}.note{margin:12px 0 0;line-height:1.7}
+section label{display:grid;grid-template-columns:1fr auto;gap:5px;align-items:center;font-weight:500;margin:17px 0 22px}
+input{accent-color:var(--mat);margin:0;cursor:pointer;width:100%}
+section input{grid-column:1/3}section output{font:13px Menlo,monospace;color:var(--mat)}
+.checks{padding-bottom:15px}.checks label{display:flex;align-items:center;gap:6px;white-space:nowrap}.checks input{width:auto}
+details{padding:11px 0;border-block:1px solid var(--line)}summary{cursor:pointer}.facts{margin:15px 0;display:grid;gap:4px}
+.facts span{display:flex;justify-content:space-between;color:#4c6767;font-size:12px}.facts b{font:12px Menlo,monospace}
+#export{width:100%;margin-top:4px}
+body.film header,body.film aside,body.film #modes,body.film #fit{display:none}
+body.film #view{padding:0;background:#e7ecea}
+@media(max-width:950px){header{gap:5px;padding:0 8px}header strong{font-size:14px}header strong small{display:none}button,.bar button{padding-inline:8px}aside{width:233px;padding:14px}}
+@media(max-width:760px){header{height:auto;flex-wrap:wrap;padding:9px}.actions{gap:5px}#views{order:3;width:100%}#views button{flex:1}main{flex-direction:column}#view{min-height:40vh;flex:1;padding-bottom:52px}#fit{right:5px}aside{width:100%;height:37vh;border-top:1px solid var(--line)}section{display:grid;grid-template-columns:repeat(2,1fr);gap:5px 22px}section label{margin:7px 0 13px}p{margin-bottom:5px}#modes button{font-size:12px}}
+
+[hidden]{display:none!important}
+.recipeButtons{display:flex;gap:7px;align-items:stretch;margin-top:8px}
+.recipeButtons #export{margin:0;flex:1}
+.lookOptions{display:flex;gap:3px;background:#e2ebe7;padding:3px;margin-top:11px;border-radius:30px}
+.lookOptions button{border:0;flex:1;padding-inline:10px;background:transparent;font-size:12px;color:#425953;border-radius:22px}
+.lookOptions button[aria-pressed=true]{background:var(--mat);color:white}
+.appearance label{display:grid;align-items:center;grid-template-columns:1fr auto;gap:3px;font-size:12px;margin:10px 0}
+.appearance output{font:12px Menlo,monospace;color:var(--mat)}
+.appearance [type=range]{grid-column:1/3}.appearance select{padding:4px 6px;background:white;color:#224543;border:1px solid var(--line);border-radius:5px}
+.groomControls{border-top:1px solid var(--line);margin-top:10px}
+details+details{border-top:0}
+
+@media(max-width:480px){header{gap:4px 6px}header strong{font-size:14px}.actions button{font-size:11px;padding:6px 7px}#view{min-height:33vh}.recipeButtons button{font-size:12px}#fit{right:5px;bottom:12px;font-size:11px}}
+
+.transport,.testNote{display:none}
+.experiment .transport{position:absolute;bottom:14px;display:flex;align-items:center;gap:12px;width:min(720px,95%)}
+.experiment .testNote{display:block}
+.experiment #modes,.experiment #fit,.experiment #portrait,.experiment #run,.experiment #views,
+.experiment .checks,.experiment #appearance,.experiment #morphs,.experiment .shapeNote,.experiment #diagnostics,
+.experiment label:has(#mood),.experiment label:has(#tail){display:none}
+#time{flex:1;min-width:24px}
+@media(max-width:480px){.actions{gap:3px}header strong{font-size:13px}.actions button{font-size:11px;padding-inline:5px}.experiment .transport{gap:6px}}
+
+.eyeChoice,#dynamics{display:none}
+.experiment .eyeChoice{display:flex}
+.experiment #dynamics{display:block;border-bottom:0}
+.experiment #trial{background:var(--mat);color:white}
+.quick{display:flex;margin-top:11px;gap:1px}
+.quick button{flex:1;font-size:12px;padding:5px 3px}
+@media(max-width:760px){
+  .experiment header strong small{display:none}
+  .experiment header strong{font-size:12px}
+  #eyeChoice{gap:0}
+  #eyeChoice button{font-size:12px;padding:5px 8px}
+}
+
+#clothTools{padding:0 0 13px}
+#clothTools label,.scrubHead{display:flex;align-items:center;gap:6px;font-size:13px}
+.scrubHead{justify-content:space-between}
+#windClock{font:12px Menlo,monospace;color:#33645c}
+#windPlay{font-size:12px;padding:4px 8px}
+#windFrame{margin:9px 0 14px}
+#inspectFit{width:auto}
+#fitHint{color:#955032;margin:6px 0 0}
+.experiment #clothTools{display:none}
+
+#clothTools label+label{margin-top:8px}
+#seeSkirt{width:auto}
+#scrub .wind{margin-bottom:13px}
+#windSpeed{margin-left:auto;width:73px;padding:4px 6px;font:12px Menlo,monospace;color:var(--mat);border:1px solid var(--line);border-radius:6px;background:white;cursor:text}
+
+.residentLink{display:inline-flex;align-items:center;border:1px solid #b8d2c8;color:var(--mat);background:#edf4ef;font:500 12px "PingFang SC",sans-serif;padding:5px 9px;border-radius:99px;white-space:nowrap;text-decoration:none}
+.residentLink:hover{background:#def0e8}
+@media(max-width:1020px){header{height:auto;min-height:58px;flex-wrap:wrap;gap:7px;padding:8px 12px}}
+@media(max-width:560px){header{padding:8px 9px}.actions{width:100%;justify-content:space-between}.experiment .actions{width:auto}}

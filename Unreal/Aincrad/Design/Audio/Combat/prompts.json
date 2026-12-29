@@ -1,0 +1,62 @@
+{
+  "hog": {
+    "seconds": 12,
+    "seed": 119311,
+    "caption": {
+      "description": "Production Foley library, clean outdoor dry recording at arm's reach of an actual feral wild boar and its hooves, with silence between short takes. The animal is large, low, throaty, snorts through wet nostrils and paws dry turf. Very close, believable natural texture, no dramatic music, no speech, no electronic or tonal effects, no trailer bass. Isolate each event so a game can trigger it."
+    },
+    "sections": [
+      {
+        "start": 0,
+        "end": 3,
+        "description": "After a brief rest a hog gives a quick sharp guttural warning grunt and heavy breath through nostrils. Pause. A second impatient nasal grunt, lower, cut off."
+      },
+      {
+        "start": 3,
+        "end": 6,
+        "description": "The boar digs and paws the earth with a cloven hoof. Three distinct heavy earthy scuffs with a soft grit tail, each separated by a pause."
+      },
+      {
+        "start": 6,
+        "end": 9,
+        "description": "Sudden wild boar rush on dry packed ground, a quick uneven double-pair of dense thudding hoof beats and a wet breath. Stop. Quiet."
+      },
+      {
+        "start": 9,
+        "end": 12,
+        "description": "Three widely spaced chesty blunt impact thumps, up close, each one short and soft-edged with a leather slap and breath, then silence."
+      }
+    ]
+  },
+  "iron": {
+    "seconds": 11,
+    "seed": 349201,
+    "caption": {
+      "description": "A professional foley artist records real steel-on-steel blacksmith impacts for close first person sword parries. A very dry, detailed, bright physical CLANG with a weighty attack, complex scraping iron texture and a brief irregular ring that damps naturally. Clean microphone one metre from forged steel in a quiet open-air work area. Individual isolated one-shot samples, quiet space between hits. No synthetic pitch effects, magical sounds, clean sine tones, chimes, orchestral music, rhythm bed, speech, fire or background noise."
+    },
+    "sections": [
+      {
+        "start": 0,
+        "end": 3.7,
+        "description": "Two separated hard blacksmith hammer blows striking hot steel on an anvil. Strong realistic metallic bright attack and dense short body. Let it die to silence after each."
+      },
+      {
+        "start": 3.7,
+        "end": 7.4,
+        "description": "Two separated real sword edge parries on a forged iron shield rim. A sharp scraping clack and a bright, jagged metallic clang, quickly muted. Silence between hits."
+      },
+      {
+        "start": 7.4,
+        "end": 11,
+        "description": "Three medium-heavy hammer blows on the thick forged iron at irregular intervals, slightly different each time. Last impact duller with a dry stop."
+      }
+    ]
+  },
+  "blunt": {
+    "seconds": 9,
+    "seed": 883451,
+    "caption": {
+      "description": "A foley sound effects recording, close dry studio mic on actual physical thuds. Six powerful, separately recorded blunt strikes on a heavy suspended leather-covered canvas sandbag, different intensity and placement, like a boxing gym punch sound library. Each distinct impact has a dry leather slap on top of a deep meaty short woody THUNK in the chest, slight natural skin and cloth crunch as the object gives, then near silence. Irregular gaps of a second or so. Full and physical, dry, no long tail. No music, snare or drum, no metallic tone, speech, panting, voice or crowd, no engine, no electronic synth."
+    }
+  }
+}

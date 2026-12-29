@@ -1,0 +1,55 @@
+<dialog id="renderRoom" aria-label="渲染实验" aria-describedby="labHelp">
+ <div class="lrShell">
+  <div class="lrTop">
+   <strong><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M14 2 26 9 14 16 2 9ZM2 14l12 7 12-7M2 19l12 7 12-7"/></svg>渲染实验</strong>
+   <nav id="lrTabs" aria-label="实验分类"></nav>
+   <button id="lrClose" class="lrCircle" aria-label="返回尺度 GM">×</button>
+  </div>
+  <div class="lrBody">
+   <div class="lrIndex">
+    <label class="lrSearch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+     <input id="lrFind" type="search" placeholder="名称或编号" aria-label="搜索全部实验" autocomplete="off"></label>
+    <select id="lrSelect" aria-label="选择实验"></select>
+    <nav id="lrList" aria-label="选择实验"></nav>
+   </div>
+   <div class="lrMain">
+    <div class="lrHead">
+     <div><span class="lrID" id="lrID"></span><h2 id="lrTopic"></h2><small id="lrEN" lang="en"></small></div>
+     <div class="lrActions">
+      <button class="lrCircle" id="lrPrev" aria-label="上一项">‹</button>
+      <button class="lrCircle" id="lrNext" aria-label="下一项">›</button>
+     </div>
+    </div>
+    <div class="lrGate">
+     <canvas id="lrCanvas" width="640" height="320" aria-label="当前实验实际渲染画面"></canvas>
+     <div id="lrSide" hidden><span id="lrLeft"></span><span id="lrRight"></span></div>
+    </div>
+    <div class="lrBar">
+     <div class="lrSegment" role="group" aria-label="显示方式">
+      <button id="lrSingle" aria-pressed="true">当前</button><button id="lrPair" aria-pressed="false">同帧对照</button>
+     </div>
+     <div id="lrClock">
+      <button id="lrPlay">暂停</button><button id="lrStep" aria-label="下一帧">下一帧</button>
+      <input type="range" min="0" max="359" step="1" id="lrTime" aria-label="时间轴">
+      <output id="lrAt" for="lrTime"></output>
+     </div>
+     <button id="lrReset">复位</button>
+    </div>
+    <div class="lrParam">
+     <label for="lrValue" id="lrLabel"></label>
+     <input type="range" id="lrValue" step="1">
+     <output for="lrValue" id="lrNumber"></output>
+    </div>
+    <div class="lrRead">
+     <strong id="labHelp"></strong>
+     <p id="lrExplain"></p>
+    </div>
+    <div class="lrFoot">
+     <span id="lrMethod"></span><output id="lrMeter"></output>
+     <button id="lrLink">复制实验链接</button><button id="lrImage">存图</button>
+    </div>
+    <output id="lrNotice" hidden role="status"></output>
+   </div>
+  </div>
+ </div>
+</dialog>

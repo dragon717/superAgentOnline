@@ -1,0 +1,105 @@
+﻿编号,库,分类,相对路径,来源码,用途,字节,SHA256,编码,Hz,声道,每通道解码帧,秒,采样峰dBFS,真峰dBTP,积分LUFS,降混能量差dB,起音ms,同表同内容数
+UE-FX-4c8d6f8ead92,Audio,Audio,Art/Audio/arc.wav,UE-FX,核对路由表,102764,4c8d6f8ead9294a37245b9ff4df05843eb6f24cc74038be36dbf5c24506ace6b,pcm_s16le,48000,1,51360,1.07,-4.57,-4.4,-18.0,,1.06,1
+FOLEY-d34db3df15a4,Audio,Audio,Art/Audio/armor_thump_a.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,32004,d34db3df15a4b281b811b3f35c25042a1a42ecdc37bff4488e610f0fcbd5602b,pcm_s16le,48000,1,15980,0.332917,-2.17,-2.2,,,0.62,1
+FOLEY-7149f21be476,Audio,Audio,Art/Audio/armor_thump_b.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,35066,7149f21be476f6a50fffb16192ffd746191340fc98f5504b0d646d9636e66722,pcm_s16le,48000,1,17511,0.364812,-2.16,-2.2,,,0.58,1
+FOLEY-e768f9e315fc,Audio,Audio,Art/Audio/armor_thump_c.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,31110,e768f9e315fc67f09066a949fa8d10e5dfca43c706a54f1ff729cca5f12ea43a,pcm_s16le,48000,1,15533,0.323604,-2.16,-2.2,,,0.4,1
+UE-FX-f44254bc7f13,Audio,Audio,Art/Audio/bite.wav,UE-FX,核对路由表,53804,f44254bc7f1338dcce6ea4e7d20eeec451df7972707df9c86e8f4264dbf363f4,pcm_s16le,48000,1,26880,0.56,-2.38,-2.4,-16.4,,0.21,1
+FOLEY-6f3bb8b30bc8,Audio,Audio,Art/Audio/blade_bind_a.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,57440,6f3bb8b30bc8cf1fa0c5733607a217d115f7b1b4240fe19dea57194f252d4e45,pcm_s16le,48000,1,28698,0.597875,-2.39,-2.4,-17.2,,0.27,1
+FOLEY-b769280e670e,Audio,Audio,Art/Audio/blade_bind_b.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,49502,b769280e670edfcf1222ea3960bad582a8d5bd28f3be2373135a9b1bc9fee763,pcm_s16le,48000,1,24729,0.515188,-2.44,-2.4,-19.2,,0.48,1
+FOLEY-b50830c4addd,Audio,Audio,Art/Audio/blade_bind_c.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,52168,b50830c4addd39818fa56a173418485172da4e0fa491e21834706bda24057aa9,pcm_s16le,48000,1,26062,0.542958,-2.46,-2.4,-18.2,,0.58,1
+FOLEY-5bf8d851fa05,Audio,Audio,Art/Audio/boar_hooves_a.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,42642,5bf8d851fa05304fb7a7b66f2bca60917937ca2350c7d0f1c67a94a6f24e95a6,pcm_s16le,48000,1,21299,0.443729,-2.74,-2.7,-18.3,,1.33,1
+FOLEY-bb42ea2fb76e,Audio,Audio,Art/Audio/boar_hooves_b.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,40730,bb42ea2fb76e635fb7334ae370e8d81e52d3cbc847bd24f0b861f83edc604fe6,pcm_s16le,48000,1,20343,0.423812,-2.74,-2.7,-17.1,,0.52,1
+FOLEY-99de037ae72d,Audio,Audio,Art/Audio/boar_hooves_c.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,43484,99de037ae72d8c83be3c5362c15b470ec58b4a480425286ca5c4fce1b327cada,pcm_s16le,48000,1,21720,0.4525,-2.74,-2.7,-17.8,,0.29,1
+FOLEY-0ed2c8225a85,Audio,Audio,Art/Audio/boar_warning.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,60350,0ed2c8225a85130fc8d674913a1c19a57a4e305338f272c541be9042d23dc6a5,pcm_s16le,48000,1,30153,0.628188,-2.16,-2.2,-17.6,,0.58,1
+UE-FX-8a5051e7fefc,Audio,Audio,Art/Audio/cancel.wav,UE-FX,核对路由表,102764,8a5051e7fefcef0329c1670322f4ec305aa5086c2cb579bf2fd7f2c29e1c86ca,pcm_s16le,48000,1,51360,1.07,-5.31,-5.3,-21.2,,0.06,1
+UE-FX-6cac0fe77dda,Audio,Audio,Art/Audio/defeat.wav,UE-FX,核对路由表,102764,6cac0fe77dda305893e1bc67fcec3282aeb50d991baf76e2af69b2eba7a1a1ad,pcm_s16le,48000,1,51360,1.07,-5.63,-5.6,-21.0,,0.04,1
+UE-FX-5a35352b3d6f,Audio,Audio,Art/Audio/denied.wav,UE-FX,核对路由表,102764,5a35352b3d6f3a379ef4d20d4df3e260ab23d6e8c3cfb7b972e41746a5c9501d,pcm_s16le,48000,1,51360,1.07,-4.79,-4.8,-21.3,,0.06,1
+UE-FX-4f63ff3cf873,Audio,Audio,Art/Audio/dismiss.wav,UE-FX,核对路由表,102764,4f63ff3cf87383c18b6fb5e724db3d38bb28113a79b7b324e40ad3ce64166466,pcm_s16le,48000,1,51360,1.07,-4.53,-4.5,-20.7,,0.04,1
+UE-FX-9835b44d303e,Audio,Audio,Art/Audio/drop.wav,UE-FX,核对路由表,40364,9835b44d303e7c1c43a90ea87c3d330eb75d8018c601871e04ae3942f2bf4d0f,pcm_s16le,48000,1,20160,0.42,-4.29,-4.2,-24.1,,0.04,1
+UE-FX-1dc543031352,Audio,Audio,Art/Audio/enter.wav,UE-FX,核对路由表,102764,1dc5430313529880afcb2b251d0017d266de113620abf8f90d11e22072d72544,pcm_s16le,48000,1,51360,1.07,-4.57,-4.5,-19.8,,0.08,1
+UE-FX-240bad21b229,Audio,Audio,Art/Audio/flower.wav,UE-FX,核对路由表,102764,240bad21b22913762390e7f204a4e99ebbb124e71de37a61e1fe74c24cf6557b,pcm_s16le,48000,1,51360,1.07,-5.59,-5.5,-19.4,,0.06,1
+UE-FX-1b66d2ede659,Audio,Audio,Art/Audio/foot.wav,UE-FX,核对路由表,28844,1b66d2ede6598e9537ce61f0aee4b218bdea6e441c8326ea48df080fdc486dd2,pcm_s16le,48000,1,14400,0.3,-4.8,-4.7,,,0.08,1
+FOLEY-066549f2b0c3,Audio,Audio,Art/Audio/gear_tap.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,13616,066549f2b0c314ea020a16eb088bc58164a773243c926cd8d49d98e1e5bf1485,pcm_s16le,48000,1,6786,0.141375,-5.69,-5.7,,,0.44,1
+UE-FX-4628cd6ccd84,Audio,Audio,Art/Audio/grip.wav,UE-FX,核对路由表,21164,4628cd6ccd84b266b6fefeb1695ce40add049246f39e69aab5898e7d444db474,pcm_s16le,48000,1,10560,0.22,-3.56,-3.6,,,0.08,1
+FOLEY-48e0802d1d82,Audio,Audio,Art/Audio/grip_draw.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,50424,48e0802d1d82ee25d1628498840883638183e51decc9c23ca932b1dfa2a56838,pcm_s16le,48000,1,25190,0.524792,-5.52,-5.5,-17.3,,0.35,1
+FOLEY-757febb3e21e,Audio,Audio,Art/Audio/guard_iron_a.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,52546,757febb3e21e1ed234edca5a4f7052d2db85393f6d73d5db47a4dde6db8b41d9,pcm_s16le,48000,1,26251,0.546896,-2.78,-2.7,-13.8,,1.29,1
+FOLEY-6775f68585de,Audio,Audio,Art/Audio/guard_iron_b.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,58878,6775f68585de31c5d86ab06ddd53bf9790534cdad03714dfe1c34a9c2b69b589,pcm_s16le,48000,1,29417,0.612854,-2.74,-2.7,-15.1,,1.33,1
+FOLEY-e704288305e1,Audio,Audio,Art/Audio/guard_iron_c.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,60728,e704288305e1f0544133cdf08f0ce5caf24e7d875f2b5df4ec15447c8896a9b9,pcm_s16le,48000,1,30342,0.632125,-2.76,-2.7,-17.8,,1.19,1
+UE-FX-d04cd729fe29,Audio,Audio,Art/Audio/handoff.wav,UE-FX,核对路由表,102764,d04cd729fe294a41f842c4ee8d2e297db369de2fa13fda0bf4a16e3962faf0bb,pcm_s16le,48000,1,51360,1.07,-6.19,-6.2,-21.0,,0.06,1
+UE-FX-45e3bbd8e540,Audio,Audio,Art/Audio/ice.wav,UE-FX,核对路由表,102764,45e3bbd8e5405b08c411e98e51d8659bddc795f79012eb350ece0a0fe8c4fcb7,pcm_s16le,48000,1,51360,1.07,-4.59,-4.4,-16.2,,1.17,1
+UE-FX-c956d2889e95,Audio,Audio,Art/Audio/ignition.wav,UE-FX,核对路由表,102764,c956d2889e95894cedb51bad84933ebc5ce82d9c7adb62792ec12a8a21d513ed,pcm_s16le,48000,1,51360,1.07,-3.42,-3.4,-17.0,,0.25,1
+UE-FX-e34e34b486c0,Audio,Audio,Art/Audio/loot.wav,UE-FX,核对路由表,102764,e34e34b486c01c50e6ca06bb23c152e28f0ee04484a8afe35fbe71ce6c1c54ba,pcm_s16le,48000,1,51360,1.07,-5.42,-5.4,-18.8,,0.04,1
+UE-FX-43beb142941b,Audio,Audio,Art/Audio/rain.wav,UE-FX,核对路由表,288044,43beb142941bf44bf6fee4cc2dd59ed0341e8b3159be7aab83f259508569376d,pcm_s16le,48000,1,144000,3.0,-4.17,-4.1,-17.9,,0.08,1
+UE-FX-a88851a66c8a,Audio,Audio,Art/Audio/release.wav,UE-FX,核对路由表,21164,a88851a66c8ab1f524f5786ef6aa34b40b88845160a3c7d9fbfb03696dc85557,pcm_s16le,48000,1,10560,0.22,-4.7,-4.7,,,0.06,1
+UE-FX-71dcf2f10291,Audio,Audio,Art/Audio/resident.wav,UE-FX,核对路由表,102764,71dcf2f10291992977855da3a25ac9f1520a3414da4143e283d0e12c120fc991,pcm_s16le,48000,1,51360,1.07,-4.49,-4.5,-22.2,,0.98,1
+UE-FX-600430f91dca,Audio,Audio,Art/Audio/restore.wav,UE-FX,核对路由表,102764,600430f91dca77051733392437b96c908c95370868f5ff7339ec30aa47ad6b9d,pcm_s16le,48000,1,51360,1.07,-5.01,-5.0,-19.8,,0.04,1
+UE-FX-6df2d3b7ac00,Audio,Audio,Art/Audio/reveal.wav,UE-FX,核对路由表,102764,6df2d3b7ac00d67c929da9f867b3113f23f8ac15f211e38a81d7d52289be5e9e,pcm_s16le,48000,1,51360,1.07,-4.17,-4.2,-19.5,,0.06,1
+UE-FX-e68caa8cad6d,Audio,Audio,Art/Audio/rewind.wav,UE-FX,核对路由表,102764,e68caa8cad6d46009d16395fe0876fa3a296cb2594a19088db8d5be90170b9f8,pcm_s16le,48000,1,51360,1.07,-4.33,-4.3,-19.6,,0.04,1
+UE-FX-d8aa0fd2d151,Audio,Audio,Art/Audio/rumble.wav,UE-FX,核对路由表,196844,d8aa0fd2d151119c25fa9d275cc7852643ca2f65a23bad5d36791d132a9151f7,pcm_s16le,48000,1,98400,2.05,-1.89,-1.9,-14.6,,0.04,1
+UE-FX-130b35238259,Audio,Audio,Art/Audio/rumble_1.wav,UE-FX,核对路由表,196844,130b352382598113226447ab0b92a843a90ceb162ef536d7ef2dafaea8930743,pcm_s16le,48000,1,98400,2.05,-1.78,-1.8,-15.5,,0.04,1
+UE-FX-2feb4ed84a19,Audio,Audio,Art/Audio/rumble_2.wav,UE-FX,核对路由表,196844,2feb4ed84a19018db20615a0be759346cd922e04ad0f9c4aef9a1d13157d2105,pcm_s16le,48000,1,98400,2.05,-1.82,-1.8,-15.5,,0.04,1
+UE-FX-5e87d7b1e057,Audio,Audio,Art/Audio/splash.wav,UE-FX,核对路由表,102764,5e87d7b1e05760e49a79f7f15042c9694aaab166da697b95510c24fa486f6c40,pcm_s16le,48000,1,51360,1.07,-4.89,-4.8,-17.5,,1.31,1
+UE-FX-d5872b2d0a84,Audio,Audio,Art/Audio/split.wav,UE-FX,核对路由表,102764,d5872b2d0a8476e35c02871367394da9d5e4a0b797fbf1d460c1bdaa7efa3826,pcm_s16le,48000,1,51360,1.07,-4.01,-4.0,-21.4,,0.1,1
+UE-FX-101f1c37565f,Audio,Audio,Art/Audio/start.wav,UE-FX,核对路由表,102764,101f1c37565ffa4b4bb5f996b3aa5a8d32eaffe8ab6e812de7f2f4d5d505fd9c,pcm_s16le,48000,1,51360,1.07,-5.45,-5.5,-19.4,,0.04,1
+UE-FX-7a9aa24c5301,Audio,Audio,Art/Audio/steam.wav,UE-FX,核对路由表,102764,7a9aa24c530168a769a111691453e8c8809a03beb92245bc5f83f975c3095fdd,pcm_s16le,48000,1,51360,1.07,-4.49,-4.5,-17.7,,4.48,1
+UE-FX-356b1ec9aec5,Audio,Audio,Art/Audio/stone.wav,UE-FX,核对路由表,30764,356b1ec9aec58d8cbe8ce18bef3ed0bb0cf909d2dd85ca009030bdda8ccf7092,pcm_s16le,48000,1,15360,0.32,-4.36,-4.3,,,0.08,1
+UE-FX-a09b37984cea,Audio,Audio,Art/Audio/stop.wav,UE-FX,核对路由表,102764,a09b37984cea5e8057457cfc34305c8db4c69ca69fc3948ed306b2e0a7397f64,pcm_s16le,48000,1,51360,1.07,-4.82,-4.8,-23.5,,0.08,1
+FOLEY-9c78f5fc7b99,Audio,Audio,Art/Audio/strike_body_a.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,23524,9c78f5fc7b990c9fafc25981c5fa68c40350d47b5f19ed8d130613479b3c0867,pcm_s16le,48000,1,11740,0.244583,-1.62,-1.6,,,0.17,1
+FOLEY-44db31e866ed,Audio,Audio,Art/Audio/strike_body_b.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,30772,44db31e866ed55bbc8d2f0092cb431302010bcd83018a1635d1c820342ac7ca0,pcm_s16le,48000,1,15364,0.320083,-1.52,-1.5,,,0.21,1
+FOLEY-80eac840fbbc,Audio,Audio,Art/Audio/strike_body_c.wav,FOLEY,战斗拟音，见 Design/Audio/Combat,24824,80eac840fbbc78a53773b594c64240ddf71e9825ffece22a2c4c5edb6eee5778,pcm_s16le,48000,1,12390,0.258125,-1.73,-1.7,,,0.15,1
+UE-FX-f35b7e65cadc,Audio,Audio,Art/Audio/swipe.wav,UE-FX,核对路由表,75884,f35b7e65cadc655b1a5f2866f9474d3145423a6c72f11df6691c2b15c96e9b0c,pcm_s16le,48000,1,37920,0.79,-2.74,-2.7,-14.4,,4.02,1
+UE-FX-bd7cf6c703a3,Audio,Audio,Art/Audio/swipe_light.wav,UE-FX,核对路由表,75884,bd7cf6c703a3a788920eb7386b716e2a95844cd00ea6995a17a6c366bc536275,pcm_s16le,48000,1,37920,0.79,-3.24,-3.2,-20.7,,1.1,1
+UE-FX-45514eaa7085,Audio,Audio,Art/Audio/thunder.wav,UE-FX,核对路由表,254444,45514eaa7085f10c7484d7c36befb0caaad0c2900cf16aaddd7043e9d8e01142,pcm_s16le,48000,1,127200,2.65,-1.94,-1.9,-16.1,,0.08,1
+UE-FX-376a650d4e2a,Audio,Audio,Art/Audio/timber.wav,UE-FX,核对路由表,102764,376a650d4e2a64d0f7ac40b5a1654b058aa6bc094367f1bdaffab292f6cfde27,pcm_s16le,48000,1,51360,1.07,-4.68,-4.7,-25.2,,0.06,1
+UE-FX-8275fd232f84,Audio,Audio,Art/Audio/unlock.wav,UE-FX,核对路由表,102764,8275fd232f841707ec28b2ba8dbb912330e806e134f26f741202179e8b5aeee9,pcm_s16le,48000,1,51360,1.07,-4.83,-4.8,-20.8,,0.1,1
+UE-FX-4ab9034b0c5c,Audio,Audio,Art/Audio/victory.wav,UE-FX,核对路由表,102764,4ab9034b0c5c6e4b3f65c181e49084ea04ac699d7623b1a822b98f5ea466c21f,pcm_s16le,48000,1,51360,1.07,-5.21,-5.2,-19.4,,0.04,1
+UE-FX-270ad269d022,Audio,Audio,Art/Audio/wind.wav,UE-FX,核对路由表,102764,270ad269d022a112130f472fe71eb1f54170268a0a180fbeb84d95dcabd13455,pcm_s16le,48000,1,51360,1.07,-3.75,-3.8,-18.0,,2.27,1
+CC0-1839c3ffb2da,Field,Field,Art/Field/798842_17200815-hq.mp3,CC0,原始外采,912480,1839c3ffb2da81d02ae5bb354999f55b61515508c319e720a9b5c57d2e24bca9,mp3,48000,2,1934336,40.298667,-25.3,-25.3,-46.9,-1.18,121.85,1
+CC0-d7267e183067,Field,Field,Art/Field/footstep_concrete_000.ogg,CC0,原始外采,5808,d7267e183067757c92c169de2a379abea592cfca6b39bb2e8feea15221ad79fe,vorbis,44100,2,4543,0.103016,-0.93,-0.9,,0.0,0.05,1
+CC0-507a75eb19b8,Field,Field,Art/Field/footstep_concrete_001.ogg,CC0,原始外采,6308,507a75eb19b897087855a3be3cf11a12d7fa37d143ad535eeebe0b8031c7325d,vorbis,44100,2,4619,0.104739,-1.21,-1.1,,0.0,0.07,1
+CC0-b21fa546d749,Field,Field,Art/Field/footstep_concrete_002.ogg,CC0,原始外采,6255,b21fa546d74941196b25da8a20b7010abd8c05c4fcf93545d1f344e66a664e13,vorbis,44100,2,4846,0.109887,-0.99,-1.0,,0.0,0.0,1
+CC0-8b513c2f0316,Field,Field,Art/Field/footstep_concrete_003.ogg,CC0,原始外采,5805,8b513c2f0316324060b9174b8f28df6c2147418c506e6a53b77f18e149a5547b,vorbis,44100,2,4745,0.107596,-1.08,-1.1,,0.0,0.09,1
+CC0-24dd8db2413e,Field,Field,Art/Field/footstep_concrete_004.ogg,CC0,原始外采,5912,24dd8db2413e5b81ad181e1205c12a1c7801da5f85715d471b92a4b2f632e45e,vorbis,44100,2,4915,0.111451,-1.0,-1.0,,-0.0,0.05,1
+CC0-5f1c252942a2,Field,Field,Art/Field/footstep_wood_000.ogg,CC0,原始外采,5949,5f1c252942a220d658121bd9417448cd19649ded9fff2ff15f6e50899373ce8e,vorbis,44100,2,11968,0.271383,-0.92,-0.9,,0.0,0.09,1
+CC0-e4f68e1c9fd5,Field,Field,Art/Field/footstep_wood_001.ogg,CC0,原始外采,5929,e4f68e1c9fd55b4dc8ca89ed2bbab6f200171bc54bdc18aa96b80d8e7336f462,vorbis,44100,2,10966,0.248662,-1.0,-1.0,,0.0,0.05,1
+CC0-9ff095b05cee,Field,Field,Art/Field/footstep_wood_002.ogg,CC0,原始外采,5895,9ff095b05cee5eec40b081defe3f0eef7232bb16d4865ce03b9f6dbab875cfdd,vorbis,44100,2,10958,0.248481,-0.9,-0.9,,0.0,0.07,1
+CC0-2a68a083daa9,Field,Field,Art/Field/footstep_wood_003.ogg,CC0,原始外采,6207,2a68a083daa9eda08fed0ea5da5280dfbe0de226196c576be02f95259dd139d9,vorbis,44100,2,10964,0.248617,-1.08,-1.1,,0.0,0.07,1
+CC0-b33e0854e2b3,Field,Field,Art/Field/footstep_wood_004.ogg,CC0,原始外采,5799,b33e0854e2b3f6b6492e25c25ef8f90447a332f7c6bb25dd02edced9581d3441,vorbis,44100,2,10805,0.245011,-0.96,-1.0,,0.0,0.07,1
+G-LEG-89391ef480ab,LegacySound,LegacySound,Art/LegacySound/Legacy_ash.wav,G-LEG,visionOS 优先候选,166288,89391ef480ab33f5e2c121334a230c0fa3957867083f6364de737b28c25a4d29,pcm_s16le,32000,1,83122,2.597562,-1.44,-1.3,-20.3,,0.25,2
+G-LEG-7e0ddeb688c6,LegacySound,LegacySound,Art/LegacySound/Legacy_collapse.wav,G-LEG,visionOS 优先候选,216424,7e0ddeb688c6410c233e905c80b7b8a50b711bbff99f8f7a86a39c2113085a38,pcm_s16le,32000,1,108190,3.380937,-1.45,-1.1,-18.8,,0.09,2
+G-LEG-dea31c4eddd2,LegacySound,LegacySound,Art/LegacySound/Legacy_fault.wav,G-LEG,visionOS 优先候选,139564,dea31c4eddd2b0bc2fcc1b019cc2a8873926ddd1df88b2bf9c700f00f228c40d,pcm_s16le,32000,1,69760,2.18,-2.71,-2.7,-16.9,,0.06,2
+G-LEG-ddca2041d3df,LegacySound,LegacySound,Art/LegacySound/Legacy_ink.wav,G-LEG,visionOS 优先候选,52524,ddca2041d3dfd49e4b7bec1929d919e2492542cc727667bf041f64af31f954a6,pcm_s16le,32000,1,26240,0.82,-2.35,-2.3,-13.4,,46.0,2
+G-LEG-e53f235d622e,LegacySound,LegacySound,Art/LegacySound/Legacy_lift.wav,G-LEG,visionOS 优先候选,87084,e53f235d622e6d6d6be411186554e9cf13d8320175d5169b420100abeb28a6f4,pcm_s16le,32000,1,43520,1.36,-1.55,-1.5,-14.4,,56.81,2
+G-LEG-db882566509a,LegacySound,LegacySound,Art/LegacySound/Legacy_pearls.wav,G-LEG,visionOS 优先候选,108844,db882566509a700015f964b1a06561f75caea493120b36895d8e6d1b4c0200bb,pcm_s16le,32000,1,54400,1.7,-4.81,-4.8,-13.4,,0.94,2
+G-LEG-db04baf3e881,LegacySound,LegacySound,Art/LegacySound/Legacy_plunge.wav,G-LEG,visionOS 优先候选,89728,db04baf3e881be07914b2c24a267827c884ab0d41d3af2dc108f35b8ef646e37,pcm_s16le,32000,1,44842,1.401312,-2.3,-2.1,-18.2,,0.12,2
+G-LEG-c02999945357,LegacySound,LegacySound,Art/LegacySound/Legacy_rime.wav,G-LEG,visionOS 优先候选,90924,c02999945357ffbf6b3a9ba41961b4faceec2b6c2d6d1eb145ff159010479d91,pcm_s16le,32000,1,45440,1.42,-1.54,-1.5,-16.0,,0.19,2
+G-LEG-b3b4928f51cc,LegacySound,LegacySound,Art/LegacySound/Legacy_sweep.wav,G-LEG,visionOS 优先候选,41004,b3b4928f51cc7c997eb64c49a0e14ae3ae58a3e3b985fede912f33fd19d52c4a,pcm_s16le,32000,1,20480,0.64,-2.68,-2.6,-14.4,,41.22,2
+UE-FILM-ca0bef78a9b9,Score,Score,Art/Score/clock-air.wav,UE-FILM,离线配乐或环境,10886444,ca0bef78a9b9a45e225b87d4f73ba6b3de11e93e8d3c738d2fa9e7a0a5e3f4e0,pcm_s16le,48000,2,2721600,56.7,-8.46,-8.4,-29.6,-2.3,2075.79,1
+UE-FILM-bb1c67abc2e4,Score,Score,Art/Score/clock-music.wav,UE-FILM,离线配乐或环境,10886444,bb1c67abc2e464f8029a9a1cfa22fcdc137766b3d22948be6c57daf37ebabb6d,pcm_s16le,48000,2,2721600,56.7,-11.13,-11.1,-24.1,-0.08,11018.98,1
+G-REF-23ba23f45262,Godot-music,music,art/music/answer.wav,G-REF,可运行对照,33708,23ba23f45262418df7b8d0b5decc12c5894c35948f1dd5a2f503da74ca72017b,pcm_s16le,32000,1,16832,0.526,-5.68,-5.6,-12.9,,0.09,1
+G-REF-8730244920d9,Godot-music,music,art/music/brook.wav,G-REF,可运行对照,1024044,8730244920d94f6ada8b47b728c4ef89317b8d5d4da0c2d70cf401a472b65aff,pcm_s16le,32000,1,512000,16.0,-4.58,-4.2,-17.5,,0.0,1
+G-REF-d21c7321212f,Godot-music,music,art/music/call.wav,G-REF,可运行对照,26156,d21c7321212fb734d13c7a4b6a8356a0e9f2fe7eeeb5889c6d034a0cb452a7aa,pcm_s16le,32000,1,13056,0.408,-5.68,-5.7,-14.9,,0.09,1
+G-REF-fdf1cd0d9dd0,Godot-music,music,art/music/ford.mp3,G-REF,可运行对照,1484216,fdf1cd0d9dd01285838e01dca19dfbee12ba44b74f6cbbf4dd37b515b86b5a11,mp3,32000,2,3072000,96.0,-2.38,-2.4,-15.3,-0.34,0.0,1
+G-REF-26a21e5432d2,Godot-music,music,art/music/seed.wav,G-REF,可运行对照,106924,26a21e5432d2105ef589109c78d47f85b2ad15b9f2237a74cd6f238862c1b768,pcm_s16le,32000,1,53440,1.67,-5.68,-5.6,-14.9,,0.12,1
+G-REF-89391ef480ab,Godot-sound,sound,art/sound/ash.wav,G-REF,可运行对照,166288,89391ef480ab33f5e2c121334a230c0fa3957867083f6364de737b28c25a4d29,pcm_s16le,32000,1,83122,2.597562,-1.44,-1.3,-20.3,,0.25,2
+G-REF-9cf13d6d20a9,Godot-sound,sound,art/sound/cloudbreak.wav,G-REF,可运行对照,439084,9cf13d6d20a90cf76ba9fcab1c9011ad25b3e7cb20e418b29334852b200252ba,pcm_s16le,32000,1,219520,6.86,-1.58,-1.6,-22.6,,0.22,1
+G-REF-7e0ddeb688c6,Godot-sound,sound,art/sound/collapse.wav,G-REF,可运行对照,216424,7e0ddeb688c6410c233e905c80b7b8a50b711bbff99f8f7a86a39c2113085a38,pcm_s16le,32000,1,108190,3.380937,-1.45,-1.1,-18.8,,0.09,2
+G-REF-a5957618e456,Godot-sound,sound,art/sound/cue.wav,G-REF,可运行对照,42284,a5957618e45600ed617c9c67dd70514063d6820465a34ece9f4da4cfb4a440ad,pcm_s16le,32000,1,21120,0.66,-2.89,-2.9,-17.4,,0.06,1
+G-REF-35ed4c165ddc,Godot-sound,sound,art/sound/edge.wav,G-REF,可运行对照,75564,35ed4c165ddcd182ab7627627ba07b30842fb43bde75d0939245523099df3a9f,pcm_s16le,32000,1,37760,1.18,-1.6,-1.1,-21.4,,0.03,1
+G-REF-dea31c4eddd2,Godot-sound,sound,art/sound/fault.wav,G-REF,可运行对照,139564,dea31c4eddd2b0bc2fcc1b019cc2a8873926ddd1df88b2bf9c700f00f228c40d,pcm_s16le,32000,1,69760,2.18,-2.71,-2.7,-16.9,,0.06,2
+G-REF-28a6348fc446,Godot-sound,sound,art/sound/glass.wav,G-REF,可运行对照,185644,28a6348fc4461777f7b3c1f9877e1bdd4e4fe93c1ac1f98da5b8a872e354750a,pcm_s16le,32000,1,92800,2.9,-2.21,-2.2,-14.6,,0.06,1
+G-REF-1d561155ece9,Godot-sound,sound,art/sound/hearth.wav,G-REF,可运行对照,384044,1d561155ece9785c27ecef053fe06cb67c84a94b7e5344b1127c652250efc485,pcm_s16le,32000,1,192000,6.0,-0.89,-0.6,-21.3,,0.0,1
+G-REF-ddca2041d3df,Godot-sound,sound,art/sound/ink.wav,G-REF,可运行对照,52524,ddca2041d3dfd49e4b7bec1929d919e2492542cc727667bf041f64af31f954a6,pcm_s16le,32000,1,26240,0.82,-2.35,-2.3,-13.4,,46.0,2
+G-REF-58552eab644d,Godot-sound,sound,art/sound/joint.wav,G-REF,可运行对照,21228,58552eab644d09ca1d3ce1bf7448020f38e6c125da8edb8865a742219864f3a4,pcm_s16le,32000,1,10592,0.331,-2.9,-2.9,,,0.12,1
+G-REF-e53f235d622e,Godot-sound,sound,art/sound/lift.wav,G-REF,可运行对照,87084,e53f235d622e6d6d6be411186554e9cf13d8320175d5169b420100abeb28a6f4,pcm_s16le,32000,1,43520,1.36,-1.55,-1.5,-14.4,,56.81,2
+G-REF-b796c8b50437,Godot-sound,sound,art/sound/link_start.wav,G-REF,可运行对照,335404,b796c8b504373616b5b35317b57d404e34d7c410a7b75b2feb72fda67a0fb1a8,pcm_s16le,32000,1,167680,5.24,-2.57,-2.6,-14.4,,1.06,1
+G-REF-db882566509a,Godot-sound,sound,art/sound/pearls.wav,G-REF,可运行对照,108844,db882566509a700015f964b1a06561f75caea493120b36895d8e6d1b4c0200bb,pcm_s16le,32000,1,54400,1.7,-4.81,-4.8,-13.4,,0.94,2
+G-REF-db04baf3e881,Godot-sound,sound,art/sound/plunge.wav,G-REF,可运行对照,89728,db04baf3e881be07914b2c24a267827c884ab0d41d3af2dc108f35b8ef646e37,pcm_s16le,32000,1,44842,1.401312,-2.3,-2.1,-18.2,,0.12,2
+G-REF-d642d57831c4,Godot-sound,sound,art/sound/rain.wav,G-REF,可运行对照,384044,d642d57831c4ab2d126d39a05128f95a996ec17a946850abef93f810d511caeb,pcm_s16le,32000,1,192000,6.0,-2.26,-2.2,-13.5,,0.0,1
+G-REF-3e8e1adff3b7,Godot-sound,sound,art/sound/rapids.wav,G-REF,可运行对照,384044,3e8e1adff3b790957f63f316e9f1b50506b07fafdb97464fd8677f53c1c08692,pcm_s16le,32000,1,192000,6.0,-3.26,-3.1,-15.1,,0.0,1
+G-REF-c02999945357,Godot-sound,sound,art/sound/rime.wav,G-REF,可运行对照,90924,c02999945357ffbf6b3a9ba41961b4faceec2b6c2d6d1eb145ff159010479d91,pcm_s16le,32000,1,45440,1.42,-1.54,-1.5,-16.0,,0.19,2
+G-REF-36e9f6f5e92e,Godot-sound,sound,art/sound/surf.wav,G-REF,可运行对照,576044,36e9f6f5e92ed529e73812c1679b878138077137c764530c619a57362e58238d,pcm_s16le,32000,1,288000,9.0,-1.89,-1.9,-16.1,,0.0,1
+G-REF-b3b4928f51cc,Godot-sound,sound,art/sound/sweep.wav,G-REF,可运行对照,41004,b3b4928f51cc7c997eb64c49a0e14ae3ae58a3e3b985fede912f33fd19d52c4a,pcm_s16le,32000,1,20480,0.64,-2.68,-2.6,-14.4,,41.22,2
+G-REF-a8bb2422e705,Godot-sound,sound,art/sound/undertow.wav,G-REF,可运行对照,512044,a8bb2422e70562b47529b58659522c3323bb4c85ef60695f0109aea9d6f587bc,pcm_s16le,32000,1,256000,8.0,-3.55,-3.6,-17.2,,0.0,1
+G-REF-2bcdbc94cf85,Godot-sound,sound,art/sound/upwind.wav,G-REF,可运行对照,384044,2bcdbc94cf8581845b4e87f1b8311f9c0072490330e55a852c6e2bbcc2dc72a5,pcm_s16le,32000,1,192000,6.0,-2.87,-2.8,-16.1,,0.0,1
+G-REF-1711d27317f7,Godot-sound,sound,art/sound/wheels.wav,G-REF,可运行对照,448044,1711d27317f7d846f539cf194b098c4f68db1c2215d122c3208d65e69e0fed83,pcm_s16le,32000,1,224000,7.0,-4.13,-4.1,-16.8,,0.0,1

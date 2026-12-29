@@ -1,0 +1,28 @@
+﻿编号,路径,建议用途,试听秒,听感及限制,版本,真峰dBTP,折单声道dB
+B4-5e2e2f934aee,"Botanica V4/Transition _/Whoosh/Deep, Mini, Whoosh (1).wav",Swipe·重剑,0–1,短而低的风团，留头，削尾端低频，不承担碰撞。,原库 v4 试听，未加工入库,-1.0,-0.15
+B4-d17e69ee0339,"Botanica V4/Transition _/Whoosh/Deep, Mini, Whoosh (13).wav",Swipe·短反手,0–0.5,低沉窄脉冲，像轻闷击。只作速度层，盲听混淆就撤。,原库 v4 试听，未加工入库,-1.0,-0.21
+B4-7e52b4ff0b21,"Botanica V4/Transition _/Whoosh/Deep, Mini, Whoosh (14).wav",Swipe·普通,0–0.75,气流起落清楚，先试自然长度，再按剑尖速度收放。,原库 v4 试听，未加工入库,-1.0,-0.11
+B4-f380f09b147b,Botanica V4/Transition _/Botanical/Botanical Whoosh (1).wav,门或遗迹魔法,0–4,旋律性长渐强。首段已有音高，起音晚，不给普通剑。,原库 v4 试听，未加工入库,-1.1,-3.65
+B4-3d4fd328beb1,Botanica V4/Transition _/Botanical/Botanical Whoosh (7).wav,复原,0–1.80181,明亮上升，落点较晚。只给成功归位，不能代替防反。,原库 v4 试听，未加工入库,-9.3,-2.92
+B4-6be89ce5b8bf,Botanica V4/Impact & Hit __/Hit Impact (No FX) (1).wav,重击重量层,0–4,低频脉冲拖长，截取前体，按质量加，排除连续低鸣。,原库 v4 试听，未加工入库,-9.4,-0.39
+B4-2bcc0ceddb6e,Botanica V4/Impact & Hit __/Hit Impact (No FX) (2).wav,破防候选,0–3.87054,钝冲后金属颤动，尾音长。保留断裂一拍，普通命中禁用。,原库 v4 试听，未加工入库,-0.0,-1.45
+B4-8c73a11f1b05,Botanica V4/Impact & Hit __/Hit Impact (No FX) (4).wav,远处爆炸余波,0–3.73707,风状低尾渐出，适合远处延迟，近处会掩盖脚步。,原库 v4 试听，未加工入库,-9.2,-0.31
+B4-31a8cd6f9443,"Botanica V4/Foley __/Friction, Movement, Transform (1).wav",木门或装备摩擦,0–1.76844,有短促刮擦，先核手势长度，不能冒充刀刃。,原库 v4 试听，未加工入库,-9.6,-2.08
+B4-78596f086d03,Botanica V4/Foley __/Ice Cube.wav,冰裂小粒,0–1.46813,清脆连响，适合少数近处碎冰。不可每颗冰粒播放整条。,原库 v4 试听，未加工入库,-1.9,0.0
+B4-3310c38b367e,"Botanica V4/Foley __/Paper, Texture, Crunch, Distort (5).wav",地图或干叶,0–0.833333,细碎干裂，留给近身折页，连续步行慎用。,原库 v4 试听，未加工入库,-22.9,-0.64
+B4-f86cbaf99d78,"Botanica V4/Foley __/Trash, Paper, Crunch (4).wav",干草或布包,0–1.06667,有多次揉响。切成单动作，未证实材质可辨。,原库 v4 试听，未加工入库,-3.0,-0.29
+B4-c695e82706fe,Botanica V4/Power Down & Up ____/1 sec Power Up.wav,法术预览备选,0–1.43333,滑音偏卡通，首响较迟。暂不用于持续咏唱或致命预警。,原库 v4 试听，未加工入库,-13.9,-0.0
+B4-eedba6721ef9,"Botanica V4/Button __/Button, Cursor, Select  (3).wav",窗口确认,0–0.124989,短小轻点。仅在确认边沿发，穿越血条与悬停不触发。,原库 v4 试听，未加工入库,-0.9,-0.02
+B4-868dfb954f78,"Botanica V4/Granular __/Granular, Glitch, Texture  (6).wav",时溯入点,0–1.16783,颗粒上扬，音高明确。留一次入口，避免跟每帧倒放。,原库 v4 试听，未加工入库,-5.1,-1.71
+B4-5958f2e93ac4,"Botanica V4/Granular __/Granular, Transform, Move, Splash (3).wav",水滴变化,0–0.533878,短促跳动，有数字感，适合掌心魔法，不当真实脚踏水。,原库 v4 试听，未加工入库,-1.0,-2.61
+B4-ba64af9888be,"Botanica V4/Granular __/Granular, Transform, Move, Splash (5).wav",凝水近细节,0–0.800816,更细的小水粒，跟随水球，停止时收尾。,原库 v4 试听，未加工入库,-0.4,-0.0
+B4-87281d288b51,"__ Bonus SFX __/Ambience __/Ambience, Nature (1).wav",河岸,0–4,近处流动起伏，候选连续层。全长须另查接缝与重复浪头。,原库 v4 试听，未加工入库,-15.8,-2.51
+B4-5554f8acd6d2,"__ Bonus SFX __/Ambience __/Ambience, Nature (2).wav",海岸待选,0–4,涌浪宽且有高声线。先排查是否有生境不符的声音。,原库 v4 试听，未加工入库,-8.2,-0.97
+B4-022cad4d0454,"__ Bonus SFX __/Ambience __/Ambience, Nature (3).wav",旧水道,0–4,滴水自带空间尾，避免再加一遍长混响，干点另取。,原库 v4 试听，未加工入库,-1.0,-1.35
+B4-fd8f86b14259,"__ Bonus SFX __/Ambience __/Ambience, Nature (4).wav",林地,0–4,多处鸟声与连续底噪交叠。先分离近鸣和背景，不当一只固定鸟。,原库 v4 试听，未加工入库,-9.7,-2.06
+B4-9f6e39a1ae00,"__ Bonus SFX __/Ambience __/Ambience, Nature (5).wav",水边淘汰对照,0–3.83717,与 Nature (1) 起伏相似，短循环易被认出。保留作短浪花。,原库 v4 试听，未加工入库,-8.4,-1.34
+B4-187a63465d9b,"__ Bonus SFX __/Ambience __/Ambience, Nature (6).wav",试音保留,0–3.67033,快速滚动质感，来源难靠短听确认。暂不绑定怪物动作。,原库 v4 试听，未加工入库,-8.4,-3.03
+B4-a020e223e190,"__ Bonus SFX __/Ambience __/Ambience, Nature (7).wav",远雷备选,0–4,低响长尾，折单声道下降超过 6 dB。避开定位主声。,原库 v4 试听，未加工入库,-15.8,-6.06
+B4-9a55e33eb5c2,"__ Bonus SFX __/Ambience __/Ambience, Nature (8).wav",森林点鸣备选,0–4,有明显近鸟亮音，须去掉底层重复声再放到树上。,原库 v4 试听，未加工入库,-10.0,-2.04
+B4-7c4de3b84a2a,"__ Bonus SFX __/Ambience __/Ambience, Nature, Night.wav",夜晚,0–4,虫鸣和分散的高音，可作夜间稀疏底。先听整段再切循环。,原库 v4 试听，未加工入库,-27.1,-4.2
+B4-111deb16085b,"__ Bonus SFX __/Ambience __/Ambience, Nature, Rain.wav",雨,0–4,有清晰落点。连续雨床与屋檐水滴分开，不能循天气强度反复重启。,原库 v4 试听，未加工入库,-11.9,-2.12

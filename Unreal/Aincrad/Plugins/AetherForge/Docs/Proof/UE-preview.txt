@@ -1,0 +1,15 @@
+AF_MATCH restoring=0 tested=262251 moved=41356 different_normals=42006 max_mm=66.0349773
+AF_MATCH restoring=1 tested=262251 moved=0 different_normals=0 max_mm=0.0000000
+AF_MATCH restoring=1 tested=262251 moved=0 different_normals=0 max_mm=0.0000000
+AF_EDITS n=20 median_ms=5.220 p95_ms=5.542 worst_ms=6.846
+AF_GPU test=1 size=137x131 height_max=0.00000250 color=1 normal=1 roughness=0 ao=1 failing_values=0
+AF_GPU test=2 size=137x131 height_max=0.00000173 color=1 normal=1 roughness=0 ao=0 failing_values=0
+AF_GPU test=3 size=137x131 height_max=0.00000274 color=0 normal=0 roughness=1 ao=1 failing_values=0
+AF_GPU test=4 size=4096x4096 height_max=0.00000513 color=1 normal=1 roughness=1 ao=1 failing_values=0
+AF_BUDGET owner=1 size=4096 samples=5 synchronized_median_ms=6.715 worst_ms=8.378 target15=PASS
+AF_BUDGET owner=2 size=4096 samples=5 synchronized_median_ms=13.358 worst_ms=14.081 target15=PASS
+AF_PREVIEW A02 hair=0 length=1.000 turn=0.0 faces=182992 parts=130 hot=0
+AF_PREVIEW A02 hair=1 length=0.900 turn=45.0 faces=521198 parts=326 hot=0
+AF_PREVIEW A02 hair=1 length=1.080 turn=90.0 faces=521198 parts=55 hot=1
+AF_PREVIEW_COMMANDS ok=1
+AF_DONE ok=1

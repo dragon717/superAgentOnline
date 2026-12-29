@@ -1,0 +1,12 @@
+    Start 1: scope
+1/4 Test #1: scope ............................   Passed    0.48 sec
+    Start 2: regression
+2/4 Test #2: regression .......................   Passed    5.17 sec
+    Start 3: core
+3/4 Test #3: core .............................   Passed    2.43 sec
+    Start 4: c_abi
+4/4 Test #4: c_abi ............................   Passed    0.40 sec
+
+100% tests passed out of 4
+
+Total Test time (real) =   8.47 sec

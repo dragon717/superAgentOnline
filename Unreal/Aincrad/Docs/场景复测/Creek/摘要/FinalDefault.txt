@@ -1,0 +1,69 @@
+SAO_TREE_LODS requested=1 loaded=14 expected=14
+SAO_GRASS_EDGE grass_cm=7400 flower_cm=7800
+SAO_R9_VINES_MOUNTED components=9 instances=15 active=1
+SAO_R9_HISM_INIT treePairs=7/7 ground=6/6 cliffs=48 vines=15 activeTree=1 activeGround=1 activeVines=1
+SAO_GROVE Legacy Vines.bin skipped (replaced by R9 3D spiral vine HISM)
+SAO_GROVE instances=551121 patches=55607 fireflyClouds=3 holoReady=0 realTrees=1 realLeaf=1 realParts=28 vines=0 vineParts=0
+SAO_RESIDENT_HEADS loaded=1
+SAO_PLAYER_FLOOR Field.regions anchor=-92.0,-4336.0 pages=live
+SAO_DREAM_LIGHTING_R7 init lanterns=45 fogs=12 blockers=14 cloud=1 gobo=1 waterfall=1
+SAO_FIELD_START objects=1 sound_slots=43
+SAO_RUNTIME ticks=1 tracked=1 wall=0.00s mode=1
+SAO_RUNTIME ticks=8 tracked=8 wall=1.11s mode=1
+ENV_GEOMETRY id=0 authored=222215 moving=72601 fixed_bodies=3 triangles=248856
+TIDE_SCULPT 0 pts=222215 triangles=248856
+ENV_GEOMETRY id=1 authored=191455 moving=101028 fixed_bodies=2 triangles=217596
+TIDE_SCULPT 1 pts=191455 triangles=217596
+SAO_TIDE travel creek=1 foot=234.000,-2839.000,4.079 faces=261
+SAO_BANK_START patches=210 trees=435 ground=17016 dressing_ms=6.041
+SAO_RUNTIME ticks=60 tracked=60 wall=5.22s mode=2
+SAO_TIDE time=5.583 event=prepare actor=1 target=0
+SAO_TIDE time=6.167 event=lock actor=1 target=0
+CREEK_COST test=live-0 frames=120 median=72.224 game=9.556 render=71.866 gpu=73.064 p95=84.108 trees=694 cover=37333 pending=2
+SAO_TIDE time=7.250 event=horn actor=1 target=0
+SAO_TIDE time=7.350 event=prepare actor=0 target=1
+SAO_TIDE time=7.467 event=break actor=1 target=5
+SAO_TIDE time=7.517 event=clash actor=1 target=0
+SAO_TIDE time=8.183 event=lock actor=0 target=1
+SAO_RUNTIME ticks=300 tracked=300 wall=23.08s mode=2
+SAO_TIDE time=9.333 event=prepare actor=1 target=0
+SAO_TIDE time=9.783 event=stamp actor=0 target=1
+SAO_TIDE time=9.917 event=lock actor=1 target=0
+SAO_TIDE time=9.950 event=break actor=0 target=3
+SAO_TIDE time=10.067 event=break actor=0 target=4
+SAO_TIDE time=10.083 event=break actor=0 target=2
+SAO_TIDE time=10.600 event=clash actor=0 target=1
+SAO_TIDE time=11.000 event=horn actor=1 target=0
+CREEK_COST test=live-1 frames=120 median=71.784 game=14.727 render=72.701 gpu=71.906 p95=162.665 trees=1422 cover=38395 pending=2
+SAO_TIDE time=11.300 event=clash actor=1 target=0
+SAO_TIDE time=13.117 event=prepare actor=1 target=0
+SAO_TIDE time=13.633 event=prepare actor=0 target=1
+SAO_TIDE time=13.700 event=lock actor=1 target=0
+SAO_TIDE time=14.467 event=lock actor=0 target=1
+SAO_TIDE time=14.783 event=horn actor=1 target=0
+CREEK_COST test=live-2 frames=120 median=80.097 game=8.747 render=79.874 gpu=80.234 p95=93.824 trees=2204 cover=38395 pending=2
+SAO_TIDE time=16.067 event=stamp actor=0 target=1
+SAO_TIDE time=16.367 event=clash actor=0 target=1
+SAO_TIDE time=17.650 event=prepare actor=1 target=0
+SAO_TIDE time=18.233 event=lock actor=1 target=0
+CREEK_COST test=live-3 frames=120 median=83.287 game=8.396 render=83.264 gpu=82.741 p95=92.429 trees=2980 cover=38395 pending=2
+SAO_TIDE time=19.317 event=horn actor=1 target=0
+SAO_TIDE time=19.467 event=prepare actor=0 target=1
+SAO_TIDE time=19.550 event=clash actor=1 target=0
+SAO_TIDE time=20.300 event=lock actor=0 target=1
+SAO_TIDE time=21.367 event=prepare actor=1 target=0
+SAO_TIDE time=21.900 event=stamp actor=0 target=1
+SAO_TIDE time=21.950 event=lock actor=1 target=0
+SAO_TIDE time=22.550 event=clash actor=0 target=1
+SAO_TIDE time=23.033 event=horn actor=1 target=0
+CREEK_COST test=live-4 frames=120 median=85.349 game=8.051 render=85.294 gpu=84.129 p95=92.412 trees=3699 cover=38395 pending=2
+SAO_TIDE time=23.217 event=clash actor=1 target=0
+SAO_TIDE time=23.217 event=finish actor=1 target=-1
+SAO_TIDE time=23.233 event=retreat actor=0 target=-1
+CREEK_COST test=live-5 frames=120 median=87.389 game=8.543 render=87.143 gpu=86.599 p95=96.321 trees=4430 cover=38395 pending=2
+SAO_RUNTIME ticks=900 tracked=900 wall=72.35s mode=2
+CREEK_COST test=live-6 frames=120 median=87.861 game=8.551 render=87.888 gpu=87.337 p95=98.108 trees=4522 cover=38395 pending=0
+CREEK_COST test=live-7 frames=120 median=89.918 game=7.484 render=89.909 gpu=89.318 p95=103.908 trees=4522 cover=38395 pending=0
+CREEK_COST test=live-8 frames=120 median=89.869 game=7.297 render=89.880 gpu=88.973 p95=98.295 trees=4522 cover=38395 pending=0
+CREEK_COST test=live-9 frames=120 median=90.072 game=7.535 render=90.057 gpu=90.233 p95=100.678 trees=4522 cover=38395 pending=0
+FIELD_DONE mode=creeklong ok=1

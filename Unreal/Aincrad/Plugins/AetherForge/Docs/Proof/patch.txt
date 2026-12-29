@@ -1,0 +1,8 @@
+owner=character
+threads=11 seed=9968540799781137457
+size=4096 backend=neonx4
+texture cold_ms=460.171 median_ms=487.848 worst_ms=527.103 limit_ms=15.000 budget=MISS samples=3
+pbr_errors=0 wrap_errors=0 normal_errors=0 texture_bytes=436207616 recipe_bytes=19542 rss_mib=466.33 digest=b3ac06e9d03aa22f
+png_ms=858.59
+tint_ms=8.584 resampled=0
+peak_rss_mib=536.98 rss_limit_mib=768.0 correctness=PASS budget=MISS strict=0

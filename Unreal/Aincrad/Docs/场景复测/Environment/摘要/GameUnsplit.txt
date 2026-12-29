@@ -1,0 +1,38 @@
+SAO_R9_VINES_MOUNTED components=9 instances=15 active=1
+SAO_R9_HISM_INIT treePairs=7/7 ground=6/6 cliffs=48 vines=15 activeTree=1 activeGround=1 activeVines=1
+SAO_GROVE Legacy Vines.bin skipped (replaced by R9 3D spiral vine HISM)
+SAO_GROVE instances=551121 patches=55607 fireflyClouds=3 holoReady=1 realTrees=1 realLeaf=1 realParts=28 vines=0 vineParts=0
+SAO_RESIDENT_HEADS loaded=1
+SAO_PLAYER_FLOOR Field.regions anchor=-92.0,-4336.0 pages=live
+SAO_DREAM_LIGHTING_R7 init lanterns=45 fogs=12 blockers=14 cloud=1 gobo=1 waterfall=1
+SAO_FIELD_START objects=1 sound_slots=43
+SAO_RUNTIME ticks=1 tracked=1 wall=0.00s mode=1
+SAO_RUNTIME ticks=8 tracked=8 wall=1.27s mode=1
+ENV_GEOMETRY id=0 authored=222215 moving=222215 fixed_bodies=0 triangles=248856
+TIDE_SCULPT 0 pts=222215 triangles=248856
+ENV_GEOMETRY id=1 authored=191455 moving=191455 fixed_bodies=0 triangles=217596
+TIDE_SCULPT 1 pts=191455 triangles=217596
+SAO_TIDE travel creek=1 foot=234.000,-2839.000,4.079 faces=261
+SAO_RUNTIME ticks=60 tracked=60 wall=7.19s mode=2
+FIELD_FRAME name=benchmark-eye xyz=234.000,-2839.000,4.079 clock=1.77 tab=0 count=2
+SAO_TIDE time=5.583 event=prepare actor=1 target=0
+SAO_TIDE time=6.167 event=lock actor=1 target=0
+SAO_TIDE time=7.250 event=horn actor=1 target=0
+SAO_TIDE time=7.350 event=prepare actor=0 target=1
+SAO_TIDE time=7.467 event=break actor=1 target=5
+SAO_TIDE time=7.517 event=clash actor=1 target=0
+SAO_TIDE time=8.183 event=lock actor=0 target=1
+SAO_RUNTIME ticks=300 tracked=300 wall=22.28s mode=2
+SAO_TIDE time=9.333 event=prepare actor=1 target=0
+SAO_TIDE time=9.783 event=stamp actor=0 target=1
+SAO_TIDE time=9.917 event=lock actor=1 target=0
+SAO_TIDE time=9.950 event=break actor=0 target=3
+SAO_TIDE time=10.067 event=break actor=0 target=4
+SAO_TIDE time=10.083 event=break actor=0 target=2
+SAO_TIDE time=10.600 event=clash actor=0 target=1
+ENV_BENCH metric=0 samples=240 p50=57.692 p95=77.052 max=113.824
+ENV_BENCH metric=1 samples=240 p50=56.625 p95=71.431 max=111.703
+ENV_BENCH metric=2 samples=240 p50=28.360 p95=72.342 max=101.379
+ENV_BENCH metric=3 samples=240 p50=57.465 p95=72.285 max=77.664
+FIELD_DONE mode=envbench ok=1
+SAO_TIDE time=11.000 event=horn actor=1 target=0

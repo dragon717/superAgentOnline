@@ -1,0 +1,19 @@
+<section id="portraitBox" hidden aria-label="居民人像控制">
+  <div class="faceTop"><strong>人像工作台</strong><button id="faceClose" aria-label="退出人像工作台">×</button></div>
+  <div class="facePicker"><button id="facePrev" aria-label="上一位居民">‹</button><select id="faceRole" aria-label="指定居民"></select><button id="faceNext" aria-label="下一位居民">›</button></div>
+  <div id="faceIdentity"></div>
+  <label class="faceCompare"><input id="faceSplit" type="checkbox">同机位对照<span>左侧灰模</span></label>
+  <div class="faceMode" role="group" aria-label="调整类型"><button id="faceMotion" aria-pressed="true">表情与发型</button><button id="faceSculpt" aria-pressed="false">AF 塑形</button></div>
+  <div class="faceSection"><strong>表情预设</strong><button id="faceReset">复原此人</button></div>
+  <div id="facePresets"></div>
+  <div id="faceGroups" aria-label="表情和光色分组"></div>
+  <div id="faceChannels"></div>
+  <section id="afForm" hidden aria-label="AF 面部塑形">
+    <div id="afAreas" role="group" aria-label="面部区域"></div>
+    <div id="afFields"></div>
+    <div class="afOps"><button id="afExchangeBtn">交换脸型</button><button id="afUndo">还原此区</button><button id="afRestore">还原整脸</button></div>
+    <p id="afHint"></p>
+  </section>
+  <details id="appearance"></details>
+  <output id="faceReadout" role="status"></output>
+</section>

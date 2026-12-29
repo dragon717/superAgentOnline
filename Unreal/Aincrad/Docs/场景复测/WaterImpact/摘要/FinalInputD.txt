@@ -1,0 +1,10 @@
+PASS GM spatial=0 events=1968 slider positions=1836 map/actor transitions=12
+PASS 60 unique settings, 10 pages, presets, resets, physical destinations, wind exposure and reversal
+PASS Floor 1 streaming, travel, stance, attack, two outcomes, loss of input, reversal, local reset and return
+PASS triangles=466452 poses=27 authored=413670 deforming=173629 reduced=58.03% peak_mm=0.000000
+PASS bank=low ring=0 events=134 played=69 wet=23 locks=8 kept=8 hits=7 peak=0.531
+PASS bank=high ring=0 events=134 played=69 wet=23 locks=8 kept=8 hits=7 peak=0.389
+PASS bank=high ring=1 events=156 played=64 wet=14 locks=5 kept=5 hits=1 peak=0.641
+PASS off-site: 92791 to 0 actor triangles, home: 92791, carried/released fruit, moved boar, block, chest and log visible
+PASS above / entry / hold / lift / lost tracking / pond / court / river / lake / magic / reverse. Ordinary 0.24m, stomp 1.62m, spray 7.11m, foam 16632
+PASS 10 materials, 8 local props, fruit/tray/stump/chest, bridge render and collision, return, restore, debris and player water entry

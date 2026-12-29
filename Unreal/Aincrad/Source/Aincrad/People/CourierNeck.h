@@ -1,0 +1,89 @@
+#pragma once
+#include "People/TownStyle.h"
+#include <algorithm>
+#include <vector>
+#include <cmath>
+namespace ain::people::town {
+// The AF head keeps an irregular open ring below the jaw. Recover its actual topology once on load.
+// The first row of the extension uses the original vertex ids, including their skin attributes.
+struct CourierNeck {
+    struct Site {uint16_t id;double x,y;};
+    std::vector<Site> rim;
+    static uint32_t key(uint16_t a,uint16_t b){
+        return (uint32_t(std::min(a,b))<<16)|std::max(a,b);
+    }
+    template<class Source>void read(const Source& piece){
+        rim.clear();
+        std::vector<uint32_t> edges,exposed;
+        edges.reserve(piece.triangles.size());
+        for(size_t i=0;i+2<piece.triangles.size();i+=3){
+            auto* f=piece.triangles.data()+i;
+            for(int k=0;k<3;++k){
+                auto a=f[k],b=f[(k+1)%3];
+                if(piece.points[a].kind==0&&piece.points[b].kind==0)edges.push_back(key(a,b));
+            }
+        }
+        std::sort(edges.begin(),edges.end());
+        std::vector<uint16_t> ids;
+        for(size_t i=0,j;i<edges.size();i=j){
+            j=i+1;while(j<edges.size()&&edges[j]==edges[i])++j;
+            if(j!=i+1)continue;
+            auto a=uint16_t(edges[i]>>16),b=uint16_t(edges[i]&65535);
+            if(std::max(piece.points[a].point().z,piece.points[b].point().z)>-101.)continue;
+            exposed.push_back(edges[i]);ids.push_back(a);ids.push_back(b);
+        }
+        std::sort(ids.begin(),ids.end());ids.erase(std::unique(ids.begin(),ids.end()),ids.end());
+        if(ids.size()<16||ids.size()>256||ids.size()!=exposed.size())return;
+        auto angle=[&](uint16_t i){
+            const auto q=piece.points[i].point();
+            return std::atan2((q.y+77.5)/36.6,q.x/41.);
+        };
+        std::sort(ids.begin(),ids.end(),[&](uint16_t a,uint16_t b){return angle(a)<angle(b);});
+        for(size_t i=0;i<ids.size();++i)
+            if(!std::binary_search(exposed.begin(),exposed.end(),key(ids[i],ids[(i+1)%ids.size()])))return;
+        rim.reserve(ids.size());
+        for(auto i:ids){auto a=angle(i);rim.push_back({i,std::cos(a),std::sin(a)});}
+    }
+    void extend(Mesh& mesh,uint32_t first,const BodyPose& pose,bool fine)const{
+        if(rim.empty())return;
+        const auto& size=dimensions[int(Local::Courier)];
+        const uint32_t n=uint32_t(rim.size()),rings=fine?9u:6u;
+        const auto added=uint32_t(mesh.vertices.size());
+        auto index=[&](uint32_t row,uint32_t u){
+            return row?added+(row-1)*n+u:first+rim[u].id;
+        };
+        const V lower=pose.neck+pose.chest.world({0,.002,-.029})*pose.scale;
+        mesh.vertices.reserve(added+rings*n);
+        mesh.indices.reserve(mesh.indices.size()+6*n*rings);
+        for(uint32_t j=1;j<=rings;++j){
+            const double v=double(j-1)/(rings-1);
+            for(uint32_t i=0;i<n;++i){
+                const Site& site=rim[i];
+                Vertex base=mesh.vertices[index(0,i)];
+                const V raw=pose.skull.local(base.position-pose.eyes);
+                const V a=headPoint(pose,{raw.x,raw.y,-.124});
+                const V radial={site.x*size.neckX,site.y*size.neckY,0};
+                const V finish=lower+pose.chest.world({radial.x*1.12,radial.y*1.13,0});
+                const V c1=headPoint(pose,{.0395*site.x,-.0775+.0353*site.y,-.144});
+                const V c2=pose.neck+pose.chest.world({radial.x*.82,radial.y*.86,.007});
+                const double u=1.-v;
+                base.position=a*(u*u*u)+c1*(3*v*u*u)+c2*(3*v*v*u)+finish*(v*v*v);
+                base.normal=pose.chest.world({site.x,site.y,0});
+                base.color=tailoring::tint(base.color,.98+.05*v);
+                mesh.add(base);
+            }
+        }
+        auto pos=[&](uint32_t j,uint32_t i){return mesh.vertices[index(j,i)].position;};
+        for(uint32_t j=0;j<=rings;++j)for(uint32_t i=0;i<n;++i){
+            const uint32_t k=(i+1)%n;
+            const V across=pos(j,k)-pos(j,(i+n-1)%n);
+            const V up=pos(j?j-1:j,i)-pos(std::min(j+1,rings),i);
+            auto& v=mesh.vertices[index(j,i)];
+            V normal=unit(cross(across,up));
+            if(dot(normal,v.normal)<0)normal=-normal;
+            if(length(normal)>.95)v.normal=j?normal:unit(v.normal*.78+normal*.22);
+            if(j)mesh.quad(index(j-1,i),index(j,i),index(j,k),index(j-1,k));
+        }
+    }
+};
+}

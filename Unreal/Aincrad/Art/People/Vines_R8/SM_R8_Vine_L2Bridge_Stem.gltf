@@ -1,0 +1,24 @@
+{
+  "asset": {"version": "2.0", "generator": "export_r8_vines_r9r2"},
+  "scene": 0,
+  "scenes": [{"nodes": [0]}],
+  "nodes": [{"name": "SM_R8_Vine_L2Bridge_Stem", "mesh": 0}],
+  "buffers": [{"uri": "SM_R8_Vine_L2Bridge_Stem.bin", "byteLength": 758304}],
+  "bufferViews": [
+    {"buffer": 0, "byteOffset": 0, "byteLength": 126504, "target": 34962},
+    {"buffer": 0, "byteOffset": 126504, "byteLength": 126504, "target": 34962},
+    {"buffer": 0, "byteOffset": 253008, "byteLength": 168672, "target": 34962},
+    {"buffer": 0, "byteOffset": 421680, "byteLength": 84336, "target": 34962},
+    {"buffer": 0, "byteOffset": 506016, "byteLength": 42168, "target": 34962},
+    {"buffer": 0, "byteOffset": 548184, "byteLength": 210120, "target": 34963}
+  ],
+  "accessors": [
+    {"bufferView": 0, "componentType": 5126, "count": 10542, "type": "VEC3", "min": [-12.235801,-0.041266,-8.041878], "max": [12.235758,4.734284,8.042102]},
+    {"bufferView": 1, "componentType": 5126, "count": 10542, "type": "VEC3"},
+    {"bufferView": 2, "componentType": 5126, "count": 10542, "type": "VEC4"},
+    {"bufferView": 3, "componentType": 5126, "count": 10542, "type": "VEC2"},
+    {"bufferView": 4, "componentType": 5121, "normalized": true, "count": 10542, "type": "VEC4"},
+    {"bufferView": 5, "componentType": 5125, "count": 52530, "type": "SCALAR"}
+  ],
+  "meshes": [{"name": "SM_R8_Vine_L2Bridge_Stem", "primitives": [{"attributes": {"POSITION": 0, "NORMAL": 1, "TANGENT": 2, "TEXCOORD_0": 3, "COLOR_0": 4}, "indices": 5}]}]
+}

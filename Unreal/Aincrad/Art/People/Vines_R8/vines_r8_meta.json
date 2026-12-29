@@ -1,0 +1,51 @@
+{
+  "format": "SAO_R9_ROUND2_VINES_META",
+  "units": "meters_Z_up_right_handed",
+  "ue_import_scale": 100.0,
+  "world_mounts_json": "Vines_R8_world_mounts.json",
+  "vcol_contract": {"R": "part_or_leaf_tone_id", "G": "ao", "B": "wind_weight", "A": 255},
+  "L1Lamp": {
+    "stem_verts": 1958, "stem_tris": 3254,
+    "leaf_verts": 8507, "leaf_tris": 11584,
+    "leaf_count": 181, "cyan_ring_collisions": 0,
+    "cyan_front_blocked": 0, "twined_thin_cage": true
+  },
+  "L5Arch": {
+    "world_anchor": [-145.0000, 520.0000, 48.0000],
+    "full_span_m": 76.0000, "arch_rise_m": 34.0000, "arch_yaw_rad": 0.1400,
+    "stem_verts": 14146, "stem_tris": 23506,
+    "leaf_verts": 54033, "leaf_tris": 56606,
+    "leaf_count": 2573, "spiral_main_stems": 10,
+    "max_spiral_wrap_turns": 1.4500,
+    "catenary_bridges": 4, "curtain_count": 22,
+    "curtain_min_len_m": 4.8000, "curtain_max_len_m": 21.6000,
+    "curtain_length_cv": 0.4029, "min_centerline_world_z_m": 20.1191
+  },
+  "L2Bridge": {
+    "world_anchor": [157.0000, -2820.0000, 4.3000],
+    "full_span_m": 28.0000, "half_walk_w_m": 6.1000,
+    "stem_verts": 10542, "stem_tris": 17510,
+    "leaf_verts": 76610, "leaf_tris": 104320,
+    "leaf_count": 1630, "spiraled_posts": 14,
+    "flower_verts": 73292, "flower_tris": 65688,
+    "open_flowers": 582, "flower_buds": 268, "flower_clusters": 110,
+    "curtain_count": 18, "curtain_length_cv": 0.4315,
+    "deck_intrusions": 0
+  },
+  "L3Falls": {
+    "world_anchor": [-63.0000, -2858.0000, 14.8000],
+    "stem_verts": 2547, "stem_tris": 4148,
+    "leaf_verts": 11907, "leaf_tris": 12474,
+    "leaf_count": 567, "curtain_count": 14,
+    "curtain_length_cv": 0.6230
+  },
+  "L6Island": {
+    "world_anchor_main": [-240.0000, 660.0000, 74.0000],
+    "main_radius_m": 32.0000, "main_depth_m": 28.0000,
+    "stem_verts": 4362, "stem_tris": 7128,
+    "leaf_verts": 24675, "leaf_tris": 25850,
+    "leaf_count": 1175, "wrapped_roots": 9,
+    "curtain_count": 24, "curtain_min_len_m": 6.7102,
+    "curtain_max_len_m": 37.2742, "curtain_length_cv": 0.5487
+  }
+}

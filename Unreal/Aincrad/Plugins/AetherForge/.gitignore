@@ -1,0 +1,7 @@
+/Binaries/
+/Intermediate/
+/build/
+/out/
+/.CMake*
+/.vs/
+__pycache__/

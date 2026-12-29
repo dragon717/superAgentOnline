@@ -1,0 +1,16 @@
+SAO_FLOW surface=/Game/Runtime/WaterResponse/M_DreamWater.M_DreamWater
+SAO_TREE_LODS requested=1 loaded=14 expected=14
+SAO_GRASS_EDGE grass_cm=7400 flower_cm=7800
+SAO_R9_VINES_MOUNTED components=9 instances=15 active=1
+SAO_R9_HISM_INIT treePairs=7/7 ground=6/6 cliffs=48 vines=15 activeTree=1 activeGround=1 activeVines=1
+SAO_GROVE Legacy Vines.bin skipped (replaced by R9 3D spiral vine HISM)
+SAO_GROVE instances=551121 patches=55607 fireflyClouds=3 holoReady=0 realTrees=1 realLeaf=1 realParts=28 vines=0 vineParts=0
+SAO_RESIDENT_HEADS loaded=1
+SAO_PLAYER_FLOOR Field.regions anchor=-92.0,-4336.0 pages=live
+SAO_DREAM_LIGHTING_R7 init lanterns=45 fogs=12 blockers=14 cloud=1 gobo=1 waterfall=1
+SAO_BREAK binding parts=247663 sites=551121 total=798847
+SAO_FIELD_START objects=1 sound_slots=43
+SAO_RUNTIME ticks=1 tracked=1 wall=0.01s mode=2
+SAO_RUNTIME ticks=8 tracked=8 wall=0.86s mode=2
+SAO_RUNTIME ticks=60 tracked=60 wall=4.10s mode=2
+FIELD_DONE mode=worldread ok=1

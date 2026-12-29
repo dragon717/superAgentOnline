@@ -1,0 +1,7 @@
+AincradEditor base mounted False automation_conditions_failed 13 preview_calls 0 clean_exit True
+AincradEditor fresh mounted True automation_conditions_failed 13 preview_calls 3 clean_exit True
+AF_PREVIEW A02 hair=0 length=1.000 turn=0.0 faces=182992 parts=130 hot=0
+AF_PREVIEW A02 hair=1 length=1.000 turn=45.0 faces=521198 parts=326 hot=0
+AF_PREVIEW A02 hair=1 length=0.850 turn=90.0 faces=521198 parts=55 hot=1
+[19/22] Link [Apple] libUnrealEditor-AetherForge.dylib
+Result: Succeeded

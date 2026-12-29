@@ -1,0 +1,158 @@
+#options #portraitToggle{border-color:#38877a;background:#1b6d64;color:#fff;font-weight:600}
+#options #portraitToggle:hover{background:#11594f}
+.portraitMode main{grid-template-columns:280px minmax(0,1fr)}
+.portraitMode .assets,.portraitMode .dims,.portraitMode #axis,.portraitMode #group,.portraitMode .legend,.portraitMode #quality,.portraitMode #source,.portraitMode #read,.portraitMode #share,.portraitMode .checks label:has(#showGrid,.unused,#showTags,#showBones,#showBody){display:none}
+.portraitMode #tips{display:block;white-space:normal;text-align:center}
+.portraitMode footer{justify-content:center}
+.portraitMode .brand em{font-size:11px}
+#portraitBox{flex:0 0 auto;padding:13px 16px 10px}
+#portraitBox button{font-size:12px;line-height:1.35;padding:6px 7px}
+#portraitBox .faceTop,.faceSection,.faceCompare{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#portraitBox .faceTop strong{font-size:16px;letter-spacing:1px}
+#portraitBox #faceClose{font-size:19px;line-height:1;padding:1px 5px;color:var(--muted)}
+#portraitBox .facePicker{display:grid;grid-template-columns:32px 1fr 32px;gap:5px;margin:12px 0 6px}
+#portraitBox .facePicker button,#faceRole{font:600 14px var(--sans);border:1px solid var(--line);border-radius:5px;text-align:center;color:var(--fg);background:#fff}
+#portraitBox .facePicker button{font-size:18px;padding:3px}
+#faceRole{min-width:0;width:100%;cursor:pointer}
+#faceIdentity,#faceReadout{font-size:11px;color:#526f6b;line-height:1.5}
+#faceIdentity{text-align:center}
+#facePresets,#faceGroups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.faceCompare{font-size:12px;margin:9px 0 11px;cursor:pointer}
+.faceCompare input{accent-color:var(--ink);margin:0;width:15px;height:15px}
+.faceCompare span{margin-left:auto;color:var(--muted);font-size:11px}
+.faceSection{padding:7px 0 5px;border-top:1px solid var(--line);font-size:13px}
+#faceReset{color:var(--ink)}
+#facePresets{grid-template-columns:repeat(4,minmax(0,1fr))}
+#facePresets button{border:1px solid var(--line);border-radius:5px}
+#facePresets button[aria-pressed=true]{border-color:#006a61}
+#faceGroups{grid-template-columns:repeat(4,minmax(0,1fr));margin:12px 0 7px;border-block:1px solid var(--line);padding-block:7px}
+#faceChannels{display:grid;gap:4px}
+.faceLine{display:grid;grid-template-columns:1fr auto;gap:1px 5px;font-size:13px;align-items:center;min-height:38px}
+.faceLine small{font:10px var(--mono);color:var(--muted);margin-left:7px}
+.faceLine input[type=range]{grid-column:1/-1;grid-row:2;width:100%;margin:0;height:19px;accent-color:#146d63;cursor:ew-resize}
+.faceLine output{grid-row:1;grid-column:2;color:#006a61;font:12px var(--mono)}
+.faceLine input[type=checkbox]{height:17px;width:17px;accent-color:var(--ink)}
+#faceReadout{display:block;padding-top:9px}
+.roomLight{flex:none;margin-top:auto;background:#f1f6f3}
+.portraitMode #hud{font-size:12px;left:14px;top:13px}
+.portraitMode #hud span{color:#e7f5f1;background:#1f353aca;border:1px solid #b9ddda47}
+@media(max-width:1090px){#options button{padding-inline:7px}.compact button{padding-inline:8px}#toolbar{padding-inline:10px;flex-wrap:wrap}}
+@media(max-width:790px){
+ .portraitMode main{display:flex;flex-direction:column}
+ .roomLight{grid-column:1/-1}
+ .portraitMode aside{display:block;order:2;flex:0 0 39%;max-height:39%;height:39%;width:100%;overflow:auto;border-top:1px solid var(--line)}
+ .portraitMode article{order:1;min-height:0;flex:1;display:grid}
+ .portraitMode #portraitBox{padding:9px 14px 8px;display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-content:start}
+ .portraitMode #hairPanel,.portraitMode .faceTop,.portraitMode #faceReadout,.portraitMode #faceGroups,.portraitMode #faceChannels{grid-column:1/-1}
+ #portraitBox .facePicker{margin:8px 0 3px}
+ .portraitMode #faceIdentity{grid-area:3/1}
+ .faceCompare{margin:2px 0 3px}
+ .portraitMode .faceSection,.portraitMode #facePresets{grid-column:1/-1}
+ .portraitMode #facePresets{grid-template-columns:repeat(7,1fr)}
+ .portraitMode #faceGroups{grid-template-columns:repeat(8,1fr);margin-top:7px;gap:2px}
+ .portraitMode #faceChannels{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 16px}
+ .portraitMode #portraitBox button{padding:6px 4px}
+ .portraitMode footer{display:none}
+}
+@media(max-width:470px){
+ #toolbar{gap:3px;padding:6px 8px}#views button{padding:5px 6px}
+ .portraitMode #portraitBox{column-gap:8px;padding-inline:9px}
+ #portraitBox .facePicker{grid-template-columns:24px 1fr 24px;gap:1px}
+ #faceRole{font-size:12px}.portraitMode #portraitBox button{font-size:11px;padding-inline:2px}
+ .portraitMode #faceIdentity,.faceCompare{font-size:10px}
+ .faceLine{font-size:12px}.faceLine small{display:none}
+}
+#portraitBox [hidden]{display:none!important}
+#hairStyles,#hairMotion,#hairEffects{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:5px 0}
+#hairMotion{grid-template-columns:1fr 1fr;background:#e6efeb;padding:3px;border-radius:7px}
+#hairEffects{grid-template-columns:1.3fr 1fr 1.1fr;margin-bottom:12px}
+#hairEffects button,#hairStyles button{border:1px solid var(--line);border-radius:5px}
+#hairPanel button[aria-pressed=true]{color:#fff;background:#11685f;border-color:#11685f;font-weight:550}
+#hairPanel #hairMotion button[aria-pressed=true]{background:white;color:#00544c;box-shadow:0 1px 3px #19352f22}
+#hairEffects button:first-child{border-color:#92b8b0;color:#125f55}
+@media(max-width:790px){
+ #hairPanel:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 6px}
+ #hairEffects{grid-column:1/-1;margin:1px 0 6px}
+ #hairStyles,#hairMotion{margin:0 0 4px}
+}
+.hairTime{display:grid;grid-template-columns:1fr 52px;align-items:center;gap:8px;margin:-3px 0 10px;color:#13564d;font:11px var(--mono)}
+.hairTime input{width:100%;margin:0;accent-color:var(--ink);cursor:ew-resize}
+.hairTime output{text-align:right}
+@media(max-width:790px){.hairTime{grid-column:1/-1;margin:0 0 4px}}
+
+/* A and B share pose, lens, lighting and simulation time. */
+.hairCompare #hud{display:none}
+.abCompare{margin:7px 0 8px}
+#portraitBox #abToggle{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #91b7b0;border-radius:5px;color:#125f56;background:#edf5f1;font-weight:600}
+#portraitBox #abToggle::before{content:"";width:15px;height:11px;display:block;border:1.3px solid currentColor;border-radius:2px;background:linear-gradient(to right,transparent 45%,currentColor 45%,currentColor 55%,transparent 55%)}
+#portraitBox #abToggle[aria-pressed=true]{color:#fff;background:#11685f;border-color:#11685f;border-radius:6px 6px 0 0}
+#abTools{padding:8px 10px 7px;background:#f4f8f5;border:1px solid #b3cdc6;border-top:0;border-radius:0 0 6px 6px}
+.abTop,.abKeep{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px}
+.abTop select{font:600 13px var(--sans);background:#fff;padding:4px;color:var(--fg);border:1px solid var(--line);border-radius:4px;width:100%;min-width:0}
+#portraitBox #abSwap{padding-inline:4px;color:#176559}
+.abSample{display:grid;grid-template-columns:21px 1fr 44px;align-items:center;gap:7px;margin-block:8px;font:12px var(--mono)}
+.abSample b{display:grid;place-items:center;width:21px;height:21px;font-size:12px;border-radius:4px}
+.abA b{background:#fae7c4;color:#794817}
+.abB b{background:#c6ede0;color:#145945}
+.abSample input{width:100%;min-width:0;accent-color:#16836e;margin:0;cursor:ew-resize}
+.abA input{accent-color:#aa6d26}
+.abSample output{font:12px var(--mono);text-align:right}
+.abKeep{grid-template-columns:1fr 1fr}
+#portraitBox .abKeep button{border:1px solid var(--line);border-radius:4px;padding:5px 4px;background:#fff}
+#portraitBox .abKeep button:hover{border-color:var(--ink);color:var(--ink)}
+.abAbout{font-size:11px;line-height:1.65;color:#46655f;margin-top:7px}
+.abAbout summary{cursor:pointer}
+.abAbout div{padding-top:4px}
+.hairCompare .faceSection{display:flex}
+.hairCompare #faceGroups{margin-top:8px}
+@media(max-width:790px){
+ .abCompare{grid-column:1/-1;margin:0 0 6px}
+ #abTools{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:2px 10px}
+ .abTop{grid-column:1/-1}.abSample{margin:2px 0;grid-column:1}
+ .abKeep{grid-column:2;grid-row:2}.abAbout{grid-column:2;grid-row:3;margin-top:0;text-align:center}
+ .abAbout[open]{grid-column:1/-1;grid-row:4;text-align:left}
+ .hairCompare .facePicker{grid-row:2}
+ .hairCompare #faceGroups{margin-block:1px 6px}
+}
+#returnPair{margin-top:6px;border:1px solid var(--line);color:var(--ink);width:100%}
+.abAccessible{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+@media(max-width:790px){#returnPair{grid-column:1/-1}.hairCompare #portraitBox #hairPanel{row-gap:1px}.hairCompare #portraitBox .facePicker{margin-block:0 4px}}
+article:has(.rulerTransport:not([hidden])){grid-template-rows:auto auto minmax(0,1fr) auto}
+.rulerTransport:not([hidden]){padding-inline:18px;display:grid;align-items:center;grid-template-columns:auto auto minmax(55px,560px) 55px auto auto;gap:12px;justify-content:center;color:#f3fcf7;background:#204744;padding:7px 14px;font-size:12px;white-space:nowrap;touch-action:auto}
+.rulerTransport button{background:#ffffff14;border-radius:5px;font-size:12px;padding:5px 9px;color:inherit}
+.rulerTransport button:hover{background:#ffffff36}
+.rulerTransport input{accent-color:#a8e7cf;width:100%;margin:0;min-width:0}
+.rulerTransport output{font:12px var(--mono);color:#b6ebd8;text-align:right}
+#options #rulerWind[aria-pressed=true]{background:var(--ink);color:#fff}
+@media(max-width:1190px){#toolbar{flex-wrap:wrap}#options{flex-wrap:wrap}}
+@media(max-width:610px){
+ .rulerTransport:not([hidden]){grid-template-columns:1fr auto auto auto;gap:6px;padding:7px 10px}
+ .rulerTransport input{grid-area:2/1/3/3}.rulerTransport output{grid-area:2/3/3/5}
+ .rulerTransport button{padding:4px 7px}
+ #options{gap:4px}
+}
+.appearance{border-top:1px solid var(--line);margin-top:9px;padding:10px 0}
+.appearance summary{font-weight:600;color:#254e49;font-size:13px;cursor:pointer}
+.lookOptions{display:flex;padding:3px;gap:3px;border-radius:25px;background:#e6eeea;margin:10px 0}
+.lookOptions button{flex:1;border-radius:21px;font-weight:500}
+.appearance label{display:grid;grid-template-columns:1fr auto;align-items:center;font-size:12px;gap:4px;margin:9px 0 12px}
+.appearance label input{grid-column:1/-1;width:100%;accent-color:var(--ink)}
+.appearance label select{border:1px solid var(--line);border-radius:5px;padding:4px 8px;color:var(--fg);font:12px var(--sans);background:white}
+.appearance output{color:var(--ink);min-width:0;font:12px var(--mono)}
+.groomControls{padding-top:4px;border-top:1px solid var(--line)}
+@media(max-width:790px){.appearance{grid-column:1/-1}}
+.appearance button{transition:none}
+.appearance select{min-height:28px}
+.appearance input:focus-visible{outline:2px solid #0a766c;outline-offset:3px}
+
+#portraitBox .faceMode{display:flex;border-radius:20px;background:#e8efed;padding:3px;margin:8px 0 11px}
+#portraitBox .faceMode button{flex:1;background:none;border:0;border-radius:18px;color:#47615c}
+#portraitBox .faceMode button[aria-pressed=true]{background:#fff;box-shadow:0 1px 4px #345a5030;color:#105d52;font-weight:600}
+#portraitBox #afAreas{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;border-bottom:1px solid var(--line);margin-bottom:7px}
+#portraitBox #afAreas button{border:0;border-bottom:2px solid transparent;background:none;border-radius:0;padding:5px 0;font-weight:500;color:#536c67}
+#portraitBox #afAreas button[aria-pressed=true]{color:#116655;border-color:currentColor;font-weight:700}
+#afFields .modified span{font-weight:600;color:#127661}
+#afFields .faceLine{margin-bottom:2px}
+.afOps{display:flex;gap:6px;margin-top:8px}.afOps button{flex:1}
+#afHint{color:var(--muted);font-size:11px;line-height:1.5;margin:8px 0}
+#portraitBox [hidden]{display:none!important}
