@@ -1,7 +1,8 @@
 #pragma once
 #include "Play.h"
+#include "AF/BoarCard.h"
 namespace ain::play {
-enum class Pace : uint8_t { Stand,Walk,Trot,Bound };
+using Pace=af::animal::Pace;
 struct FootPose {
     V hip{},elbow{},joint{},pastern{},toe{};
     double cycle=0,fold=0,yaw=0;
@@ -63,9 +64,9 @@ struct Skeleton {
 inline double pulse(double t,double center,double width){
     double q=(t-center)/width;return std::exp(-q*q);
 }
-inline double spanFor(Pace p){return p==Pace::Bound?2.29:p==Pace::Trot?1.277:.893;}
+inline double spanFor(Pace p){return afedit::boarLegs.stride(p).span;}
 inline double stanceFraction(Pace gait,bool fore){
-    return gait==Pace::Bound?.217:gait==Pace::Trot?(fore?.431:.389):(fore?.644:.597);
+    return afedit::boarLegs.stride(gait).duty(fore);
 }
 inline Pace movingPace(const Boar& b){
     if(b.towed)return Pace::Bound;
@@ -76,28 +77,16 @@ inline Pace movingPace(const Boar& b){
 }
 inline FootPose foothold(int front,int side,Pace gait,double distance,V offset){
     const bool leading=front>0;
-    const bool rapid=gait==Pace::Bound;
-    const double span=spanFor(gait);
-    const double duty=stanceFraction(gait,leading);
-    double lag=0;
-    if(gait==Pace::Walk)lag=leading?(side>0?.25:.75):(side>0?0.:.5);
-    if(gait==Pace::Trot)lag=(front*side>0?.5:.0);
-    if(gait==Pace::Bound)lag=leading?(side>0?.411:.563):(side>0?.00:.126);
-    double phase=distance/span+lag;
-    double t=phase-std::floor(phase);
-    double s=sat((t-duty)/(1-duty));
-    bool walking=gait!=Pace::Stand;
-    // World-space stance speed is exactly zero. Swing is C1 at both ends
-    // and support peaks inside the contact interval.
-    double stride=walking?span*(duty*.5-t+smooth(s)):0.;
-    double lift=walking?std::pow(std::sin(s*pi),1.74)*(rapid?(leading?.171:.138):gait==Pace::Trot?.116:.072):0.;
-    double weight=walking?std::pow(std::sin(pi*sat(t/duty)),1.47):.61;
-    double footY=leading?.317:-.47;
-    double sideX=side*(leading?.148:.134);
+    const auto step=afedit::boarLegs.step(gait,leading,side,distance);
+    const auto& support=afedit::boarLegs.leg(leading);
+    const double lift=step.lift,stride=step.reach,t=step.phase,s=step.swing;
+    const bool walking=gait!=Pace::Stand;
+    double footY=support.footY;
+    double sideX=side*support.footX;
     FootPose leg;
     leg.toe=offset+V{sideX+side*lift*.195,footY+stride,lift};
     leg.fold=walking?std::pow(std::sin(pi*s),2.)*(1.23-.66*s):smooth(offset.z/.063);
-    leg.planted=(!walking||t<duty) && offset.z<.001;leg.cycle=t;leg.load=weight*(1.-smooth(offset.z/.018));leg.reach=stride;
+    leg.planted=step.planted && offset.z<.001;leg.cycle=t;leg.load=step.load*(1.-smooth(offset.z/.018));leg.reach=stride;
     return leg;
 }
 // Plant once in world space. Keep the correction through toe-off and
@@ -364,7 +353,8 @@ inline Skeleton support(Pace gait,double distance,double seconds,double dip,
         double side=k%2?1.:-1.;
         auto& l=rig.legs[k];
         auto& toe=l.toe;
-        V neutral{side*(fore?.146:.138),fore?.284:-.419,fore?.677:.711};
+        const auto& support=afedit::boarLegs.leg(fore);
+        V neutral{side*support.hipX,support.hipY,support.hipZ};
         V anchor=rig.deform(neutral);
         // Hoof placement leads scapular glide, load takes up the slack.
         anchor.y+=l.reach*(fore?.31:.26)+offsets[k].y*.29;
@@ -376,11 +366,11 @@ inline Skeleton support(Pace gait,double distance,double seconds,double dip,
         }
         double stance=std::clamp(l.reach/.284,-1.,1.);
         double angle=-.19-.18*stance-.51*l.fold-.096*l.load;
-        V ankle=toe+V{0.,.11*std::sin(angle),.11*std::cos(angle)};
+        V ankle=toe+V{0.,support.hoof*std::sin(angle),support.hoof*std::cos(angle)};
         double slope=fore?-.089-.28*stance+(run?.345:.163)*l.load+.57*l.fold:
             -.226-.24*stance-.126*l.load-.31*l.fold;
-        V wrist=ankle+V{0.,.157*std::sin(slope),.157*std::cos(slope)};
-        const double upper=fore?.238:.263,lower=fore?.224:.252;
+        V wrist=ankle+V{0.,support.pastern*std::sin(slope),support.pastern*std::cos(slope)};
+        const double upper=support.upper,lower=support.lower;
         V link=wrist-anchor;
         double sep=length(link);
         double maxReach=upper+lower-.0018;

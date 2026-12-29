@@ -3,6 +3,8 @@ set -euo pipefail
 here="${0:A:h}"
 root="${here:h:h:h:h}"
 src="$root/Source/Aincrad"
+export PATH="/Library/Frameworks/Python.framework/Versions/3.13/bin:/opt/homebrew/bin:$PATH"
+python3.13 -B "$root/Plugins/AetherForge/Tools/Residents/cache.py"
 batch="$root/LocalProof/Atelier/Field-$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$batch"
 cd "$batch"
