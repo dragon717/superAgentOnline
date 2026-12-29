@@ -7,6 +7,7 @@ namespace ain::play {
 void Session::stepWorld(double dt){
     sim.now+=dt;
     if(!sim.wells.empty())stepWells(dt);
+    stepResidents(dt);
     if(!sim.breakage.sections.empty())stepSections(dt);
     if(!sim.breakage.pieces.empty() || !sim.breakage.logs.empty())stepFragments(dt);
     storm::advance(*this,dt);

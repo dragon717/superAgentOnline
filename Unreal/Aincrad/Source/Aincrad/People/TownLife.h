@@ -27,6 +27,8 @@ struct Life {
     Basis aim{},bench{};
     static constexpr double dieHeight=.133;
     bool working=false;
+    const ResidentBody* reaction=nullptr;
+    double now=0.;
     Life(const Cast& c,Person& a,const FaceBase& source,Local role,const BodyPose& pose,double stamp,bool near,
          V ground={},double shopYaw=0.):
         cast(c),actor(a),face(source),id(role),time(stamp),fine(near),b(pose),s(b.scale),
@@ -105,6 +107,32 @@ struct Life {
         root=b.neck;rightward=b.chest.x;front=b.chest.y;up=b.chest.z;
     }
     void act(Motion move){
+        if(reaction && move==Motion::Ready){
+            working=true;mood=0.;
+            const double hurt=reaction->pain(now);
+            const double flight=reaction->airborne?sat(length(reaction->velocity)/3.):0.;
+            // Move the skeleton before fitting the coat, hair and hands. The
+            // free arm trails the pull, the other arm shields the rib cage.
+            const double bendAngle=-.29*hurt+flight*(reaction->pulled(now)?-.37:.30);
+            auto turnBone=[&](V q){return wear::rotate(q,rightward,bendAngle);};
+            for(auto* q:{&b.waist,&b.ribs,&b.neck,&b.eyes,&b.head,&b.crown})
+                *q=b.hip+turnBone(*q-b.hip);
+            for(auto* frame:{&b.chest,&b.skull})
+                *frame={turnBone(frame->x),turnBone(frame->y),turnBone(frame->z)};
+            for(int j:{0,1}){
+                for(auto q:{&b.shoulder[j],&b.elbow[j],&b.wrist[j]})*q=b.hip+turnBone(*q-b.hip);
+                const double lift=flight*(j?.46:-.32);
+                for(auto q:{&b.knee[j],&b.ankle[j],&b.toe[j]})
+                    *q=b.thigh[j]+wear::rotate(*q-b.thigh[j],rightward,lift);
+                for(auto q:{&b.ankle[j],&b.toe[j]})
+                    *q=b.knee[j]+wear::rotate(*q-b.knee[j],rightward,-flight*(j?.84:.61));
+            }
+            root=b.neck;rightward=b.chest.x;front=b.chest.y;up=b.chest.z;
+            reach(0,offset(.064,.165,-.21),rightward+up*.38,-front,Form::Staff,.72f);
+            reach(1,offset(.225+.292*flight,.31-.19*flight,-.25+.36*flight),
+                  rightward+front*.22,-up,id==Local::Courier?Form::Pinch:Form::Sword,id==Local::Courier?1.f:.18f);
+            return;
+        }
         const double tau=2.*pi;
         const double speed=id==Local::Smith?.68:id==Local::Bard?.61:id==Local::Scout?.113:.201;
         pulse=.5-.5*std::cos(tau*speed*time+int(id)*.72);
@@ -385,10 +413,12 @@ struct Life {
             else if(id==Local::Potter && pulse<.375)look=(palm(0)+palm(1))*.5+up*.058;
         }
         const auto headStart=mesh.vertices.size();
-        face.apply(mesh,id,b,time,mood,look,observation,settings,fine);
+        const double distress=reaction?std::max(reaction->pain(now),reaction->airborne?.53:0.):0.;
+        face.apply(mesh,id,b,time,mood,look,observation,settings,fine,distress);
         const auto hairStart=mesh.vertices.size();
         coiffure(mesh,face,b,time,fine,settings,actor.hairFrame,id==Local::Courier?&actor.mantle:nullptr);
         const auto hairEnd=mesh.vertices.size();
+        if(working && reaction && id==Local::Courier && action==Motion::Ready)post();
         if(!working)switch(id){
         case Local::Potter:ceramic();break;
         case Local::Courier:post();break;
@@ -404,10 +434,11 @@ struct Life {
 };
 inline void perform(const Cast& cast,Person& person,const FaceBase& face,Local id,V foot,double yaw,
                     double stamp,double time,Motion move,V look,bool detailed,const portrait::State* controls=nullptr,
-                    bool drapeOnly=false){
+                    bool drapeOnly=false,const ResidentBody* reaction=nullptr,double now=0.){
     auto p=cast.clips.sample(move,std::fmod(stamp/cast.clips.duration(move),1.),foot,yaw,height(id),false);
     stature(p,id,yaw,time);
     Life life(cast,person,face,id,p,time,detailed,foot,yaw);
+    life.reaction=reaction;life.now=now;
     if(drapeOnly&&id==Local::Courier){
         life.act(move);
         person.mantle.advance(life.b,time,person.hairFrame.wind,person.hairFrame.rain);

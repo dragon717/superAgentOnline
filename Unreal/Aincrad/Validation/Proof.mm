@@ -75,13 +75,13 @@ struct Engine {
         check(finish,error);
         std::ostringstream table;
         table<<std::setprecision(8)<<"constant float4 tint[] = {";
-        for(int j=0;j<=int(field::dye::Condensation);++j){
+        for(int j=0;j<=int(field::dye::Last);++j){
             auto swatch=field::pigment(j);
             table<<"float4("<<swatch.r<<","<<swatch.g<<","<<swatch.b<<","<<swatch.glow<<"),";
         }
         table<<"};\nconstant float metalness[] = {";
-        for(int j=0;j<=int(field::dye::Condensation);++j)table<<field::pigment(j).metal<<",";
-        table<<"};\nconstant int lastDye = "<<int(field::dye::Condensation)<<";\n";
+        for(int j=0;j<=int(field::dye::Last);++j)table<<field::pigment(j).metal<<",";
+        table<<"};\nconstant int lastDye = "<<int(field::dye::Last)<<";\n";
         NSString* prefix=[NSString stringWithUTF8String:table.str().c_str()];
         file=[file stringByReplacingOccurrencesOfString:@"#include \"Stone.metal\"" withString:[prefix stringByAppendingString:finish]];
         auto polish=[NSString stringWithContentsOfFile:@"Validation/Glass.metal" encoding:NSUTF8StringEncoding error:&error];check(polish,error);

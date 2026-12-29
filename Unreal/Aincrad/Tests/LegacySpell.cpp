@@ -6,7 +6,7 @@ using namespace ain::play;
 size_t verify(Model &g){
  size_t n=0;
  for(const auto& part:g.w.parts)for(const auto& t:part.tris){
-  assert(std::isfinite(t.tone)&&t.tone>0&&t.tone<dye::Condensation+1);
+  assert(std::isfinite(t.tone)&&t.tone>0&&t.tone<dye::Last+1);
   auto color=pigment(int(t.tone));
   assert(std::isfinite(color.r+color.g+color.b+color.metal+color.glow));
   for(auto p:{t.a,t.b,t.c})assert(std::isfinite(length(p))&&length(p)<200.);

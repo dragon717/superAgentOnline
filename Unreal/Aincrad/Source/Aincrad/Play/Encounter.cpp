@@ -84,7 +84,8 @@ void Session::wound(double damage,V p,double radius,bool ice,V impulse){
         emit(Sound::Unlock,chest.p,.83);
         kept.noticed=kept.worldTime;
         kept.salvage=flat(b.p)+V{-.75,.42,0};
-        kept.seen=length(feet()-kept.witness)<14.;
+        const auto& witness=sim.residents[0];
+        kept.seen=!witness.dead() && length(feet()-(witness.displaced?witness.foot:kept.witness))<14.;
         kept.task=Errand::Inspect;
     }
     history.clear();
@@ -446,6 +447,9 @@ void Session::offline(double seconds){
         if(t>=1.){k.chest.closing=k.chest.opened=-1;k.revision++;}
     }else if(k.chest.opened>=0)k.chest.angle=smooth((k.worldTime-k.chest.opened)/.74)*1.878;
     if(k.task==Errand::Waiting || k.task==Errand::Done || k.noticed<0)return;
+    if(sim.residents[0].displaced || stopped || cutPause>0. || reversingTime()){
+        k.noticed+=seconds;return;
+    }
     double t=k.worldTime-k.noticed;
     V home{-3.82,.315,0},pickup=k.salvage;
     double journey=std::max(3.,length(pickup-home)/1.32);

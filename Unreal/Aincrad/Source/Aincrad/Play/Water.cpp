@@ -197,7 +197,7 @@ void Session::touchWater(const Command& input){
     }
     for(int i=0;i<8;i++){
         const auto resident=people::town::mark(*this,i);
-        watch(12+i,resident,.17,1.15,C::Person,length(resident-feet())<32.);
+        watch(12+i,resident,.17,1.15,C::Person,!sim.residents[i].dead() && length(resident-feet())<32.);
     }
     watch(6,weaponTip(),.059,.88,C::Blade,hand[dominant].valid && equipped==Tool::Sword && kept.fruit.hand!=dominant);
     watch(7,input.shield.face.p-Z*ShieldFace::radius,.18,1.15,C::Blade,input.shield.active);

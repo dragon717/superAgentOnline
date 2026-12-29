@@ -247,8 +247,16 @@ struct Block {
     V cut{};
     double cutOffset=0;
     double cutTime=-10;
-    // Only a second non-parallel cut needs more than the saved half-space.
+    double stress=0;
+    int carrier=-1;
+    V offset{},bindAngle{};
+    // Repeated cuts and hollow vessels need exact geometry beyond a box.
     std::shared_ptr<const std::vector<Tri>> solid;
+    static const std::vector<Tri>& pottery();
+    const std::vector<Tri>* geometry()const{
+        if(solid)return solid.get();
+        return material==Material::Clay && length(cut)<.1?&pottery():nullptr;
+    }
     double scale=1.;
     V extent()const{return half*scale;}
     Basis basis()const{return axes(angle.z,angle.x,angle.y);}
@@ -345,6 +353,18 @@ struct CleaveStroke {
     double born=-1.,reach=0;
     bool hit=false;
 };
+// Residents normally follow town marks. A hit temporarily takes over their
+// motion, without overwriting a work destination or a witness's errand.
+struct ResidentBody {
+    static constexpr double respawnDelay=5.;
+    V foot{},velocity{},source{};
+    double health=100.,lastHit=-10.,landed=-10.,lastPull=-10.;
+    bool displaced=false,airborne=false;
+    bool dead()const{return health<=0.;}
+    double pain(double now)const{return 1.-smooth((now-lastHit)/1.65);}
+    bool pulled(double now)const{return now-lastPull<.035;}
+    bool braced(double now)const{return airborne || pulled(now) || pain(now)>.05 || now-landed<1.1;}
+};
 struct Sim {
     static constexpr int extent=32;
     static constexpr int width=extent*2+1;
@@ -355,6 +375,7 @@ struct Sim {
     std::vector<Singularity> wells;
     Singularity heldWell{};
     CleaveStroke cleave;
+    std::array<ResidentBody,8> residents{};
     std::array<Patch,width*width> ground{};
     double now=0,health=100,combatAge=0;
     int spreads=0;
@@ -500,7 +521,7 @@ struct Session {
     V weaponTip()const;
     void advance(const World& world,const Command& cmd,double dt);
     void touchWater(const Command& cmd);
-    void impactWorld(V p,V dir,double radius,double power,bool giant=false);
+    void impactWorld(V p,V dir,double radius,double power,bool giant=false,bool inward=false);
     void stepFragments(double dt);
     double itemFloor(V p)const;
     void scatter(V p,V outward,double radius,ain::breakage::Kind kind,uint32_t key,bool giant);
@@ -536,8 +557,8 @@ struct Session {
     void stepBody(double dt);
     void wound(double damage,V p,double radius,bool ice=false,V impulse={});
     void area(Element e,V p,double radius,double power,V dir,int trigger=-1);
-    void split(V start,V r0,V r1);
-    int splitWorld(V start,V r0,V r1,V& contact);
+    void split(V start,V r0,V r1,double inclination=0.);
+    int splitWorld(V start,V r0,V r1,V& contact,double inclination);
     void stepSections(double dt);
     bool chop(V p,V dir,int index);
     void swordContact(V at,V blade,double weight);
@@ -557,6 +578,9 @@ struct Session {
     void stepWorldMagic(double dt);
     void attract(const Singularity& field,double dt);
     void stepWells(double dt);
+    void stepResidents(double dt);
+    void hurtResident(int i,double damage,V from,V impulse,Element e);
+    void tearMatter(const Singularity& well,double dt);
     void clearSpellMotion();
     bool applyTimeGrowAt(V center,double radius,double deltaYears);
     bool applyBloomGrowthAt(V center,double radius,V lightBias,double dt=1.0);

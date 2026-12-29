@@ -7,12 +7,23 @@ namespace ain::play::slice {
 using Mesh=std::vector<Tri>;
 struct Edge {V a,b;};
 struct Fan {
-    V from,first,last,n,forward;
-    Fan(V p,V a,V b):from(p),first(a),last(b),n(unit(cross(a,b))),forward(unit(a+b)){}
+    V from,first,last,n,forward,plane;
+    Fan(V p,V a,V b):from(p),first(a),last(b),n(unit(cross(a,b))),forward(unit(a+b)),plane(p){}
+    // Pivot the material plane around the stroke at the depth of contact.
+    // Passing it through the pupil makes the cap project to a single pixel.
+    Fan through(V at,double slope)const{
+        auto local=*this;
+        if(slope>0.){
+            local.plane=from+forward*dot(at-from,forward);
+            local.n=unit((n.z<0.?-n:n)-forward*slope);
+        }
+        return local;
+    }
     bool touches(V a,V b)const{
         a=a-from;b=b-from;
         double lo=0,hi=1;
-        for(const V side:{cross(n,first),cross(last,n),forward}){
+        const auto sweep=unit(cross(first,last));
+        for(const V side:{cross(sweep,first),cross(last,sweep),forward}){
             const double x=dot(a,side),y=dot(b,side);
             if(x<0 && y<0)return false;
             if(x<0)lo=std::max(lo,x/(x-y));
@@ -58,6 +69,43 @@ inline bool cap(std::vector<V>& loop,V n,Mesh (&sides)[2]){
     }
     return true;
 }
+// A hollow vessel cuts two contours. Sealing them separately paints a solid
+// lid across the mouth. Join opposite sides of the rim before triangulating.
+inline bool closeLoops(std::vector<std::vector<V>>& loops,V n,Mesh (&sides)[2]){
+    if(loops.size()==2){
+        auto area=[&](auto& ring){
+            double a=0.;
+            for(size_t k=1;k+1<ring.size();++k)a+=dot(n,cross(ring[k]-ring[0],ring[k+1]-ring[0]));
+            if(a<0.)std::reverse(ring.begin(),ring.end());
+            return std::abs(a);
+        };
+        if(area(loops[0])<area(loops[1]))std::swap(loops[0],loops[1]);
+        const auto& outside=loops[0];const auto& inside=loops[1];
+        bool nested=true;
+        for(size_t i=0;i<outside.size() && nested;++i)for(auto q:inside){
+            const auto a=outside[i],b=outside[(i+1)%outside.size()];
+            if(dot(n,cross(b-a,q-a))< -1.e-8){nested=false;break;}
+        }
+        if(nested){
+            auto nearest=[&](V p){
+                auto d=[&](V q){return dot(q-p,q-p);};
+                return size_t(std::min_element(outside.begin(),outside.end(),[&](V a,V b){return d(a)<d(b);})-outside.begin());
+            };
+            const size_t i=inside.size()/2,a=nearest(inside[0]),b=nearest(inside[i]);
+            if(a==b)return false;
+            auto bridge=[&](size_t from,size_t to,size_t first,size_t last){
+                std::vector<V> strip{outside[from]};
+                while(from!=to){from=(from+1)%outside.size();strip.push_back(outside[from]);}
+                strip.push_back(inside[first]);
+                while(first!=last){first=(first+inside.size()-1)%inside.size();strip.push_back(inside[first]);}
+                return cap(strip,n,sides);
+            };
+            return bridge(a,b,i,0) && bridge(b,a,0,i);
+        }
+    }
+    for(auto& loop:loops)if(!cap(loop,n,sides))return false;
+    return true;
+}
 inline bool bisect(const Mesh& source,const Fan& fan,Mesh (&sides)[2],V& point){
     if(source.empty() || source.size()>breakage::Section::faceLimit)return false;
     std::vector<Edge> edges;
@@ -67,7 +115,7 @@ inline bool bisect(const Mesh& source,const Fan& fan,Mesh (&sides)[2],V& point){
         V cut[3],poly[2][5];int count=0,k[2]={};
         for(int i=0;i<3;i++){
             const V a=v[i],b=v[(i+1)%3];
-            const double da=dot(a-fan.from,fan.n),db=dot(b-fan.from,fan.n);
+            const double da=dot(a-fan.plane,fan.n),db=dot(b-fan.plane,fan.n);
             low=std::min(low,da);high=std::max(high,da);
             const int side=da>0.;
             poly[side][k[side]++]=a;
@@ -89,6 +137,7 @@ inline bool bisect(const Mesh& source,const Fan& fan,Mesh (&sides)[2],V& point){
             triangle(sides[j],poly[j][0],poly[j][i-1],poly[j][i],f.tone);
     }
     if(best==1.e6 || low>-.016 || high<.016 || edges.size()<3 || edges.size()>512)return false;
+    std::vector<std::vector<V>> loops;
     while(!edges.empty()){
         std::vector<V> loop{edges.back().a,edges.back().b};edges.pop_back();
         while(!same(loop.front(),loop.back())){
@@ -100,8 +149,10 @@ inline bool bisect(const Mesh& source,const Fan& fan,Mesh (&sides)[2],V& point){
             *it=edges.back();edges.pop_back();
         }
         loop.pop_back();
-        if(loop.size()<3 || !cap(loop,fan.n,sides))return false;
+        if(loop.size()<3)return false;
+        loops.push_back(std::move(loop));
     }
+    if(!closeLoops(loops,fan.n,sides))return false;
     for(const auto& side:sides)if(side.size()<4 || side.size()>breakage::Section::faceLimit)return false;
     return true;
 }

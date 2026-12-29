@@ -161,7 +161,7 @@ void Session::scatter(V p,V outward,double radius,K kind,uint32_t key,bool giant
             {12.*rnd(9)-6.,11.*rnd(10)-5.,9.*rnd(11)-4.},d,0.,kind,key,false,false,giant});
     }
 }
-void Session::impactWorld(V p,V dir,double radius,double power,bool giant){
+void Session::impactWorld(V p,V dir,double radius,double power,bool giant,bool inward){
     if(!(power>.001 && radius>0. && length(p)<1.e5 && length(dir)<1.e4))return;
     radius=std::min(radius,26.);
     auto& change=sim.breakage;
@@ -188,6 +188,8 @@ void Session::impactWorld(V p,V dir,double radius,double power,bool giant){
     };
     auto hit=[&](uint32_t id,const breakage::Piece& part){
         if(change.broken(id))return;
+        if(inward && (part.kind==K::Bridge || part.kind==K::Grass ||
+           destruct::isProtectedLocalAnchor(part.centre())))return;
         auto point=part.closest(p);
         double dist=length(point-p);
         if(dist>radius)return;
@@ -226,6 +228,10 @@ void Session::impactWorld(V p,V dir,double radius,double power,bool giant){
         auto originPoint=k==K::Tree?part.centre():point;
         if(k==K::Bridge)originPoint.z=part.high().z-.16;
         scatter(originPoint,point-p+dir*.44,size,k,id,local);
+        if(inward)for(auto& piece:change.pieces)if(piece.owner==id && piece.age==0.){
+            const auto toCore=unit(p-piece.p);
+            piece.v=toCore*3.2+unit(cross(toCore,Z))*1.35;
+        }
     };
     if(catalogue){
         const V extent{radius,radius,radius};
@@ -327,10 +333,10 @@ void Session::impactWorld(V p,V dir,double radius,double power,bool giant){
             log.v=clampLength(log.v+unit(log.p-p+Z*.52)*power*2.32,18.);
         }
     }
-    if(!giant && !markers.empty() && change.blows.size()<20)
+    if(!giant && !inward && !markers.empty() && change.blows.size()<20)
         change.blows.push_back({p,dir,radius,power});
     if(snapped && !giant && sim.now-change.lastFracture>.23){
-        emit(lumber?Sound::Timber:Sound::Stone,p,.35);
+        emit(lumber?Sound::Timber:Sound::Stone,p,.35,-1,inward?Element::Vortex:Element::Physical);
         change.lastFracture=sim.now;
     }
 }

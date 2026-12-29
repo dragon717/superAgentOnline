@@ -158,7 +158,7 @@ struct LiveMap {
         record(Fruit,origin+fruit.pose.p,!fruit.stowed && fruit.hand<0);
         record(Beast,origin+s.sim.boar.p,level==1 && s.sim.boar.phase!=Phase::Down && !s.defeated());
         record(Cache,origin+s.kept.chest.p,level==1 && s.chestReady() && !s.kept.chest.claimed);
-        for(int i=0;i<8;i++)record(Scout+i,origin+people::town::mark(s,i),level==1);
+        for(int i=0;i<8;i++)record(Scout+i,origin+people::town::mark(s,i),level==1 && !s.sim.residents[i].dead());
         for(int i=0;i<waypoint::Count;++i)record(Field+i,waypoint::sites[i].landing,level==1 || i==waypoint::Stair);
         if(selected>=0 && !points[selected].present){selected=-1;dirty=true;}
         for(int j=0;j<MarkCount;j++){

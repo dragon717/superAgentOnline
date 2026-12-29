@@ -1,6 +1,9 @@
 #include "Storm.h"
 #include "Play.h"
 #include "SpellAim.h"
+#include "ResidentMarks.h"
+#include "StormBreak.h"
+#include "PlaneCut.h"
 namespace ain::play {
 namespace {
 V aimDirection(const Session& s,const Command& c){
@@ -24,6 +27,10 @@ V castSource(const Session& s,const Command& intent){
     return s.head()+axes(s.player.yaw,s.player.pitch).world({.27,.46,-.20});
 }
 V target(const Session& s,V start,V dir,double reach){
+    if(s.magic==5){
+        V resident{};
+        if(people::town::intercept(s,start,dir,s.trace(start,dir,reach).distance,resident))return resident;
+    }
     if(s.useSpatialCombat)return spellAim(s,start,dir);
     Hit hit=s.trace(start,dir,reach);
     if(hit.kind!=Species::None)return hit.at;
@@ -232,6 +239,7 @@ void Session::attract(const Singularity& well,double dt){
             b.free=true;
         }
         if(pull(b.position,b.velocity,b.spin,b.mass)){
+            b.carrier=-1;
             b.resting=false;
             // Compress captured matter continuously as it approaches the
             // shadow. The same size drives drawing, contact and picking.
@@ -242,6 +250,120 @@ void Session::attract(const Singularity& well,double dt){
     for(auto& f:sim.breakage.pieces)if(pull(f.p,f.v,f.spin,.58))f.still=false;
     for(auto& f:sim.breakage.sections)if(pull(f.p,f.v,f.spin,std::clamp(f.radius,.48,2.)))f.resting=false;
     for(auto& f:sim.debris)if(pull(f.pos,f.vel,f.spin,f.mass))f.resting=false;
+    for(int i=0;i<int(sim.residents.size());i++){
+        auto& body=sim.residents[i];
+        if(body.dead())continue;
+        const V base=people::town::mark(*this,i);
+        const V waist=base+Z*.87;
+        const double distance=length(waist-well.center);
+        if(distance>=10.6 || well.held<.1)continue;
+        body.foot=base;body.displaced=body.airborne=true;
+        body.lastPull=sim.now;body.source=well.center;
+        // People are pulled by the same centre but follow a tighter orbit.
+        const V inward=unit(well.center-waist);
+        const double speed=std::clamp((distance-.44*radius)*3.5,-1.,10.2);
+        const V flow=inward*speed+unit(cross(inward,Z))*((1.-closing)*1.83);
+        body.velocity=body.velocity+(flow-body.velocity)*(1.-std::exp(-dt*(4.5+3.*closing)))+Z*(9.81*dt);
+        if(distance<radius*1.47+.42 && sim.now-body.lastHit>.48)
+            hurtResident(i,6.+5.*well.power(),well.center,{},Element::Vortex);
+    }
+    tearMatter(well,dt);
+}
+void Session::tearMatter(const Singularity& well,double dt){
+    const double core=well.fullRadius();
+    if(core<.22 || well.held<.4)return;
+    const auto count=sim.blocks.size();
+    // Leave room in the v6 block table for follow-up cuts in ejected debris.
+    for(size_t i=0;i<count && sim.blocks.size()<121;i++){
+        auto& b=sim.blocks[i];
+        if(!b.free || b.resting || storm::isPlank(b) || length(b.cut)>.1)continue;
+        const double relative=length(b.position-well.center)/core;
+        if(relative>=1.86)continue;
+        b.stress+=dt*(1.9-relative)*6.6/std::max(.45,b.mass);
+        if(b.stress<1.)continue;
+        if(b.material==Material::Oak && sim.blocks.size()>118)continue;
+        if(storm::breakCrate(*this,int(i),b.position,Element::Vortex)){++kept.revision;continue;}
+        // Break an actual stone across its moving local frame. Each half
+        // survives the burst and can be picked, cut or rewound separately.
+        V n=unit(b.basis().local(well.center-b.position)+radial(i*2.4)*.72+Z*.4);
+        if(length(n)<.5)n=Z;
+        const auto push=b.basis().world(n);
+        slice::Mesh shell[2];
+        if(b.material==Material::Clay){
+            // The tidal plane passes through the local centre of the pot.
+            const V dir=unit(cross(n,std::abs(n.z)<.9?Z:X)),edge=unit(cross(n,dir));
+            const slice::Fan plane(-dir,unit(dir-edge),unit(dir+edge));
+            V hit;
+            if(!slice::bisect(Block::pottery(),plane,shell,hit))continue;
+        }
+        b.mass*=.5;b.cut=n;b.cutOffset=0.;b.cutTime=sim.now;b.integrity=0.;
+        Block other=b;
+        if(!shell[0].empty()){
+            b.solid=std::make_shared<const slice::Mesh>(std::move(shell[0]));
+            other.solid=std::make_shared<const slice::Mesh>(std::move(shell[1]));
+        }
+        b.velocity=b.velocity-push*1.44;b.position=b.position-push*.018;
+        other.velocity=other.velocity+push*1.44;other.position=other.position+push*.018;
+        other.cut=-n;other.spin=-other.spin;other.from=other.to=-1;
+        if(sim.now-sim.breakage.lastFracture>.16){
+            emit(Sound::Stone,b.position,.43,int(i),Element::Vortex);
+            sim.breakage.lastFracture=sim.now;
+        }
+        sim.blocks.push_back(other);++kept.revision;
+    }
+}
+void Session::hurtResident(int index,double amount,V from,V impulse,Element element){
+    auto& body=sim.residents[index];
+    if(body.dead() || !(amount>0.))return;
+    if(!body.displaced)body.foot=people::town::mark(*this,index);
+    body.displaced=true;body.source=from;
+    body.health=std::max(0.,body.health-amount);
+    if(length(impulse)>.01){
+        body.velocity=body.velocity*.2+impulse;body.airborne=true;
+    }
+    if(body.dead()){
+        body.velocity={};body.airborne=false;
+        emit(Sound::Split,body.foot+Z*.9,.59,-200-index,element);
+    }else if(sim.now-body.lastHit>.32)
+        emit(Sound::Hurt,body.foot+Z*.89,std::clamp(amount*.026,.23,.57),index,element);
+    body.lastHit=sim.now;++kept.revision;
+}
+void Session::stepResidents(double dt){
+    for(int i=0;i<int(sim.residents.size());++i){
+        auto& body=sim.residents[i];
+        if(body.dead()){
+            if(sim.now+1.e-8>=body.lastHit+ResidentBody::respawnDelay){
+                body={};++kept.revision;
+                const auto place=people::town::home(*this,i);
+                body.foot=place;
+                if(length(place-feet())<24.)emit(Sound::Restore,place+Z*1.12,.31,-200-i);
+            }
+            continue;
+        }
+        if(!body.displaced)continue;
+        const V home=people::town::home(*this,i);
+        if(body.airborne){
+            body.velocity.z-=9.81*dt;
+            body.foot=body.foot+body.velocity*dt;
+            const double floor=itemFloor(body.foot);
+            if(body.foot.z<=floor && body.velocity.z<=0. && !body.pulled(sim.now)){
+                body.foot.z=floor;
+                const double speed=-body.velocity.z;
+                body.airborne=false;body.landed=sim.now;body.velocity={};
+                if(speed>4.)hurtResident(i,std::min(12.,(speed-4.)*1.8),body.source,{},Element::Physical);
+                emit(Sound::Foot,body.foot,.40);
+            }
+        }else if(!body.braced(sim.now)){
+            const auto delta=home-body.foot;
+            const double stride=(.57+.66*body.health/100.)*dt;
+            if(length(flat(delta))<=stride){body.displaced=false;body.velocity={};++kept.revision;}
+            else{
+                body.velocity=unit(flat(delta))*(stride/dt);
+                body.foot=body.foot+body.velocity*dt;
+                body.foot.z=itemFloor(body.foot);
+            }
+        }
+    }
 }
 void Session::stepWells(double dt){
     for(auto& well:sim.wells){
@@ -266,6 +388,16 @@ void Session::stepWells(double dt){
         for(auto& f:sim.breakage.pieces)kick(f.p,f.v,f.still);
         for(auto& f:sim.breakage.sections)kick(f.p,f.v,f.resting);
         for(auto& f:sim.debris)kick(f.pos,f.vel,f.resting);
+        for(int i=0;i<int(sim.residents.size());i++){
+            if(sim.residents[i].dead())continue;
+            const V out=people::town::mark(*this,i)+Z*.87-well.center;
+            const double distance=length(out);
+            if(distance>=10.)continue;
+            const double force=(1.-distance*.076)*(.6+.4*well.power());
+            V outward=unit(flat(out));
+            if(length(outward)<.5)outward=radial(i*2.4);
+            hurtResident(i,24.*force,well.center,(outward*5.7+Z*3.3)*force,Element::Vortex);
+        }
     }
     sim.wells.erase(std::remove_if(sim.wells.begin(),sim.wells.end(),[](const Singularity& well){
         return well.age>=Singularity::collapse+Singularity::embers;
@@ -292,9 +424,9 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
             const auto sweep=cmd.physical?cmd.cutAlong:axes(player.yaw,player.pitch).world({dominant==right?.36:-.36,0,-.094});
             V edge=sweep-direction*dot(sweep,direction);
             if(length(edge)>.015 && std::isfinite(dot(edge,edge))){
-                const double width=std::clamp(.48+length(edge)*.75,.50,.91);
+                const double width=std::clamp(.16+length(edge)*.38,.225,.54);
                 edge=unit(edge);
-                split(p,unit(direction-edge*width),unit(direction+edge*width));
+                split(p,unit(direction-edge*width),unit(direction+edge*width),.43);
                 emit(Sound::Swipe,cmd.physical?cmd.muzzle:castSource(*this,cmd),.65,-8,Element::Cleave,edge);
                 cooldown=.38;
             }
@@ -399,7 +531,7 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
     Element e=skill.element;
     double power=sat(attack.charge/1.25);
     attack.cursor=direction;
-    V latest=cmd.worldPin?cmd.pinnedTarget:target(*this,p,direction,skill.reach);
+    V latest=e==Element::Vortex?attack.target:cmd.worldPin?cmd.pinnedTarget:target(*this,p,direction,skill.reach);
     if(cmd.worldPin && e==Element::Meteor){
         attack.target=attack.current=latest;
         if(length(flat(direction))>.04)attack.direction=unit(flat(direction));
@@ -466,7 +598,14 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
         if(attack.untilBrush<=0){
             attack.untilBrush+=.10;
             wound(1.7,flat(focus),6.);
-            if((attack.nextBeat++)%5==0){
+            if(e==Element::Vortex && attack.charge>=.55 && attack.nextBeat%3==0 &&
+               !destruct::isProtectedLocalAnchor(focus)){
+                // Damage is local to the core, not the full attractive field.
+                // Newly detached material joins the inward stream immediately.
+                const auto well=attack.well();
+                impactWorld(focus,Z,well.fullRadius()*1.31+.24,.23+.16*well.power(),false,true);
+            }
+            if((attack.nextBeat++)%(e==Element::Vortex?9:5)==0){
                 const double gain=e==Element::Vortex?.17+.21*smooth(attack.charge/1.9):.45;
                 emit(Sound::Wind,focus,gain,magic,e);
             }

@@ -167,23 +167,24 @@ struct FResidentScene {
             auto& actor=Figures[i+1];
             bool witness=i==0;
             const auto id=town::castOrder[i];
+            const auto& body=s.sim.residents[i];
             const auto at=town::mark(s,i);
             auto to=s.head()-at;
             const double distance=length(to);
-            if(s.mode!=Entry::Field || distance>24. || dot(unit(to),-s.aim())<-.24){
+            if(body.dead() || s.mode!=Entry::Field || distance>24. || dot(unit(to),-s.aim())<-.24){
                 actor.Hide();continue;
             }
             const auto* controls=Portraits?Portraits->at(int(id)):nullptr;
             bool changed=controls && LastFaceRevision[i]!=controls->revision;
             // Spread the courier's simulation over the intervening ticks.
             // At the distant tier a mesh refresh can be 14 cloth steps apart.
-            const bool drapeOnly=AINCRAD_VISIONOS && actor.Visible && !changed && actor.Next>s.elapsed;
+            const bool drapeOnly=AINCRAD_VISIONOS && !body.displaced && actor.Visible && !changed && actor.Next>s.elapsed;
             if(drapeOnly&&id!=town::Local::Courier)continue;
             if(controls)LastFaceRevision[i]=controls->revision;
             auto m=i%3==1?Motion::Talk:Motion::Idle;
             int variant=town::variant(id);
             double yaw=witness?1.15:i==7?-2.433:(i%2?-1.:1.)*ain::pi*.5;
-            double stamp=s.elapsed*.87+i*.621;
+            double stamp=s.sim.now*.87+i*.621;
             if(witness && (s.kept.task==Errand::Inspect || s.kept.task==Errand::Carry)){
                 const bool coming=s.kept.task==Errand::Carry;
                 auto target=coming?V{-3.82,.315,0}:s.kept.salvage;
@@ -196,15 +197,27 @@ struct FResidentScene {
                 if(distance<4. && id!=town::Local::Smith && id!=town::Local::Scout)yaw+=std::clamp(std::remainder(std::atan2(to.x,to.y)-yaw,2*ain::pi),-.62,.62);
             }
             auto lookAt=distance<3.?s.head():at+heading(yaw)*2.4+Z*1.55;
+            if(body.displaced){
+                const bool braced=body.braced(s.sim.now);
+                const auto bearing=braced?body.source-at:body.velocity;
+                if(length(flat(bearing))>.06)yaw=std::atan2(bearing.x,bearing.y);
+                m=braced?Motion::Ready:Motion::Walk;
+                if(braced){
+                    stamp=Cast.clips.duration(m)*(.21+.16*field::smooth((s.sim.now-body.lastHit)/1.18));
+                    lookAt=body.source;
+                }
+            }
             bool detailed=distance<(AINCRAD_VISIONOS?2.45:6.5);
             const auto& face=PortraitLibrary.models[int(id)];
             if(!face.ready()){actor.Hide();continue;}
             auto& hair=actor.State.hairFrame;
             hair.wind=s.sim.weather.cloudDirection*(s.sim.weather.shade()*4.1);
+            if(body.displaced)hair.wind=hair.wind-body.velocity*.65;
             hair.rain=s.sim.weather.rain();
-            town::perform(Cast,actor.State,face,id,at,yaw,stamp,s.sim.now+.44*i,m,lookAt,detailed,controls,drapeOnly);
+            town::perform(Cast,actor.State,face,id,at,yaw,stamp,s.sim.now+.44*i,m,lookAt,detailed,controls,drapeOnly,
+                          body.displaced?&body:nullptr,s.sim.now);
             if(drapeOnly)continue;
-            Show(i+1,variant);actor.Next=s.elapsed+(distance<3.?(AINCRAD_VISIONOS?.042:.026):distance<8.?.11:.235);
+            Show(i+1,variant);actor.Next=body.displaced?s.elapsed:s.elapsed+(distance<3.?(AINCRAD_VISIONOS?.042:.026):distance<8.?.11:.235);
         }
     }
 };

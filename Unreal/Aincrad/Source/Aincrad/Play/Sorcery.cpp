@@ -309,6 +309,29 @@ void drawArts(Model& g,const Session& s,GroundPass pass){
     if(s.reversingTime() && s.sim.heldWell.held>0.)
         legacySpell::aether::disc(g,s.sim.heldWell,s.head());
     drawSections(g,s);
+    for(const auto& body:s.sim.residents){
+        const double age=s.sim.now-body.lastHit;
+        if(body.dead()){
+            if(age<0 || age>.78 || length(body.foot-s.head())>32.)continue;
+            for(int j=0;j<61;++j){
+                const double life=sat(age/(.38+.39*noise(j+442)));
+                const V outward=radial(j*2.39996);
+                const V pt=body.foot+Z*(.09+1.58*noise(j+113)+.85*life)+outward*(.08+life*(.19+noise(j+82)));
+                const double size=(.029+.055*noise(j+52))*(1.-life);
+                legacySpell::grain(g,pt,(outward+Z)*size,size*.56,j%3?Glacier:Foam);
+            }
+            continue;
+        }
+        if(!body.displaced || age<0. || age>.48)continue;
+        const V centre=body.foot+Z*.99;
+        const V back=unit(centre-body.source);
+        for(int i=0;i<17;++i){
+            const V d=unit(radial(i*2.4)+back*.71+Z*(2.*noise(i+39)-.73));
+            const double w=.024*(1.-age/.48);
+            const auto p=centre+d*(.2+age*(.57+noise(i+16)))-Z*(age*age);
+            legacySpell::grain(g,p,d*(w*2.9),w,i%4?RubyCut:Ember);
+        }
+    }
     const auto& stroke=s.sim.cleave;
     if(stroke.born>=0.)legacySpell::aether::strike(g,stroke,s.head(),time-stroke.born,s.cutPause);
     for(const auto& well:s.sim.wells)legacySpell::aether::released(g,well,s.head());
@@ -326,7 +349,8 @@ void drawArts(Model& g,const Session& s,GroundPass pass){
         double age=s.elapsed-event.time;
         if(age>10)break;
         if(age<0)continue;
-        if(event.element==Element::Vortex || (event.cue==Sound::Arc && event.element==Element::Cleave))continue;
+        if(event.element==Element::Vortex || (event.cue==Sound::Arc && event.element==Element::Cleave) ||
+           (event.cue==Sound::Split && event.id<=-200))continue;
         brush.touch(event,age);
         if(legacySpell::novaEvent(event)&&++blasts>6)continue;
         if(legacySpell::impact(g,event,age,&s)||age>2.81)continue;

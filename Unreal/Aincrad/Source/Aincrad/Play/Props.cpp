@@ -2,6 +2,28 @@
 #include "Draw.h"
 #include "StormBreak.h"
 namespace ain::play {
+const std::vector<Tri>& Block::pottery(){
+    // One closed meridian serves drawing, picking and both fracture tools.
+    // The outer lip returns down the inner wall to a raised clay floor.
+    static const auto mesh=[]{
+        Model g;
+        constexpr V profile[]={{.156,0,-.36},{.294,0,-.13},{.194,0,.25},{.153,0,.33},{.21,0,.36},
+                               {.165,0,.36},{.119,0,.33},{.158,0,.25},{.251,0,-.13},{.136,0,-.315}};
+        for(int i=0;i<12;++i){
+            auto p=[&](int j,int side){
+                const auto& v=profile[j];
+                const double a=2.*pi*(i+side)/12.;
+                return V{std::cos(a)*v.x,std::sin(a)*v.x,v.z};
+            };
+            for(int j=0;j<9;++j)g.quad(p(j,0),p(j,1),p(j+1,1),p(j+1,0),
+                j==2?shade(dye::Brass,.79):shade(dye::Clay,j<5?.71:.41));
+            g.tri(-Z*.36,p(0,1),p(0,0),shade(dye::Clay,.52));
+            g.tri(-Z*.315,p(9,0),p(9,1),shade(dye::Clay,.43));
+        }
+        return std::move(g.w.parts.back().tris);
+    }();
+    return mesh;
+}
 namespace {
 using namespace dye;
 void crate(Model& g,const Block& b,double age){
@@ -27,29 +49,142 @@ void crate(Model& g,const Block& b,double age){
         g.box({f.at({s*h.x,0,0}),f.r},{.037,h.y,.079},shade(Leather,tint));
     }
 }
+// Draw the actual exposed solid, including a narrow dressed outer lip.
+// Rings and mineral veins are constructed in the object's own cut plane.
+void endGrain(Model& g,const Block& b,double age){
+    const Pose pose{b.position,b.basis()};
+    const V h=b.half,n=b.cut;
+    const bool wood=b.material==Material::Oak;
+    const V u=unit(cross(n,std::abs(n.z)<.92?Z:Y)),v=cross(n,u);
+    V loop[12];int count=0;
+    V center{};
+    for(int i=0;i<8;++i){
+        const V a{i&1?h.x:-h.x,i&2?h.y:-h.y,i&4?h.z:-h.z};
+        for(int bit:{1,2,4})if(!(i&bit)){
+            const V e=(bit==1?X*h.x:bit==2?Y*h.y:Z*h.z)*2.;
+            const double da=dot(n,a)-b.cutOffset,db=da+dot(n,e);
+            if((da>0.)==(db>0.))continue;
+            const V q=a+e*(da/(da-db));
+            bool duplicate=false;
+            for(int k=0;k<count;k++)duplicate|=length(loop[k]-q)<1.e-6;
+            if(!duplicate){loop[count++]=q;center=center+q;}
+        }
+    }
+    if(count<3)return;
+    center=center/count;
+    auto angle=[&](V q){return std::atan2(dot(q-center,v),dot(q-center,u));};
+    std::sort(loop,loop+count,[&](V x,V y){return angle(x)<angle(y);});
+    const unsigned seed=unsigned(b.column*211+b.tier*103);
+    const double hot=1.-smooth(age/.78);
+    const double lip=.992-.028*hot;
+    const auto edge=hot>.04?shade(age<.09?Flare:Ember,.17+.71*hot):shade(wood?BarkFace:Slate,.49);
+    // Both sides use the same knot, independent of loop winding.
+    const V growth=radial(noise(seed)*2.*pi)+Z*.38;
+    const V outer=*std::max_element(loop,loop+count,[&](V a,V c){return dot(a,growth)<dot(c,growth);});
+    const V knot=center+(outer-center)*(wood?.2+.43*noise(seed+14):.11);
+    auto at=[&](V q,double f,double depth=.0){return pose.at(knot+(q-knot)*f+n*depth);};
+    for(int k=0;k<count;++k){
+        auto a=loop[k],c=loop[(k+1)%count];
+        g.tri(pose.at(knot),at(a,lip),at(c,lip),shade(wood?FreshWood:FreshStone,.72+.08*noise(k+seed)+hot*.11));
+        g.quad(at(a,lip),at(a,1.),at(c,1.),at(c,lip),edge);
+        if(age<.32){
+            const double w=.026*(1.-smooth(age/.32));
+            g.quad(at(a,1.,-.012),at(c,1.,-.012),at(c,1.,w),at(a,1.,w),shade(Flare,.85));
+        }
+        // Long, tapering splinters run with the fibres. Stone has fewer,
+        // offset cleavage lines with a second lighter mineral face.
+        for(int j=0;j<(wood?5:3);j++){
+            const double d=noise(seed+k*163+j+173);
+            V q=a+(c-a)*d;
+            const V root=at(q,.93,.002),tip=at(q,.43+.42*noise(j*89+k+5),.002);
+            V shift=unit(pose.r.world(c-a))*(wood?.0024:.0046);
+            const V mid=(root+tip)*.5+shift*(noise(j+51*k)*6.-3.);
+            g.tri(root-shift,root+shift,mid,shade(wood?Bark:Rough,.35));
+            g.tri(mid-shift*.56,mid+shift*.56,tip,shade(wood?Bark:Slate,.56));
+        }
+    }
+    if(!wood){
+        // Calcite streaks span the interior instead of following the rim.
+        for(int j=0;j<5;j++){
+            const int l=(seed+1)%count,r=(l+count/2)%count;
+            const double t=.09+.19*j;
+            const V left=loop[l]*(1.-t)+loop[(l+1)%count]*t;
+            const V right=loop[r]*t+loop[(r+1)%count]*(1.-t);
+            V prev{},side{};
+            for(int k=0;k<=12;++k){
+                const double a=k/12.;
+                const V p=left*(1.-a)+right*a;
+                const double f=.985-(.035+.14*noise(seed+j*91+k))*std::sin(a*pi);
+                const V here=at(p,f,.0026),next=at(p,f-(.008+.037*noise(seed+k+j*37)),.0026);
+                if(k)g.quad(prev,side,next,here,shade(FreshStone,j%2?.9:.33+.19*noise(k+seed)));
+                prev=here;side=next;
+            }
+        }
+        return;
+    }
+    // Compute polygon bounds once per direction. Narrow irregular bands,
+    // slightly elongated with the fibre, survive the cut without a decal.
+    const V grain=unit(std::abs(n.x)<.86?X-n*n.x:Y-n*n.y);
+    const V side=unit(cross(n,grain))*(dot(n,growth)>0.?1.:-1.);
+    const double phase=noise(seed+42)*2.*pi;
+    V prev[16][2]{};
+    for(int k=0;k<=36;k++){
+        const double a=k*2.*pi/36.;
+        const V dir=grain*(std::cos(a)*1.6)+side*(std::sin(a)*.81);
+        double limit=1.e6;
+        for(int i=0;i<count;++i){
+            const V outward=cross(loop[(i+1)%count]-loop[i],n);
+            if(dot(dir,outward)>1.e-7)limit=std::min(limit,dot(loop[i]-knot,outward)/dot(dir,outward));
+        }
+        for(int j=0;j<16;j++){
+            const double wave=.20*std::sin(3.*a+phase+j*.19)+.105*std::cos(7.*a+phase);
+            const double r=(j+.7+wave+.35*noise(seed+j*19))*length(h)*.057;
+            const double w=(.0038+.0075*noise(seed+j*137))*(1.+.4*std::sin(2.*a+j));
+            auto pt=[&](double d){return pose.at(knot+dir*std::min(limit*.96,d)+n*.0025);};
+            const V p=pt(r),q=pt(r+w);
+            if(k && (length(p-q)>.0001 || length(prev[j][0]-prev[j][1])>.0001))
+                g.quad(prev[j][0],prev[j][1],q,p,shade(FreshWood,.24+.31*noise(seed+j*11)));
+            prev[j][0]=p;prev[j][1]=q;
+        }
+    }
+}
 void masonry(Model& g,const Block& b,double age){
     const Basis r=b.basis();
     Pose pose{b.position,r};
     double light=.584+.094*std::cos(2.96*b.tier+7.9*b.column);
     if(b.scorched)light*=.58;
     int face=b.ice>0?Ice:b.scorched?Rough:b.material==Material::Base?Marble:Wall;
-    if(b.solid){
+    if(const auto* mesh=b.geometry()){
         const bool wood=b.material==Material::Oak;
-        for(const auto& f:*b.solid){
-            double tone=f.tone==1.?(age<.14?shade(Flare,.9-.62*age/.14):shade(wood?Grain:Marble,.81)):
-                shade(wood?Wood:face,light);
+        const int core=b.material==Material::Clay?Flesh:wood?FreshWood:FreshStone;
+        for(const auto& f:*mesh){
+            double tone=f.tone==1.?(age<.095?shade(Flare,.9-.62*age/.095):shade(core,.81)):
+                f.tone!=0.?f.tone:shade(wood?Wood:face,light);
             g.tri(pose.at(f.a),pose.at(f.b),pose.at(f.c),tone);
         }
         return;
     }
-    if(b.material==Material::Oak){crate(g,b,age);return;}
-    if(b.material==Material::Clay && length(b.cut)<.01){
-        g.line(pose.at(-Z*.36),pose.at(-Z*.13),.156,.294,shade(Clay,.71),12);
-        g.line(pose.at(-Z*.13),pose.at(Z*.28),.294,.191,shade(Clay,.76),12);
-        g.line(pose.at(Z*.25),pose.at(Z*.33),.153,.156,shade(Brass,.79),12);
-        g.line(pose.at(Z*.33),pose.at(Z*.36),.19,.21,shade(Clay,.64),12);
+    if(length(b.cut)>.1 && b.material!=Material::Clay){
+        // Clip the existing planks, ribs, fasteners and mouldings too. Simply
+        // replacing the mesh with a plain box destroys the evidence of a cut.
+        Block whole=b;whole.cut={};whole.cutOffset=0.;
+        Model source;masonry(source,whole,age);
+        const V n=r.world(b.cut);
+        for(const auto& t:source.w.parts.back().tris){
+            const V pts[]={t.a,t.b,t.c};
+            V poly[5];int count=0;
+            for(int j=0;j<3;++j){
+                const V q=pts[j],end=pts[(j+1)%3];
+                const double d=dot(q-b.position,n)-b.cutOffset,e=dot(end-b.position,n)-b.cutOffset;
+                if(d<=0.)poly[count++]=q;
+                if((d>0.)!=(e>0.))poly[count++]=q+(end-q)*(d/(d-e));
+            }
+            for(int j=2;j<count;++j)g.tri(poly[0],poly[j-1],poly[j],t.tone);
+        }
+        endGrain(g,b,age);
         return;
     }
+    if(b.material==Material::Oak){crate(g,b,age);return;}
     g.box(pose,b.half,shade(face,light),b.cut,b.cutOffset,age<.14?shade(Flare,.9-.62*age/.14):shade(Marble,.81));
     if(length(b.cut)>0)return;
     V h=b.half;

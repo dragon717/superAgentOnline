@@ -12,7 +12,8 @@ enum Id:int { Chalk=0,Setts=1,Stone=2,Basalt=4,Grass=5,Wall=6,Wood=7,Dirt=8,Slat
    Hide=32,Mane,Nose,Tusk,Pupil,AppleSkin,Flesh,DarkWrap,Skin,Steel,Leather,DarkGold,
    Heat,Ember,Flare,Ice,Glacier,Dew,Indigo,Poison,Embers,Ash,Sand,Fern,Wild,Sunflower,Petal,
    Herb,Crack,Silver,Cloud,Glass,Amber,Foam,Cloth,Carbon,BarkFace,Grain,
-   Pink,Velvet,Clay,Deep,Inlay,Orange,Runes,Lichen,Reed,Ink,Teeth,RubyCut,Rime,Spray,WetFilm,Condensation};
+   Pink,Velvet,Clay,Deep,Inlay,Orange,Runes,Lichen,Reed,Ink,Teeth,RubyCut,Rime,Spray,WetFilm,Condensation,
+   FreshWood,FreshStone,Last=FreshStone};
 }
 inline double shade(int id,double value=.69){return id+std::clamp(value,.063,.91);}
 double noise(unsigned i);

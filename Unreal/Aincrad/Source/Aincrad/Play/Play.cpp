@@ -98,7 +98,7 @@ void initialState(Sim& s){
         double x=3.82+1.07*(i%3);
         int k=add({x,4.75,.50},{.501,.481,.5},Material::Oak,7+i,0);
         if(i<2)add({x,4.75,1.45},{.449,.436,.451},Material::Oak,7+i,1,k);
-        else if(i==2)add({x,4.75,1.361},{.281,.281,.363},Material::Clay,7+i,1,k);
+        else if(i==2)add({x,4.75,1.361},{.294,.294,.36},Material::Clay,7+i,1,k);
         if(i==2)break;
     }
     Log l;
@@ -224,9 +224,9 @@ Hit Session::trace(V o,V dir,double limit,bool ignoreChest)const{
         Basis frame=b.basis();
         V u=frame.local(o-b.position)/b.scale,v=frame.local(d)/b.scale;
         double t=boxHit({},b.half,u,v,best.distance);
-        if(b.solid && t<best.distance){
+        if(const auto* solid=b.geometry();solid && t<best.distance){
             t=best.distance;
-            for(const auto& f:*b.solid)t=std::min(t,breakage::Face{f.a,f.b,f.c}.ray(u,v));
+            for(const auto& f:*solid)t=std::min(t,breakage::Face{f.a,f.b,f.c}.ray(u,v));
             check(t,b.material==Material::Oak?Species::Wood:Species::Ruin,int(i));
             continue;
         }
@@ -253,6 +253,29 @@ Hit Session::trace(V o,V dir,double limit,bool ignoreChest)const{
     }
     return best;
 }
+namespace {
+// Exact distance between the upright player's capsule and a clipped shell.
+// Endpoints, interior edge pairs and a through-face crossing cover the
+// possible closest features. The mesh and capsule are in the same space.
+bool touchesShell(const slice::Mesh& mesh,V low,V high,double radius){
+    const auto axis=high-low;
+    const double aa=dot(axis,axis),rr=radius*radius;
+    auto near=[&](V d){return dot(d,d)<rr;};
+    auto edge=[&](V a,V b){
+        const V v=b-a,w=low-a;
+        const double av=dot(axis,v),vv=dot(v,v),det=aa*vv-av*av;
+        const double t=det>1.e-14?sat((aa*dot(v,w)-av*dot(axis,w))/det):0.;
+        const auto q=a+v*t;
+        return near(q-closest(q,low,high));
+    };
+    for(const auto& f:mesh){
+        const breakage::Face face{f.a,f.b,f.c};
+        if(face.ray(low,axis)<=1. || near(face.nearest(low)-low) || near(face.nearest(high)-high) ||
+           edge(f.a,f.b) || edge(f.b,f.c) || edge(f.c,f.a))return true;
+    }
+    return false;
+}
+}
 bool Session::permitted(V p)const{
     for(const auto& landmark:waypoint::sites){
         const auto d=p+origin-landmark.statue();
@@ -263,10 +286,7 @@ bool Session::permitted(V p)const{
         if(length(p+Z*.86-part.p)>part.radius+1.2)continue;
         auto frame=slice::pose(part);
         const auto from=frame.local(p+Z*.24),to=frame.local(p+Z*1.64);
-        for(const auto& t:*part.faces){
-            const auto q=closest((t.a+t.b+t.c)/3.,from,to);
-            if(length(breakage::Face{t.a,t.b,t.c}.nearest(q)-q)<bodyRadius)return false;
-        }
+        if(touchesShell(*part.faces,from,to,bodyRadius))return false;
     }
     for(const auto& tree:sim.trees){
         if(tree.severed || tree.rootPos.z>p.z+bodyHeight || tree.rootPos.z+flora::treeHeightOf(tree.genome)<p.z)continue;
@@ -295,6 +315,13 @@ bool Session::permitted(V p)const{
        (chestSolid() && near(kept.chest.p,.791)))return false;
     for(const auto& b:sim.blocks){
         V h=b.extent();
+        if(const auto* mesh=b.geometry()){
+            if(length(p+Z*.86-b.position)>length(h)+1.2)continue;
+            const Pose pose{b.position,b.basis()};
+            const auto from=pose.local(p+Z*.24)/b.scale,to=pose.local(p+Z*1.64)/b.scale;
+            if(touchesShell(*mesh,from,to,bodyRadius/b.scale))return false;
+            continue;
+        }
         if(b.position.z+h.z<p.z+.21 || b.position.z-h.z>p.z+bodyHeight)continue;
         V q=b.basis().local(p+Z*std::clamp(b.position.z-p.z,.21,1.7)-b.position);
         if(std::abs(q.x)<h.x+.3 && std::abs(q.y)<h.y+.3 &&

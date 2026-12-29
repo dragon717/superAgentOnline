@@ -1,5 +1,6 @@
 #include "Play.h"
 #include "PlaneCut.h"
+#include "Draw.h"
 #include <cstring>
 #include <type_traits>
 namespace ain::play {
@@ -42,17 +43,19 @@ struct File {
         uint32_t count=mesh?uint32_t(mesh->size()):0;
         value(count);
         if(!ok || count<4 || count>breakage::Section::faceLimit){ok=false;return;}
+        // Attached trim can use the gameplay palette (e.g. DarkGold 43),
+        // beyond the 31 structural finishes. Accept exactly what we render
+        // and reject malformed geometry before committing either file.
+        auto face=[&](Tri& t){
+            tuple(t.a,t.b,t.c,t.tone);
+            if(!ok || t.tone<0. || t.tone>=dye::Last+1 || length(cross(t.b-t.a,t.c-t.a))<=1.e-10)ok=false;
+        };
         if(!loading){
-            for(auto t:*mesh)tuple(t.a,t.b,t.c,t.tone);
+            for(auto t:*mesh){face(t);if(!ok)return;}
             return;
         }
         slice::Mesh faces(count);
-        for(auto& t:faces){
-            tuple(t.a,t.b,t.c,t.tone);
-            if(!ok || t.tone<0. || t.tone>=31. || length(cross(t.b-t.a,t.c-t.a))<=1.e-10){
-                ok=false;return;
-            }
-        }
+        for(auto& t:faces){face(t);if(!ok)return;}
         mesh=std::make_shared<const slice::Mesh>(std::move(faces));
     }
     void encode(Session& game){
@@ -169,6 +172,11 @@ bool Session::saveMatter(const std::vector<uint8_t>& base,std::vector<uint8_t>& 
     std::vector<uint32_t> recut;
     for(uint32_t i=0;i<sim.blocks.size();i++)if(sim.blocks[i].solid)recut.push_back(i);
     if(!state.sections.empty() || !recut.empty())schema=2;
+    std::vector<uint32_t> followers;
+    for(uint32_t i=0;i<sim.blocks.size();++i)if(sim.blocks[i].carrier>=0)followers.push_back(i);
+    if(!followers.empty() || std::any_of(sim.residents.begin(),sim.residents.end(),[](const auto& r){
+        return r.health<100. || r.displaced;
+    }))schema=3;
     std::vector<uint32_t> ids;
     if(state.loss)for(const auto& h:*state.loss)ids.push_back(h.first);
     std::sort(ids.begin(),ids.end());
@@ -181,7 +189,7 @@ bool Session::saveMatter(const std::vector<uint8_t>& base,std::vector<uint8_t>& 
     auto trees=state.logs;
     f.size(trees,100000);
     for(auto& log:trees)f.tuple(log.id,log.root,log.tip,log.radius,log.creek,log.cut);
-    if(schema==2){
+    if(schema>=2){
         auto sections=state.sections;
         f.size(sections,breakage::Section::limit);
         for(auto& part:sections){
@@ -192,6 +200,17 @@ bool Session::saveMatter(const std::vector<uint8_t>& base,std::vector<uint8_t>& 
         for(auto i:recut){
             auto mesh=sim.blocks[i].solid;
             f.value(i);f.geometry(mesh);
+        }
+    }
+    if(schema>=3){
+        for(auto body:sim.residents)
+            f.tuple(body.foot,body.velocity,body.source,body.health,body.lastHit,body.landed,body.displaced,body.airborne);
+        f.size(followers,160);
+        for(auto i:followers){
+            int carrier=sim.blocks[i].carrier;
+            auto arm=sim.blocks[i].offset;
+            auto rotation=sim.blocks[i].bindAngle;
+            f.tuple(i,carrier,arm,rotation);
         }
     }
     if(!f.ok || out.size()>32u*1024*1024-4){out.clear();return false;}
@@ -206,7 +225,7 @@ bool Session::loadMatter(const std::vector<uint8_t>& base,const std::vector<uint
     auto copy=data;File f{copy,true};
     uint32_t formatTag=0,schema=0,signature=0,slot=0,count=0;
     f.tuple(formatTag,schema,signature,slot,count);
-    if(!f.ok || formatTag!=0x32444c57 || (schema!=1 && schema!=2) || signature!=catalogue->signature ||
+    if(!f.ok || formatTag!=0x32444c57 || schema<1 || schema>3 || signature!=catalogue->signature ||
        slot!=check(base,base.size()) || count>catalogue->entries.size()+32)return false;
     breakage::State restored;restored.loss=std::make_shared<breakage::Damage>();
     for(uint32_t i=0;i<count;++i){
@@ -229,7 +248,7 @@ bool Session::loadMatter(const std::vector<uint8_t>& base,const std::vector<uint
         log.born=sim.now-10.;log.landed=true;
     }
     std::vector<std::shared_ptr<const slice::Mesh>> solids(sim.blocks.size());
-    if(schema==2){
+    if(schema>=2){
         f.size(restored.sections,breakage::Section::limit);
         size_t total=0;
         for(auto& part:restored.sections){
@@ -252,8 +271,29 @@ bool Session::loadMatter(const std::vector<uint8_t>& base,const std::vector<uint
             if(!f.ok || slice::radius(*solids[i])>length(sim.blocks[i].half)+.001)return false;
         }
     }
+    decltype(sim.residents) bodies{};
+    std::vector<int> carriers(sim.blocks.size(),-1);
+    std::vector<V> offsets(sim.blocks.size()),rotations(sim.blocks.size());
+    if(schema>=3){
+        for(auto& body:bodies){
+            f.tuple(body.foot,body.velocity,body.source,body.health,body.lastHit,body.landed,body.displaced,body.airborne);
+            if(!f.ok || !(body.health>=0. && body.health<=100.) || length(body.foot)>1.e5 ||
+               length(body.source)>1.e5 || length(body.velocity)>100. || (body.airborne && !body.displaced) ||
+               (body.dead() && (body.airborne || !body.displaced || body.lastHit>sim.now+.001)))return false;
+        }
+        std::vector<uint32_t> followers;f.size(followers,160);
+        for(auto& i:followers){
+            f.value(i);if(!f.ok || i>=carriers.size() || carriers[i]>=0)return false;
+            f.tuple(carriers[i],offsets[i],rotations[i]);
+            if(!f.ok || carriers[i]<=int(i) || carriers[i]>=int(carriers.size()) || length(offsets[i])>12.)return false;
+        }
+    }
     if(!f.ok || f.cursor!=data.size()-4)return false;
-    for(size_t i=0;i<solids.size();++i)sim.blocks[i].solid=std::move(solids[i]);
+    sim.residents=bodies;
+    for(size_t i=0;i<solids.size();++i){
+        sim.blocks[i].solid=std::move(solids[i]);
+        sim.blocks[i].carrier=carriers[i];sim.blocks[i].offset=offsets[i];sim.blocks[i].bindAngle=rotations[i];
+    }
     sim.breakage=std::move(restored);
     return true;
 }

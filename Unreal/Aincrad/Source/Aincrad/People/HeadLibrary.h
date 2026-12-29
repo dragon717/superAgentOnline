@@ -64,9 +64,14 @@ struct FaceBase {
         return s;
     }
     void apply(Mesh& mesh,Local id,const BodyPose& p,double time,double enthusiasm,V target,
-               double observing=0.,const portrait::State* control=nullptr,bool fine=true)const{
+               double observing=0.,const portrait::State* control=nullptr,bool fine=true,double distress=0.)const{
         const bool manual=control && control->manual;
-        const auto state=manual?*control:live(id,p,time,enthusiasm,target,observing);
+        auto state=manual?*control:live(id,p,time,enthusiasm,target,observing);
+        if(!manual && distress>0.){
+            state.set(portrait::LowerBrow,int(64*distress));state.set(portrait::Squint,int(83*distress));
+            state.set(portrait::Depress,int(58*distress));state.set(portrait::Jaw,int(26*distress));
+            state.set(portrait::PullLeft,0);state.set(portrait::PullRight,0);
+        }
         const auto& part=detail[fine?0:1].face;
         const bool extend=continuousNeck(id,fine);
         const auto start=uint32_t(mesh.vertices.size());

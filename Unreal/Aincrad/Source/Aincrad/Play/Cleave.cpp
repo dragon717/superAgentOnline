@@ -18,12 +18,48 @@ slice::Mesh proxy(const breakage::Piece& p){
     else model.box({c,{}},h,0.);
     return std::move(model.w.parts.back().tris);
 }
+// A streamed column can have separate meshes for its shaft, capital and
+// collars. Carry only coaxial members that are touching and wholly above
+// the stroke. A nearby pillar or a lintel crossing the shaft stays separate.
+std::vector<breakage::Id> columnTop(const breakage::Catalog& catalogue,const breakage::State& state,
+                                   const breakage::Piece& shaft,const slice::Fan& stroke,slice::Mesh& mesh){
+    const auto h=shaft.half(),c=shaft.centre();
+    if(stroke.n.z<.4 || h.z<.72 || h.z<1.2*std::max(h.x,h.y) ||
+       (shaft.kind!=Kind::Stone && shaft.kind!=Kind::Wood))return {};
+    std::vector<breakage::Id> found;
+    catalogue.visit(shaft.low(),shaft.high()+Z*9.,[&](auto id,const auto& other){
+        if(id>=catalogue.plantBase || state.broken(id) || other.kind!=shaft.kind)return;
+        const auto half=other.half();
+        if(length(flat(other.centre()-c))>.04 || half.x>h.x*1.4 || half.y>h.y*1.4 ||
+           other.high().z>shaft.high().z+9. || other.high().z<shaft.high().z-.35)return;
+        const auto n=stroke.n;
+        const double span=std::abs(n.x)*half.x+std::abs(n.y)*half.y+std::abs(n.z)*half.z;
+        if(dot(other.centre()-stroke.plane,n)>span+.002)found.push_back(id);
+    });
+    std::sort(found.begin(),found.end(),[&](auto a,auto b){
+        const auto za=catalogue.find(a)->lo[2],zb=catalogue.find(b)->lo[2];
+        return za==zb?a<b:za<zb;
+    });
+    double top=shaft.high().z;
+    size_t added=0;
+    for(const auto id:found){
+        const auto& part=*catalogue.find(id);
+        if(part.low().z>top+.045)break;
+        const auto it=catalogue.surfaces.find(id);
+        if(it==catalogue.surfaces.end() || it->second.empty() || mesh.size()+it->second.size()>Section::faceLimit)continue;
+        for(const auto& f:it->second)mesh.push_back({f.a,f.b,f.c,f.tone});
+        found[added++]=id;top=std::max(top,part.high().z);
+    }
+    found.resize(added);
+    return found;
 }
-int Session::splitWorld(V start,V r0,V r1,V& contact){
+}
+int Session::splitWorld(V start,V r0,V r1,V& contact,double inclination){
     auto& damage=sim.breakage;
     auto& pieces=damage.sections;
-    const slice::Fan fan(start,r0,r1);
+    const slice::Fan sweep(start,r0,r1);
     const auto anchor=contact;
+    const auto fan=sweep.through(anchor,inclination);
     int made=0;
     double best=1.e6;
     bool wood=false;
@@ -47,9 +83,12 @@ int Session::splitWorld(V start,V r0,V r1,V& contact){
         total=next;
         auto a=slice::shard(halves[0],body,fan,-1.,sim.now);
         auto b=slice::shard(halves[1],body,fan, 1.,sim.now);
-        if(old<0 && body.kind==Kind::Tree && std::abs(fan.n.z)>.25){
+        if(old<0 && ((inclination>0. && fan.n.z>.4) || (body.kind==Kind::Tree && std::abs(fan.n.z)>.25))){
             auto& lower=a.p.z<b.p.z?a:b;
+            auto& upper=a.p.z<b.p.z?b:a;
             lower.resting=true;lower.v=lower.spin={};
+            upper.v=unit(r1-r0)*3.2+fan.n*1.84+fan.forward*.9;
+            upper.spin={.8,-1.2,.43};
         }
         if(old>=0)pieces[old]=std::move(a);
         else pieces.push_back(std::move(a));
@@ -63,34 +102,40 @@ int Session::splitWorld(V start,V r0,V r1,V& contact){
     const int initial=int(pieces.size());
     for(int i=0;i<initial;i++){
         const auto& part=pieces[i];
-        if(length(part.p-anchor)>11.+part.radius || std::abs(dot(part.p-start,fan.n))>part.radius)continue;
+        if(length(part.p-anchor)>11.+part.radius || std::abs(dot(part.p-fan.plane,fan.n))>part.radius)continue;
         const auto pose=slice::pose(part);
         slice::Mesh mesh;
         for(const auto& f:*part.faces)mesh.push_back({pose.at(f.a),pose.at(f.b),pose.at(f.c),f.tone});
         if(bisect(mesh,part,i) && damage.loss)
             damage.loss=std::make_shared<breakage::Damage>(*damage.loss);
     }
+    const double depthRange=inclination>0.?std::clamp(length(anchor-start)*.46,2.5,8.):11.;
     auto cut=[&](uint32_t id,const breakage::Piece& part){
         if(damage.broken(id) || part.kind==Kind::Grass || part.kind==Kind::Shrub ||
-           part.kind==Kind::Bridge || length(part.closest(anchor)-anchor)>11.)return;
+           part.kind==Kind::Bridge || length(part.closest(anchor)-anchor)>depthRange)return;
         const auto h=part.half();
         const double span=std::abs(fan.n.x)*h.x+std::abs(fan.n.y)*h.y+std::abs(fan.n.z)*h.z;
-        if(span<.018 || std::abs(dot(part.centre()-start,fan.n))>span-.016)return;
+        if(span<.018 || std::abs(dot(part.centre()-fan.plane,fan.n))>span-.016)return;
         const auto centre=part.centre();
         if(destruct::isProtectedLocalAnchor(centre))return;
-        Section body;body.owner=id;body.kind=part.kind;
+        Section body;body.owner=id;body.kind=part.kind;body.p=centre;
         body.creek=std::abs(centre.x-310.)<170. && std::abs(centre.y-1507.)<170.;
         slice::Mesh mesh;
+        std::vector<breakage::Id> carried;
         if(catalogue && id<catalogue->plantBase){
             auto it=catalogue->surfaces.find(id);
             if(it==catalogue->surfaces.end() || it->second.size()>Section::faceLimit)return;
             mesh.reserve(it->second.size());
             for(const auto& f:it->second)mesh.push_back({f.a,f.b,f.c,f.tone});
+            if(inclination>0.)carried=columnTop(*catalogue,damage,part,fan,mesh);
         }else mesh=proxy(part);
         if(!bisect(mesh,body))return;
-        damage.damage(id,1.,body.creek);
-        auto& h0=damage.loss->at(id);
-        h0.at=sim.now;h0.azimuth=float(std::atan2(fan.forward.x,fan.forward.y));
+        carried.push_back(id);
+        for(auto owner:carried){
+            damage.damage(owner,1.,body.creek);
+            auto& h0=damage.loss->at(owner);
+            h0.at=sim.now;h0.azimuth=float(std::atan2(sweep.forward.x,sweep.forward.y));
+        }
     };
     if(catalogue){
         const V reach{11,11,11};
@@ -144,7 +189,7 @@ void drawSections(Model& g,const Session& s){
         const double after=s.sim.now-part.born;
         for(const auto& tri:*part.faces){
             const double surface=tri.tone==0.?shade(finish,.66):tri.tone!=1.?tri.tone:
-                after<.14?shade(Flare,.9-.62*after/.14):shade(wood?Grain:Marble,.85);
+                after<.1?shade(Flare,.9-.62*after/.1):shade(wood?FreshWood:FreshStone,.85);
             g.tri(pose.at(tri.a),pose.at(tri.b),pose.at(tri.c),surface);
         }
     }

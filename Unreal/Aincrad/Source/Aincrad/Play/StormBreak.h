@@ -4,7 +4,7 @@ namespace ain::play::storm {
 // The broken shell is stored in existing serializable Blocks. Negative tier
 // is reserved for individual boards and cannot participate in arch support.
 inline bool isPlank(const Block& b){return b.material==Material::Oak&&b.tier==-2;}
-inline bool breakCrate(Session& s,int id,V hit){
+inline bool breakCrate(Session& s,int id,V hit,Element cause=Element::Water){
     if(id<0||id>=int(s.sim.blocks.size()))return false;
     Block old=s.sim.blocks[id];
     if(old.material!=Material::Oak||isPlank(old)||length(old.cut)>.01||
@@ -31,7 +31,8 @@ inline bool breakCrate(Session& s,int id,V hit){
     for(const auto& part:parts)volume+=part.half.x*part.half.y*part.half.z;
     for(int k=0;k<n;k++){
         Block b=old;
-        b.half=parts[k].half;b.position=old.position+basis.world(parts[k].center);
+        b.half=parts[k].half;b.position=old.position+basis.world(parts[k].center)*old.scale;
+        b.carrier=-1;b.stress=0;
         b.base=b.position;b.from=b.to=-1;b.tier=-2;
         b.free=true;b.resting=false;b.integrity=.13;
         b.mass=old.mass*b.half.x*b.half.y*b.half.z/volume;
@@ -41,7 +42,7 @@ inline bool breakCrate(Session& s,int id,V hit){
         b.spin=k==0?V{}:V{1.9*std::sin(k*5.),2.5*std::cos(k),1.8*std::sin(k)}*(force*.86);
         if(k==0)list[id]=b;else list.push_back(b);
     }
-    s.emit(Sound::Timber,hit,.9,id,Element::Water);
+    s.emit(Sound::Timber,hit,cause==Element::Water?.9:.48,id,cause);
     return true;
 }
 inline void plank(Model& g,const Block& b){
