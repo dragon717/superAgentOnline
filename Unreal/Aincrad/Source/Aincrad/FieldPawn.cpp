@@ -1,8 +1,6 @@
 #include "FieldPawn.h"
-#if PLATFORM_MAC && !UE_BUILD_SHIPPING
 #include "DynamicRHI.h"
 #include "RenderTimer.h"
-#endif
 #include "InputRecovery.h"
 #include "UnrealClient.h"
 #include "HAL/PlatformMisc.h"
@@ -86,8 +84,6 @@
 #if AINCRAD_VISIONOS
 #include "Vision/FieldState.h"
 #elif defined(SAO_UI_REHEARSAL)
-#include "RenderTimer.h"
-#include "DynamicRHI.h"
 #include "ImageUtils.h"
 #include "Vision/SpatialPane.h"
 #include "Vision/Battle.h"
@@ -467,7 +463,8 @@ void AFieldPawn::BeginPlay(){
     auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Runtime/FieldLight/M_PanelDesk.M_PanelDesk"));
     if(!Material)Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Runtime/M_Glass.M_Glass"));
 #else
-    auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Runtime/M_Glass.M_Glass"));
+    auto* Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Runtime/FieldLight/M_PanelSpatial.M_PanelSpatial"));
+    if(!Material)Material=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Runtime/M_Glass.M_Glass"));
 #endif
     if(!Finish||!Material){UE_LOG(LogTemp,Error,TEXT("SAO missing runtime materials"));return;}
 #if AINCRAD_VISIONOS
@@ -684,6 +681,10 @@ void AFieldPawn::Desktop(float Dt,APlayerController* PC){
                 const auto from=LocalMetres(At),direction=ain::unit(LocalMetres(Ray));
                 id=UI.selectRay(from,direction);
 #if !SAO_SPATIAL_UI
+                if(field::ArmWindows::handle(id) && !UI.pointerOnRail && !UI.chart.panning){
+                    const double wheel=double(pressed(EKeys::MouseScrollDown))-double(pressed(EKeys::MouseScrollUp));
+                    if(wheel!=0.)UI.windows.push(field::ArmWindows::layer(id),wheel*.04);
+                }
                 if(field::ArmWindows::handle(id) && leftMouse){
                     ain::V hit;const auto layer=field::ArmWindows::layer(id);
                     if(UI.projectRay(layer,from,direction,hit))

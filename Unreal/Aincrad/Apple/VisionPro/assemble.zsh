@@ -36,7 +36,9 @@ if [[ "${SAO_USE_STAGED:-0}" != 1 ]];then
     # The cooker invokes a separate ValidatePlatforms UBT process. It needs
     # the same lock policy as the editor build or another target makes xros
     # disappear from the platform list during a cook.
-    UBT_EXTRA_ARGS="${UBT_EXTRA_ARGS:-} -WaitMutex" "$engine/Build/BatchFiles/RunUAT.sh" -WaitForUATMutex BuildCookRun -project="$root/Aincrad.uproject" -target=Aincrad -unattended -nop4 -platform=VisionOS -clientconfig="$cfg" -skipbuildeditor -nocompileeditor -cook -map=/Engine/Maps/Entry -stage -pak -iostore -skippackage -NoCodeSign -xcodebuildoptions=CODE_SIGNING_ALLOWED=NO -utf8output
+    # This app ships IoStore containers. Cook locally so a clean project
+    # never waits on an uninitialised Zen oplog or a nonlocal interface.
+    UBT_EXTRA_ARGS="${UBT_EXTRA_ARGS:-} -WaitMutex" "$engine/Build/BatchFiles/RunUAT.sh" -WaitForUATMutex BuildCookRun -project="$root/Aincrad.uproject" -target=Aincrad -unattended -nop4 -platform=VisionOS -clientconfig="$cfg" -skipbuildeditor -nocompileeditor -cook -AdditionalCookerOptions=-SkipZenStore -map=/Engine/Maps/Entry -stage -pak -iostore -skippackage -NoCodeSign -xcodebuildoptions=CODE_SIGNING_ALLOWED=NO -utf8output
     [[ -d "$stage/cookeddata" ]] && touch "$stage/.sao-cooked-$cfg"
   fi
 fi
@@ -63,9 +65,9 @@ for model in Look{0..5}; do
 done
 # The signed output is incremental. Drop retired packaged character files
 # when their source disappears, keeping the independent plant cache intact.
-models=(Grove Motion ResidentHeads Traveler0Left Traveler0Right Traveler1Left Traveler1Right AdaFace AdaHair SmithHair Traveler0 Traveler1)
+models=(Grove RealTrees Motion ResidentHeads Traveler0Left Traveler0Right Traveler1Left Traveler1Right AdaFace AdaHair SmithHair Traveler0 Traveler1)
 for previous in "$dest"/People/*.bin(N);do
-  [[ "${previous:t}" == Plants.bin || -f "$root/Art/People/${previous:t}" ]] || /bin/rm -f "$previous"
+  [[ "${previous:t}" == Plants.bin || "${previous:t}" == Vines.bin || -f "$root/Art/People/${previous:t}" ]] || /bin/rm -f "$previous"
 done
 for model in "${models[@]}";do
   ditto "$root/Art/People/$model.bin" "$dest/People/$model.bin"

@@ -10,9 +10,9 @@
 namespace SAOSurface {
 struct Uniform {
     simd_float4x4 clip,relative;
-    simd_float4 eye,entrance,tuning,wave,tint;
+    simd_float4 eye,entrance,tuning,wave,tint,sun,light;
 };
-static_assert(sizeof(Uniform)==208);
+static_assert(sizeof(Uniform)==240);
 inline bool fits(MTLViewport v,id<MTLTexture> t){
     return t && v.originX>=0 && v.originY>=0 && v.width>0 && v.height>0 &&
         v.originX+v.width<=t.width && v.originY+v.height<=t.height;
@@ -26,10 +26,12 @@ inline Uniform parameters(const Eye& eye,const Frame& state,MTLViewport v){
     u.wave=simd_make_float4(state.radius,state.width,state.sky,state.hasGrid?1.f:0.f);
     u.tuning=simd_make_float4(state.blur,state.blurMix,state.bend,state.response);
     u.tint=simd_make_float4(state.tint[0],state.tint[1],state.tint[2],0.f);
+    u.sun=simd_make_float4(state.sun[0],state.sun[1],state.sun[2],state.sun[3]);
+    u.light=simd_make_float4(state.light[0],state.light[1],state.light[2],0.f);
     return u;
 }
 struct Renderer {
-    id<MTLRenderPipelineState> opaque=nil,window=nil,sheet=nil,tracking=nil;
+    id<MTLRenderPipelineState> resolve=nil,resolveBare=nil,alphaOnly=nil,opaque=nil,window=nil,sheet=nil,tracking=nil;
     id<MTLDepthStencilState> keep=nil,replace=nil,front=nil,visible=nil;
     id<MTLTexture> ink=nil,letters=nil;
     id<MTLBuffer> vertices=nil,indices=nil,tiles=nil;
@@ -39,15 +41,15 @@ struct Renderer {
     MTLPixelFormat colorFormat=MTLPixelFormatInvalid,depthFormat=MTLPixelFormatInvalid,areaFormat=MTLPixelFormatInvalid;
     bool configure(id<MTLLibrary> library,MTLPixelFormat color,MTLPixelFormat depth,MTLPixelFormat area){
         if(!library)return false;
-        if(opaque && window && sheet && colorFormat==color && depthFormat==depth && areaFormat==area)return true;
+        if(alphaOnly && opaque && window && sheet && colorFormat==color && depthFormat==depth && areaFormat==area)return true;
         id<MTLDevice> device=library.device;
         colorFormat=color;depthFormat=depth;areaFormat=area;
-        auto pipeline=[&](NSString* vs,NSString* fs,bool blend,bool alpha,bool ids){
+        auto pipeline=[&](NSString* vs,NSString* fs,bool blend,bool alpha,bool ids,bool noDepth=false){
             auto p=[MTLRenderPipelineDescriptor new];
             p.label=fs;
             p.vertexFunction=[library newFunctionWithName:vs];
             p.fragmentFunction=[library newFunctionWithName:fs];
-            p.depthAttachmentPixelFormat=depth;
+            p.depthAttachmentPixelFormat=noDepth?MTLPixelFormatInvalid:depth;
             auto target=p.colorAttachments[0];
             target.pixelFormat=ids?area:color;
             if(alpha)target.writeMask=MTLColorWriteMaskAlpha;
@@ -70,6 +72,9 @@ struct Renderer {
         replace=test(true,MTLCompareFunctionAlways);
         front=test(true,MTLCompareFunctionGreaterEqual);
         visible=test(false,MTLCompareFunctionGreaterEqual);
+        resolve=pipeline(@"stageVS",@"fieldFS",false,false,false);
+        resolveBare=pipeline(@"stageVS",@"fieldFS",false,false,false,true);
+        alphaOnly=pipeline(@"stageVS",@"opaqueFS",false,true,false,true);
         opaque=pipeline(@"stageVS",@"opaqueFS",false,true,false);
         window=pipeline(@"stageVS",@"windowFS",false,false,false);
         sheet=pipeline(@"sheetVS",@"sheetFS",true,false,false);
@@ -156,13 +161,31 @@ struct Renderer {
         [enc setFragmentBytes:values length:sizeof(values) atIndex:0];
         draw(enc,u);
     }
+    // The UE colour and depth already exist. Missing UI inputs must never
+    // punch alpha holes in a confirmed field or replace the previous depth.
+    bool seal(id<MTLCommandBuffer> command,id<MTLTexture> color){
+        if(!alphaOnly || !command || !color || color.sampleCount!=1 || color.pixelFormat!=colorFormat)return false;
+        auto pass=[MTLRenderPassDescriptor renderPassDescriptor];
+        auto target=pass.colorAttachments[0];target.texture=color;
+        target.loadAction=MTLLoadActionLoad;target.storeAction=MTLStoreActionStore;
+        auto enc=[command renderCommandEncoderWithDescriptor:pass];
+        if(!enc)return false;
+        enc.label=@"SAO field opacity";
+        [enc setRenderPipelineState:alphaOnly];
+        [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [enc endEncoding];
+        return true;
+    }
     bool encode(id<MTLCommandBuffer> command,id<MTLTexture> world,id<MTLTexture> sceneDepth,id<MTLTexture> color,id<MTLTexture> depth,
-                const Frame& state,const Eye* eyes,const MTLViewport* views,int count){
+                const Frame& state,const Eye* eyes,const MTLViewport* views,int count,bool resolveField=false){
         if(!world || world==color || !color || !depth || !opaque || !window || !sheet ||
            world.textureType!=MTLTextureType2D || color.textureType!=MTLTextureType2D ||
            depth.textureType!=MTLTextureType2D || color.sampleCount!=1 || world.sampleCount!=1 ||
            depth.sampleCount!=1 || color.width!=depth.width || color.height!=depth.height ||
            world.framebufferOnly || (world.usage!=MTLTextureUsageUnknown && !(world.usage&MTLTextureUsageShaderRead)))return false;
+        if(resolveField && (state.portal || !resolve || !resolveBare || world.pixelFormat!=color.pixelFormat ||
+                            world.width!=color.width || world.height!=color.height))return false;
+        if(!resolveField && !state.portal && (!state.mesh || state.mesh->indices.empty()))return seal(command,color);
         const bool waiting=state.portal && !state.arriving;
         if(state.arriving && (!sceneDepth || sceneDepth==depth || sceneDepth.sampleCount!=1 ||
             sceneDepth.textureType!=MTLTextureType2D || sceneDepth.framebufferOnly ||
@@ -174,11 +197,13 @@ struct Renderer {
         auto target=pass.colorAttachments[0];target.texture=color;
         // While the player decides, clear BOTH eyes to system passthrough.
         // The world may already be loaded, but it contributes no colour or depth.
-        target.loadAction=waiting?MTLLoadActionClear:MTLLoadActionLoad;
-        target.clearColor=MTLClearColorMake(0.,0.,0.,0.);target.storeAction=MTLStoreActionStore;
-        pass.depthAttachment.texture=depth;
-        pass.depthAttachment.loadAction=waiting?MTLLoadActionClear:MTLLoadActionLoad;
-        pass.depthAttachment.clearDepth=0.;pass.depthAttachment.storeAction=MTLStoreActionStore;
+        target.loadAction=(waiting || resolveField)?MTLLoadActionClear:MTLLoadActionLoad;
+        target.clearColor=MTLClearColorMake(0.,0.,0.,resolveField?1.:0.);target.storeAction=MTLStoreActionStore;
+        if(!resolveField || show){
+            pass.depthAttachment.texture=depth;
+            pass.depthAttachment.loadAction=waiting?MTLLoadActionClear:MTLLoadActionLoad;
+            pass.depthAttachment.clearDepth=0.;pass.depthAttachment.storeAction=MTLStoreActionStore;
+        }
         auto enc=[command renderCommandEncoderWithDescriptor:pass];
         if(!enc)return false;
         enc.label=@"SAO mixed entry and glass";
@@ -188,7 +213,8 @@ struct Renderer {
             [enc setScissorRect:MTLScissorRect{NSUInteger(v.originX),NSUInteger(v.originY),NSUInteger(v.width),NSUInteger(v.height)}];
             [enc setFragmentBytes:&u length:sizeof(u) atIndex:0];[enc setFragmentTexture:world atIndex:0];
             if(!state.portal){
-                [enc setDepthStencilState:keep];[enc setRenderPipelineState:opaque];
+                if(!resolveField || show)[enc setDepthStencilState:keep];
+                [enc setRenderPipelineState:resolveField?(show?resolve:resolveBare):opaque];
                 [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
             }else if(state.arriving){
                 [enc setDepthStencilState:replace];[enc setRenderPipelineState:window];

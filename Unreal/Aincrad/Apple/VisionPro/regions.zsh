@@ -24,10 +24,30 @@ if (( rebuild ));then
   [[ -s "$pack.$$.tmp" && -s "$flora.$$.tmp" ]]
   mv -f "$flora.$$.tmp" "$flora"
   mv -f "$pack.$$.tmp" "$pack"
+  rm -f "$program"
+  trap - EXIT
 fi
 if [[ -n "${1:-}" ]];then
   [[ -d "$1" && "$1" == *.app ]] || exit 2
   ditto "$pack" "$1/Field.regions"
   mkdir -p "$1/People"
   ditto "$flora" "$1/People/Plants.bin"
+  # Vines depend on the very same placement table and the current field geometry.
+  # The baker validates all part counts, indices and bridge clearance before publishing.
+  vines="$folder/Vines.bin"
+  baker="$root/Design/Environment/Vines/bake_vines.cpp"
+  inputs=("$baker" "$src"/Play/{LivingVine,Plants,Play}.h "$src"/Spatial/{Space,Geography}.h "$flora")
+  revision=$(shasum -a 256 "${inputs[@]}" | shasum -a 256 | cut -d' ' -f1)
+  if [[ ! -s "$vines" || ! -s "$vines.sha256" || "$(cat "$vines.sha256")" != "$revision $(shasum -a 256 "$vines" | cut -d' ' -f1)" ]]; then
+    export SDKROOT="$(xcrun --sdk macosx --show-sdk-path)"
+    unset XROS_DEPLOYMENT_TARGET IPHONEOS_DEPLOYMENT_TARGET
+    tmp=$(mktemp -d "$folder/.vines.XXXXXXXX")
+    trap 'rm -f "$tmp/bake" "$tmp/Vines.bin" "$tmp/sha256";rmdir "$tmp"' EXIT
+    xcrun --sdk macosx clang++ -std=c++17 -O2 -arch arm64 -isysroot "$SDKROOT" -I"$src" "$baker" -o "$tmp/bake"
+    "$tmp/bake" "$flora" "$tmp/Vines.bin"
+    print "$revision $(shasum -a 256 "$tmp/Vines.bin" | cut -d' ' -f1)" > "$tmp/sha256"
+    mv -f "$tmp/Vines.bin" "$vines"
+    mv -f "$tmp/sha256" "$vines.sha256"
+  fi
+  ditto "$vines" "$1/People/Vines.bin"
 fi

@@ -108,20 +108,28 @@ void PublishOptics(FFieldRuntime& L){
             const auto& ink=UI.panels[k];
             auto b=UI.display(ink);if(b.opacity<.15 && b.id!=5)continue;
             const bool active=Interface::control(b.id) && UI.interactive(ink);
-            if((b.id==5 || b.id==90) && !active)continue;
+            if((b.id==5 || b.id==90 || field::ArmWindows::grip(b.id)) && !active)continue;
             double dx=(b.x-800.)/b.density(),dy=(450.-b.y)/b.density();
             if(Interface::slider(b.id) && active){
                 panel(UI.frameFor(b.id),b.cylinder,dx,dy-Interface::railOffset(b.id)/b.density(),b.w/b.density(),46./b.density(),
                     23./b.density(),0,uint32(b.id),true,field::glass::depth(b));
             }
             panel(UI.frameFor(b.id),b.cylinder,dx,dy,b.w/b.density(),b.h/b.density(),
-                b.radius/b.density(),V.Lifts[b.id],active&&!Interface::slider(b.id)?uint32(b.id):0,b.id==5 || b.id==90,field::glass::depth(b));
+                b.radius/b.density(),V.Lifts[b.id],active&&!Interface::slider(b.id)?uint32(b.id):0,b.id==5 || b.id==90 || field::ArmWindows::grip(b.id),field::glass::depth(b));
         }
     }
     SAOOptics::FPresentation presentation;
     if(V.Optics->CompositesGlass()){
         auto sheet=std::make_shared<SAOSurface::Frame>();
         sheet->rescue=rescue;
+        if(S.mode==Entry::Field && L.Lighting && L.Lighting->Sun){
+            const auto* key=L.Lighting->Sun;
+            const auto sun=UI.plane.r.local(unit(LocalMetres(-key->GetForwardVector())));
+            const auto color=key->GetLightColor();
+            sheet->sun[0]=sun.x;sheet->sun[1]=sun.y;sheet->sun[2]=sun.z;
+            sheet->sun[3]=FMath::Clamp(float(key->Intensity/4.19f),0.f,1.5f);
+            sheet->light[0]=color.R;sheet->light[1]=color.G;sheet->light[2]=color.B;
+        }
         if(S.mode==Entry::Field || S.arrival.enabled)field::glass::setTint(*sheet,S.kept.glass);
         if(rescue || (!V.Kit.bodyVisible && UI.count>0 && S.hasTracking && V.Problem==EFieldHint::Clear)){
             sheet->mesh=V.GlassShape;sheet->ink=V.Atlas.base;sheet->patches=V.Atlas.changes;

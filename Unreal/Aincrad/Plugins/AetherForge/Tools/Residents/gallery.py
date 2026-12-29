@@ -116,18 +116,24 @@ def make_room(root,c,levels,reducer):
     for p in c.outfit:parts.append(reducer.simplify(p,max(180,int(len(p.f)*.12))))
     write_glb(folder/(name+'.overview.glb'),name,parts)
     return catalogue(c,parts)
+def publish_role(target,c,levels,reducer):
+    from cloth_bind import Map
+    entry=make_room(target,c,levels,reducer)
+    Map(target,c.code,af=c,record=entry).save()
+    return entry
+
+def index(rows):
+    ordered=sorted(rows,key=lambda x:(x['id']!='A02',x['id']))
+    return encode(dict(version=1,units='m',source='AetherForge',items=ordered))+b'\n'
+
 def publish(base,target):
     target=Path(target)
     if target.exists():raise FileExistsError(target)
     target.mkdir(parents=True)
     rows=[]
     def emit(c,levels,reducer):
-        entry=make_room(target,c,levels,reducer)
-        from cloth_bind import Map
-        Map(target,c.code,af=c,record=entry).save()
-        rows.append(entry)
+        rows.append(publish_role(target,c,levels,reducer))
     build(base,target,emit)
-    rows.sort(key=lambda x:(x['id']!='A02',x['id']))
-    (target/'residents/index.json').write_bytes(encode(dict(version=1,units='m',source='AetherForge',items=rows))+b'\n')
+    (target/'residents/index.json').write_bytes(index(rows))
 if __name__=='__main__':
     publish(Path(sys.argv[1]),Path(sys.argv[2]))

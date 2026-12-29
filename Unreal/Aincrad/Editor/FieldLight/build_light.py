@@ -196,3 +196,6 @@ for folder in ('FoliageR8','FloraR9'):
         save(mi)
         instances+=1
 u.log('FIELD_FINISH masters=%d instances=%d'%(len(masters)+1,instances))
+
+# Add pane light only after the receiver materials have their original finish.
+import panel_light

@@ -23,5 +23,7 @@ inline bool intersect(V from,V dir,double radius,V& at,double limit=3.67){
 }
 // Reach is independent of the curvature used for UVs and hit testing.
 inline constexpr double menuDepth=.48;
+inline constexpr double closest=.30,farthest=.86;
+inline double distance(double metres){return std::clamp(metres,closest,farthest);}
 inline constexpr double menuRadius=.70;
 } // namespace ain::play::arc

@@ -26,7 +26,30 @@ extern "C" void SAOHoverEye(unsigned frame,int eye,const void* data,unsigned cou
     pending.count[eye]=count;
     pending.seen[eye]=true;pending.views[eye]=view;pending.sheet=sheet;
 }
-extern "C" void SAOEncodeHover(void* raw,void* command,void* buffer,void* zbuffer){
+// Called immediately before UE's optional intermediate colour blit. Keep
+// the original path for a different format, layout, missing eye or portal.
+extern "C" bool SAOResolveField(void* raw,void* source,void* target){
+    if(!raw || !source || !target || source==target)return false;
+    if(@available(visionOS 26.0,*)){
+        auto src=(__bridge id<MTLTexture>)source;
+        auto dst=(__bridge id<MTLTexture>)target;
+        if(src.pixelFormat!=MTLPixelFormatBGRA8Unorm_sRGB || dst.pixelFormat!=src.pixelFormat ||
+           src.width!=dst.width || src.height!=dst.height || src.framebufferOnly ||
+           src.textureType!=MTLTextureType2D || dst.textureType!=MTLTextureType2D ||
+           src.sampleCount!=1 || dst.sampleCount!=1 || !(src.usage&MTLTextureUsageShaderRead))return false;
+        auto d=(cp_drawable_t)raw;
+        if(cp_drawable_get_view_count(d)!=2 || cp_drawable_get_texture_count(d)!=1)return false;
+        for(int i=0;i<2;i++){
+            auto map=cp_view_get_view_texture_map(cp_drawable_get_view(d,i));
+            if(cp_view_texture_map_get_texture_index(map)!=0 || cp_view_texture_map_get_slice_index(map)!=0 ||
+               !SAOSurface::fits(cp_view_texture_map_get_viewport(map),src))return false;
+        }
+        std::lock_guard guard(lock);
+        return pending.seen[0] && pending.seen[1] && pending.sheet && !pending.sheet->portal;
+    }
+    return false;
+}
+extern "C" void SAOEncodeHover(void* raw,void* command,void* buffer,void* zbuffer,bool direct){
     Pair current;
     { std::lock_guard guard(lock);current=std::move(pending);pending={}; }
     if(!raw||!command)return;
@@ -68,16 +91,36 @@ extern "C" void SAOEncodeHover(void* raw,void* command,void* buffer,void* zbuffe
         // Turning off system hover must never turn off room compositing or UI.
         bool painted=false;
         const bool stereo=current.seen[0] && current.seen[1] && current.sheet;
-        if(stereo && color && depth && renderer.configure(lib,color.pixelFormat,depth.pixelFormat,
-                                                          tex?tex.pixelFormat:MTLPixelFormatInvalid)){
-            painted=renderer.encode(cb,world,distances,color,depth,*current.sheet,current.views,views,2);
+        static SAOSurface::Immersion immersion;
+        if(immersion.update(current.sheet.get(),stereo)){
+            const bool inWorld=immersion.field;
+            dispatch_async(dispatch_get_main_queue(),^{
+                [NSNotificationCenter.defaultCenter postNotificationName:@"SAOFieldImmersion" object:@(inWorld)];
+            });
+        }
+        const bool ready=color && depth && renderer.configure(lib,color.pixelFormat,depth.pixelFormat,
+                                                              tex?tex.pixelFormat:MTLPixelFormatInvalid);
+        if(ready && stereo){
+            painted=renderer.encode(cb,world,distances,color,depth,*current.sheet,current.views,views,2,direct);
+        }
+        if(direct && !painted){
+            // An encoding failure cannot leave an uninitialised drawable.
+            auto fallback=[cb blitCommandEncoder];
+            [fallback copyFromTexture:world toTexture:color];
+            [fallback endEncoding];
+        }
+        if(immersion.field && !painted){
+            const bool sealed=ready && renderer.seal(cb,color);
+            static unsigned misses=0;
+            if(++misses<=3 || !(misses%120))
+                NSLog(@"[SAO] field.missing=%u eyes=%d%d opacity=%d",misses,current.seen[0],current.seen[1],sealed);
         }
         static int report=-1;
         int state=painted?(current.sheet->portal?1:2):0;
         if(stereo && state!=report){
             report=state;
-            NSLog(@"[SAO] glass.stereo stage=%d source=%lux%lu usage=%lu tracking=%d",state,
-                  (unsigned long)world.width,(unsigned long)world.height,(unsigned long)world.usage,tex!=nil);
+            NSLog(@"[SAO] glass.stereo stage=%d source=%lux%lu usage=%lu tracking=%d resolved=%d",state,
+                  (unsigned long)world.width,(unsigned long)world.height,(unsigned long)world.usage,tex!=nil,direct);
         }
         if(!tex || tex.width!=depth.width || tex.height!=depth.height)return;
         uint32_t values[SAO_CONTROL_CAPACITY]={};
@@ -103,11 +146,15 @@ extern "C" void SAOEncodeHover(void* raw,void* command,void* buffer,void* zbuffe
         target.clearColor=MTLClearColorMake(0,0,0,0);target.storeAction=MTLStoreActionStore;
         // Re-test against the depth just written by the same triangles.
         // A foreground object cannot receive a hidden button's gaze effect.
-        pass.depthAttachment.texture=depth;
-        pass.depthAttachment.loadAction=MTLLoadActionLoad;pass.depthAttachment.storeAction=MTLStoreActionStore;
+        const bool regions=menu || current.count[0] || current.count[1];
+        if(regions){
+            pass.depthAttachment.texture=depth;
+            pass.depthAttachment.loadAction=MTLLoadActionLoad;pass.depthAttachment.storeAction=MTLStoreActionStore;
+        }
         auto enc=[cb renderCommandEncoderWithDescriptor:pass];
         if(!enc)return;
         enc.label=@"SAO tracking areas";
+        if(!regions){[enc endEncoding];return;}
         for(int eye=0;eye<2;++eye){
             auto v=views[eye];if(!SAOSurface::fits(v,tex))continue;
             [enc setViewport:v];

@@ -29,7 +29,18 @@ m=pathlib.Path(sys.argv[1])
 s=(m/'MetalViewport.cpp').read_text()
 key='cp_drawable_encode_present(VisionOSParams.SwiftDrawable, (__bridge id<MTLCommandBuffer>)FinalCommandBuffer->GetMTLCmdBuffer());'
 assert s.count(key)==1
-pathlib.Path('Viewport.cpp').write_text('extern "C" void SAOEncodeHover(void*,void*,void*,void*);\n'+s.replace("if (VisionOSParams.PresentChoice == MetalRHIVisionOS::EPresentChoice::DoNotPresent)", "if (!VisionOSParams.SwiftDrawable || VisionOSParams.PresentChoice == MetalRHIVisionOS::EPresentChoice::DoNotPresent) SAOEncodeHover(nullptr,nullptr,nullptr,nullptr);\n\tif (VisionOSParams.PresentChoice == MetalRHIVisionOS::EPresentChoice::DoNotPresent)").replace(key,'SAOEncodeHover((__bridge void*)VisionOSParams.SwiftDrawable, (void*)FinalCommandBuffer->GetMTLCmdBuffer(), (void*)MyLastCompleteFrame->Texture.get(), (void*)MyLastCompleteDepth->Texture.get());\n\t\t\t'+key))
+# The SDK copies both buffers. Replace only the colour transfer when
+# fieldFS can read the exact swapchain. Keep UE's original depth blit.
+anchor='if (VisionOSParams.PresentChoice == MetalRHIVisionOS::EPresentChoice::DoNotPresent)'
+copy='Context.CopyFromTextureToTexture(Src.get(), 0, 0, MTL::Origin(0, 0, 0), MTL::Size(Width, Height, 1), Dst.get(), 0, 0, MTL::Origin(0, 0, 0));'
+assert s.count(anchor)==1
+color=s.index(copy,s.index('MTLTexturePtr& Dst = DrawableTexture;'))
+assert color<s.index('MTLTexturePtr& Dst = DrawableDepthTexture;',color)
+s=s[:color]+('bSAOResolve = SAOResolveField((__bridge void*)VisionOSParams.SwiftDrawable, (void*)Src.get(), (void*)Dst.get());\n'
+             'if (!bSAOResolve) ')+s[color:]
+s=s.replace(anchor,'bool bSAOResolve = false;\nif (!VisionOSParams.SwiftDrawable || VisionOSParams.PresentChoice == MetalRHIVisionOS::EPresentChoice::DoNotPresent) SAOEncodeHover(nullptr,nullptr,nullptr,nullptr,false);\n'+anchor)
+s=s.replace(key,'SAOEncodeHover((__bridge void*)VisionOSParams.SwiftDrawable, (void*)FinalCommandBuffer->GetMTLCmdBuffer(), (void*)MyLastCompleteFrame->Texture.get(), (void*)MyLastCompleteDepth->Texture.get(), bSAOResolve);\n'+key)
+pathlib.Path('Viewport.cpp').write_text('extern "C" bool SAOResolveField(void*,void*,void*);\nextern "C" void SAOEncodeHover(void*,void*,void*,void*,bool);\n'+s)
 files=sorted(m.rglob('*.cpp'))
 assert len(files)==52
 for i in range(3):

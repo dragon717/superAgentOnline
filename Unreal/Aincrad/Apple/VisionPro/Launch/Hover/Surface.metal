@@ -11,6 +11,7 @@ struct SheetView {
     float4 tuning;    // sigma, mix, bend, feedback
     float4 wave;      // world radius, width in metres, sky, M_HoloGrid available
     float4 tint;      // undercoat change in the print colour space
+    float4 sun,light;
 };
 struct SheetTile {float4 size,state,rail,knob;};
 struct SheetVertex {float4 position;float4 atlas;};
@@ -21,11 +22,12 @@ struct Fragment {
     float4 state [[flat]];
     float4 rail [[flat]];
     float4 knob [[flat]];
+    float3 local;
 };
 vertex Fragment sheetVS(uint id [[vertex_id]], const device SheetVertex* vertices [[buffer(0)]],
                         const device SheetTile* tiles [[buffer(1)]], constant SheetView& view [[buffer(2)]]){
     SheetVertex v=vertices[id];SheetTile t=tiles[uint(v.position.w)];
-    return {view.clip*float4(v.position.xyz,1.),v.atlas,t.size,t.state,t.rail,t.knob};
+    return {view.clip*float4(v.position.xyz,1.),v.atlas,t.size,t.state,t.rail,t.knob,v.position.xyz};
 }
 vertex float4 stageVS(uint id [[vertex_id]]){
     return float4(id==1?3.:-1.,id==2?3.:-1.,0.,1.);
@@ -34,6 +36,26 @@ fragment float4 opaqueFS(){return float4(1.);}
 struct PortalOutput {float4 color [[color(0)]];float z [[depth(any)]];};
 constexpr sampler linearPixels(coord::pixel,filter::linear,address::clamp_to_edge);
 constexpr sampler inkUV(coord::normalized,filter::linear,address::clamp_to_edge);
+// The mobile LDR path has no post AA. Resolve diagonal stair steps at full
+// drawable resolution before printing the UI. Never fetch a neighbour across
+// an eye boundary, even in the two columns adjoining the stereo seam.
+fragment half4 fieldFS(float4 p [[position]],constant SheetView& view [[buffer(0)]],
+                       texture2d<half,access::read> world [[texture(0)]]){
+    int2 xy=int2(p.xy);
+    int2 lo=int2(ceil(view.eye.xy-.5f)),hi=int2(ceil(view.eye.xy+view.eye.zw-.5f))-1;
+    half3 c=world.read(uint2(xy)).rgb;
+    half3 l=world.read(uint2(max(xy-int2(1,0),lo))).rgb;
+    half3 r=world.read(uint2(min(xy+int2(1,0),hi))).rgb;
+    half3 u=world.read(uint2(max(xy-int2(0,1),lo))).rgb;
+    half3 d=world.read(uint2(min(xy+int2(0,1),hi))).rgb;
+    const half3 y=half3(.213h,.715h,.072h);
+    half2 gradient=abs(half2(dot(l-r,y),dot(u-d,y)));
+    half low=min(gradient.x,gradient.y),high=max(gradient.x,gradient.y);
+    // A one-pixel line with matching neighbours on both sides, a flat wall
+    // or a straight horizontal edge retains its original value.
+    half weight=.70h*smoothstep(.024h,.12h,low)*smoothstep(.15h,.84h,low/max(.001h,high));
+    return half4(mix(c,(l+r+u+d)*.25h,weight),1.h);
+}
 // Only after confirmation. The wave starts at the captured foot position.
 fragment PortalOutput windowFS(float4 p [[position]],constant SheetView& view [[buffer(0)]],
                               texture2d<float> world [[texture(0)]],depth2d<float> sceneDepth [[texture(1)]]){
@@ -105,6 +127,8 @@ fragment float4 sheetFS(Fragment f [[stage_in]],constant SheetView& v [[buffer(0
                         texture2d<float> world [[texture(0)]],texture2d<float> ink [[texture(1)]],
                         texture2d<float> letters [[texture(2)]]){
     float2 point=f.position.xy,uv=f.atlas.xy;
+    float3 n=cross(dfdx(f.local),dfdy(f.local));
+    n*=rsqrt(max(dot(n,n),1.e-24f));
     float4 face=ink.sample(inkUV,uv);
     float opacity=f.size.w;
     float hot=saturate(f.state.x),press=f.state.y;
@@ -147,6 +171,14 @@ fragment float4 sheetFS(Fragment f [[stage_in]],constant SheetView& v [[buffer(0
         float3 dyed=saturate(sqrt(face.rgb)+coat*v.tint.rgb);
         face.rgb=dyed*dyed;
     }
+    // Highlight the bevel according to its actual normal. Only the coat
+    // receives light: the type, its mask and optical depth stay unmodified.
+    float facing=abs(dot(n,v.sun.xyz));
+    float3 fromEye=float3(v.clip[0].w,v.clip[1].w,v.clip[2].w);
+    float glint=pow(saturate(dot(reflect(fromEye,n),v.sun.xyz)),24.f);
+    float sheen=(.022f*facing+.056f*lip*facing+.092f*glint)*v.sun.w;
+    float protect=1.f-smoothstep(.26f,.76f,max(face.r,max(face.g,face.b)));
+    face.rgb+=v.light.rgb*sheen*protect;
     float3 color=face.rgb*face.a+base*backdrop*(1.f-face.a);
     float feedback=clamp((.105f*hot-.17f*press)*v.tuning.w,-.36f,.29f);
     color=color*(1.f+feedback)+float3(.70f,.92f,1.f)*alpha*(highlight+.045f*hot);

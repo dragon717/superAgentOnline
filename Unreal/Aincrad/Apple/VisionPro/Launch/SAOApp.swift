@@ -12,7 +12,7 @@ import Foundation
     static func configureImmersiveSpace(inImmersiveStyle style: Int32, inUpperLimbVisibility limbs: Int32) {
         let session = LaunchSession.shared
 #if SAO_SYSTEM_HOVER
-        // Keep the same tracking origin while the drawable opens into the field.
+        // The entry window starts in passthrough. The same space changes style on reveal.
         session.style = .mixed
 #else
         session.style = style == 1 ? .mixed : .full
@@ -29,7 +29,18 @@ import Foundation
     @Published var limbs: Visibility = .automatic
     @Published var characterHands = false
     private var limbObserver: NSObjectProtocol?
+    private var fieldObserver: NSObjectProtocol?
     private init() {
+#if SAO_SYSTEM_HOVER
+        fieldObserver = NotificationCenter.default.addObserver(forName: .init("SAOFieldImmersion"), object: nil, queue: .main) { [weak self] note in
+            guard let inWorld = (note.object as? NSNumber)?.boolValue else { return }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                self.style = inWorld ? .full : .mixed
+                NSLog("[SAO] immersion.field=%d", inWorld ? 1 : 0)
+            }
+        }
+#endif
         limbObserver = NotificationCenter.default.addObserver(forName: .init("SAOAvatarHands"), object: nil, queue: .main) { [weak self] note in
             let shown = (note.object as? NSNumber)?.boolValue ?? false
             Task { @MainActor in self?.characterHands = shown }

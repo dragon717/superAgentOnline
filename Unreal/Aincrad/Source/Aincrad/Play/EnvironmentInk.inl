@@ -24,8 +24,8 @@ bool environmentFace(const ain::play::Pane& b,const ain::play::Interface& ui){
         }else if(ui.travelFailed){
             text(mapText(@"未找到安全落点，位置保持不变",@"未找到安全落點，位置保持不變",@"No clear footing. Position unchanged."),0,0,17);
         }else{
-            NSString* status=ui.frameMs>0?[NSString stringWithFormat:@"%@  ·  %d ms",
-                mapText(@"实时帧间隔",@"即時幀間隔",@"Frame interval"),ui.frameMs]:
+            NSString* status=ui.timing.shown.interval>0?[NSString stringWithFormat:@"%@  ·  %d ms",
+                mapText(@"实时帧间隔",@"即時幀間隔",@"Frame interval"),ui.timing.shown.interval]:
                 mapText(@"全局实时生效",@"全域即時生效",@"Live across the world");
             text(status,0,0,16,true,false,.80);
         }

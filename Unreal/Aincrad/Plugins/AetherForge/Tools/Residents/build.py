@@ -12,14 +12,20 @@ from bind_hair import bind as bind_locks
 
 def run(*argv,**options):
     return subprocess.run([str(v) for v in argv],check=True,**options)
-def build(out,profiles,codes):
-    packets=out/'base';stage=out/'stage';assets=out/'models'
-    for p in (packets,stage,assets):p.mkdir()
-    compileDir=out/'native';exe=compileDir/'af_character'
-    run('make','-s','-C',AF,'-j','5','BUILD='+str(compileDir),exe)
+def prepare(out,compileDir,cloth=False,compile_tools=True):
+    packets=out/'base';packets.mkdir()
+    exe=compileDir/'af_character'
+    if compile_tools:
+        run('make','-s','-C',AF,'-j','5','BUILD='+str(compileDir),exe,*([compileDir/'af_cloth'] if cloth else []))
     for state in ('base','full'):
         with (packets/f'studio-{state}.buf').open('xb') as stream:
             run(exe,'--wear',state,'--hair','off','--tier','studio','--out','-',stdout=stream)
+    return packets
+
+def build(out,profiles,codes):
+    packets=prepare(out,out/'native')
+    stage=out/'stage';assets=out/'models'
+    for p in (stage,assets):p.mkdir()
     db=read_cards(profiles);heads(packets,stage,codes,db)
     # The native head remains in the dressed build; use the same deformation,
     # changing the cap and garments rather than swapping the face.

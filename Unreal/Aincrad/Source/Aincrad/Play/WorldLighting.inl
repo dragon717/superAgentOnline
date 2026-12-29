@@ -32,8 +32,7 @@ struct FWorldLighting {
 #endif
     int Mood=-1;
     unsigned Applied=~0u;
-    double SaveAfter=-1.,FrameStart=0.;
-    int FrameCount=0;
+    double SaveAfter=-1.;
     FName Feet[10];
     FLinearColor LastFoot[10]{};
     FLinearColor PriorEdge=FLinearColor::Transparent;
@@ -55,8 +54,74 @@ struct FWorldLighting {
         if(save)GConfig->Flush(false,configPath);
 #endif
     }
+    TStrongObjectPtr<UMaterialParameterCollection> PaneCollection;
+    TWeakObjectPtr<UMaterialParameterCollectionInstance> Panes;
+    FName PaneNames[14];
+    FLinearColor PaneLast[14]{};
+    void PaneLighting(FFieldRuntime& L,float strength){
+        auto* instance=Panes.Get();
+        if(!instance)return;
+        const auto& ui=L.UI;
+        const bool entered=L.Game.mode==field::Entry::Field;
+        const auto light=-Sun->GetForwardVector();
+        const auto tint=Sun->GetLightColor();
+        FLinearColor values[14]{};
+        int slots=0;
+        auto pane=[&](const field::Pose& face,double radius,double width,double height){
+            if(slots==4)return;
+            auto* row=values+2+3*slots++;
+            // The receiver uses UE axes in metres; the pane and hit test use
+            // east/north/up in metres. A zero width disables an unused slot.
+            row[0]=FLinearColor(face.p.y,face.p.x,face.p.z,radius);
+            row[1]=FLinearColor(face.r.x.y,face.r.x.x,face.r.x.z,width*.5);
+            row[2]=FLinearColor(face.r.z.y,face.r.z.x,face.r.z.z,height*.5);
+        };
+        if(entered){
+            for(int i=0;i<ui.count;++i){
+                const auto& tile=ui.panels[i];
+                if(!field::ArmWindows::shell(tile.id))continue;
+                const double angle=(tile.x-800.)/(tile.density()*tile.cylinder);
+                pane({ui.position(tile.id,tile.x,tile.y,tile.lift),ui.frameFor(tile.id).r.combine(field::axes(angle))},
+                     tile.cylinder,tile.w/tile.density(),tile.h/tile.density());
+            }
+#if AINCRAD_VISIONOS
+            const auto& orbit=L.Vision.Controls.orbit;
+            if(orbit.initialized && L.Vision.Hands.Mesh && L.Vision.Hands.Mesh->IsVisible())
+                pane(orbit.diagnostic,orbit.range,orbit.width,orbit.height);
+#endif
+            // Only independent book surfaces cast shadows. Labels on the same
+            // host and the tracking target around its handle add no coverage.
+            if(ui.page!=field::Page::Hidden){
+                for(int i=0;i<ui.count && slots<4;++i){
+                    auto tile=ui.display(ui.panels[i]);
+                    if(field::ArmWindows::layer(tile.id)!=field::ArmWindows::Book ||
+                       tile.opacity<.7 || tile.w<110. || tile.h<48.)continue;
+                    const double r=ui.radiusFor(field::ArmWindows::Book);
+                    const double a=r>0.?(tile.x-800.)/(tile.density()*r):0.;
+                    pane({ui.position(tile.id,tile.x,tile.y),ui.plane.r.combine(field::axes(a))},
+                         r>0.?r:12.,tile.w/tile.density(),tile.h/tile.density());
+                }
+            }
+        }
+        const float amount=entered?FMath::Clamp(strength,0.f,1.5f):0.f;
+        values[0]=FLinearColor(light.X,light.Y,light.Z,slots?amount*ui.settings.occlusion:0.);
+        values[1]=FLinearColor(tint.R,tint.G,tint.B,amount);
+        for(int i=0;i<14;++i)if(!values[i].Equals(PaneLast[i],.0001f)){
+            instance->SetVectorParameterValue(PaneNames[i],values[i]);
+            PaneLast[i]=values[i];
+        }
+    }
     void Start(AActor* Stage,UDirectionalLightComponent* key,USkyLightComponent* fill){
         Sun=key;Sky=fill;
+        PaneCollection.Reset(LoadObject<UMaterialParameterCollection>(nullptr,
+            TEXT("/Game/Runtime/FieldLight/MPC_Panes.MPC_Panes")));
+        if(PaneCollection)Panes=Stage->GetWorld()->GetParameterCollectionInstance(PaneCollection.Get());
+        PaneNames[0]=TEXT("PaneSun");PaneNames[1]=TEXT("PaneLight");
+        for(int i=0;i<4;++i){
+            PaneNames[2+i*3]=*FString::Printf(TEXT("Pane%dCenter"),i);
+            PaneNames[3+i*3]=*FString::Printf(TEXT("Pane%dRight"),i);
+            PaneNames[4+i*3]=*FString::Printf(TEXT("Pane%dUp"),i);
+        }
         Collection.Reset(LoadObject<UMaterialParameterCollection>(nullptr,
             TEXT("/Game/Runtime/FieldLight/MPC_FirstFloor.MPC_FirstFloor")));
         if(Collection)Instance=Stage->GetWorld()->GetParameterCollectionInstance(Collection.Get());
@@ -260,6 +325,7 @@ struct FWorldLighting {
         const float weather=float(1.-.74*game.sim.weather.shade());
         const float key=float(field::environment::keyFactor(p))*weather;
         const float target=SunStrength*key;
+        PaneLighting(L,key);
         if(!FMath::IsNearlyEqual(Sun->Intensity,target,.002f))Sun->SetIntensity(target);
         const FLinearColor edge(p.rim,p.contact,key,0.f);
         if(!PriorEdge.Equals(edge,.0001f)){Set(TEXT("FieldEdge"),edge);PriorEdge=edge;}
@@ -274,12 +340,9 @@ struct FWorldLighting {
         Foot(0,game.feet(),game.canPlay()?.32:0.);
         const auto& boar=game.sim.boar;
         Foot(1,boar.p,game.canPlay() && ain::length(game.feet()-boar.p)<75.?.72:0.);
-        const double wall=FPlatformTime::Seconds();
-        if(!FrameStart || wall-FrameStart>2.){FrameStart=wall;FrameCount=0;}
-        else if(++FrameCount>0 && wall-FrameStart>.65){
-            ui.frameMs=FMath::RoundToInt(1000.*(wall-FrameStart)/FrameCount);
-            FrameStart=wall;FrameCount=0;
-        }
+        ui.timing.sample(FPlatformTime::Seconds(),FPlatformTime::ToMilliseconds(GGameThreadTime),
+            FPlatformTime::ToMilliseconds(GRenderThreadTime),FPlatformTime::ToMilliseconds(GRHIThreadTime),
+            FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
         if(SaveAfter>=0. && game.elapsed>=SaveAfter)Flush(ui);
     }
     void Flush(field::Interface& ui){

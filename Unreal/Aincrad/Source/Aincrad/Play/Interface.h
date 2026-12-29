@@ -1,6 +1,7 @@
 #pragma once
 #include "Play.h"
 #include "LiveMap.h"
+#include "FrameStats.h"
 #include "ArmWindows.h"
 #if AINCRAD_VISIONOS || defined(SAO_UI_REHEARSAL)
 #define SAO_SPATIAL_UI 1
@@ -88,7 +89,7 @@ struct Interface {
     bool locateApple=false,fruitStored=false,fruitHeld=false;
     int gmTab=0;
     int environmentPage=-1;
-    int frameMs=0;
+    FrameStats timing;
     bool onLowBank=false;
     bool environmentOpen()const{return gmTab==environmentTab && environmentPage>=0;}
     bool environmentButton(int id);
@@ -273,7 +274,7 @@ struct Interface {
         return false;
     }
     static constexpr bool control(int id){
-        if(id==36 || id==53)return true;
+        if(ArmWindows::handle(id))return true;
 #if SAO_SPATIAL_UI
         return button(id) || slider(id) || id==32 || id==90 || id==86;
 #else

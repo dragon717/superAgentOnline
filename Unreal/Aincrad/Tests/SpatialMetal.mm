@@ -127,15 +127,17 @@ struct Test {
             inverse(3,north,0.);
         }
     }
-    void render(const SAOSurface::Frame& f,const std::string& name=""){
+    void render(const SAOSurface::Frame& f,const std::string& name="",bool direct=false){
         auto cmd=[q commandBuffer];
-        auto copy=[cmd blitCommandEncoder];
-        [copy copyFromTexture:world toTexture:draw];[copy endEncoding];
+        if(!direct){
+            auto copy=[cmd blitCommandEncoder];
+            [copy copyFromTexture:world toTexture:draw];[copy endEncoding];
+        }
         auto pass=[MTLRenderPassDescriptor renderPassDescriptor];
         pass.depthAttachment.texture=z;pass.depthAttachment.loadAction=MTLLoadActionClear;
         pass.depthAttachment.clearDepth=clearDepth;pass.depthAttachment.storeAction=MTLStoreActionStore;
         auto clear=[cmd renderCommandEncoderWithDescriptor:pass];[clear endEncoding];
-        assert(renderer.encode(cmd,world,sceneDepth,draw,z,f,views,vp,2));
+        assert(renderer.encode(cmd,world,sceneDepth,draw,z,f,views,vp,2,direct));
         auto idsPass=[MTLRenderPassDescriptor renderPassDescriptor];
         auto a=idsPass.colorAttachments[0];a.texture=areas;a.loadAction=MTLLoadActionClear;a.storeAction=MTLStoreActionStore;
         idsPass.depthAttachment.texture=z;
@@ -196,6 +198,47 @@ int main(int argc,char** argv){@autoreleasepool {
     auto backdrop=[&](const Pixels& p){
         [t.world replaceRegion:MTLRegionMake2D(0,0,Wide,H) mipmapLevel:0 withBytes:p.data() bytesPerRow:Wide*4];
     };
+    // If one eye arrives late, never reopen the room. A deliberate return to
+    // the entry menu must still restore true passthrough.
+    SAOSurface::Immersion immersion;
+    SAOSurface::Frame scene;
+    assert(!immersion.update(&scene,false) && !immersion.field);
+    assert(immersion.update(&scene,true) && immersion.field);
+    assert(!immersion.update(nullptr,false) && immersion.field);
+    scene.portal=true;
+    assert(!immersion.update(&scene,false) && immersion.field);
+    assert(immersion.update(&scene,true) && !immersion.field);
+    scene.arriving=true;
+    assert(!immersion.update(&scene,true) && !immersion.field);
+    scene.portal=scene.arriving=false;
+    // Poison the source alpha, and make the last column of each view the
+    // opposite colour. There must be no interpolation between eyes.
+    Pixels diagonal=t.base;
+    for(int y=0;y<H;y++)for(int x=0;x<Wide;x++){
+        auto* px=&diagonal[(y*Wide+x)*4];
+        px[0]=x>=W?255:0;px[1]=(x%W>=y/2+104)?245:12;px[2]=x<W?255:0;px[3]=0;
+    }
+    backdrop(diagonal);
+    t.render(scene);
+    for(int i=0;i<Wide*H;i++){
+        assert(t.pixels[i*4+3]==255 && !memcmp(&t.pixels[i*4],&diagonal[i*4],3));
+        assert(std::abs(depth[i]-t.clearDepth)<.00001);
+    }
+    t.render(scene,"",true);
+    int softened=0;
+    for(int y=0;y<H;y++)for(int x=0;x<Wide;x++){
+        const int i=y*Wide+x;
+        const auto* dst=&t.pixels[i*4];const auto* src=&diagonal[i*4];
+        assert(dst[3]==255 && dst[0]==src[0] && dst[2]==src[2]);
+        assert(std::abs(depth[i]-t.clearDepth)<.00001);
+        if(std::abs(dst[1]-src[1])>1){
+            assert(std::abs((x%W)-y/2-104)<=1);
+            assert(dst[1]>12 && dst[1]<245);++softened;
+        }
+    }
+    assert(softened>H);
+    printf("PASS mixed/field lifecycle, missing eye, RGB/alpha/depth and stereo edges (%d edge samples)\n",softened);
+    backdrop(t.base);
     for(Page page:{Page::Start,Page::Hold}){
         s.page=page;s.mode=page==Page::Start?Entry::Idle:Entry::Paused;
         ui.draw(s);s.elapsed+=.85;ui.draw(s);f=t.sheet(ui,s);
@@ -260,6 +303,18 @@ int main(int argc,char** argv){@autoreleasepool {
     }
     show(Page::Appearance,0,"settings");
     auto glassTable=show(Page::Hidden,0,"gm-glass");
+    // Light changes must affect glass colour, never geometry, alpha or tracking IDs.
+    auto unlit=t.pixels;auto tracked=t.ids;auto lit=glassTable;
+    lit.sun[1]=-.8f;lit.sun[2]=.6f;lit.sun[3]=1.f;
+    t.render(lit,"gm-lit",true);
+    assert(t.ids==tracked);
+    int litPixels=0;
+    for(int i=0;i<Wide*H;i++){
+        assert(t.pixels[i*4+3]==unlit[i*4+3]);
+        if(depth[i]>.003f && memcmp(&t.pixels[4*i],&unlit[4*i],3))++litPixels;
+    }
+    assert(litPixels>5000);
+    printf("PASS glass sun response %d pixels, constant alpha and control IDs\n",litPixels);
     for(double shift:{-.25,.25}){
         t.camera(ui,s,shift);
         t.render(glassTable,shift<0?"sliders-left":"sliders-right");
@@ -320,6 +375,8 @@ int main(int argc,char** argv){@autoreleasepool {
     // Check the exact interaction ID written by the GPU in each eye.
     s.page=Page::Hidden;s.mapOpen=s.gmOpen=true;ui.gmTab=3;
     s.player.yaw=0.;ui.settings.reach=.48;ui.windows={};ui.draw(s);
+    // Deliberately non-round timing samples make clipping or atlas overlap visible.
+    for(int k=0;k<50;k++)ui.timing.sample(k/59.,6.3,4.2,1.4,12.7);
     int checks=0;
     auto checkWindow=[&](const std::string& name,double shift){
         const auto layer=s.mapLast?ArmWindows::Map:ArmWindows::GM;
@@ -358,6 +415,12 @@ int main(int argc,char** argv){@autoreleasepool {
         ui.endMove();s.elapsed+=.1;ui.draw(s);
         checkWindow(id==36?"map-drag":"gm-drag",0.);
         checkWindow("",-.033);checkWindow("",.033);
+        const auto layer=ArmWindows::layer(id);
+        ui.windows.push(layer,.14);ui.draw(s);
+        checkWindow(id==36?"map-far":"gm-far",.02);
+        ui.windows.push(layer,-.20);ui.draw(s);
+        checkWindow(id==36?"map-near":"gm-near",-.02);
+        ui.windows.push(layer,.06);ui.draw(s);
     }
     assert(ui.adjust(148));s.elapsed+=.2;ui.draw(s);checkWindow("gm-environment-hub",0.);
     for(int j=0;j<environmentPages;j++){

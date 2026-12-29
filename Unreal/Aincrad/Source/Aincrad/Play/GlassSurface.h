@@ -79,7 +79,7 @@ inline std::shared_ptr<const SAOSurface::Mesh> surface(const Interface& ui){
         }
         const float slot=float(mesh->tiles.size());
         const int id=Interface::control(tile.id) && ui.interactive(ink)?tile.id:0;
-        const float kind=ArmWindows::shell(tile.id)?4.f:tile.id==5?1.f:tile.id==90?2.f:ink.rail.half>0?3.f:0.f;
+        const float kind=ArmWindows::shell(tile.id)?4.f:tile.id==5?1.f:(tile.id==90 || ArmWindows::grip(tile.id))?2.f:ink.rail.half>0?3.f:0.f;
         const auto& track=ink.rail;
         mesh->tiles.push_back({float(ink.w*.5),float(ink.h*.5),float(ink.radius),
             float(tile.id==5?1.:tile.opacity),float(tile.hot),float(tile.press),kind,float(id),

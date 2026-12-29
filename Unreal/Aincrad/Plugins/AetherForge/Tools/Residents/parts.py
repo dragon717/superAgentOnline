@@ -77,7 +77,7 @@ def outfit(shape,items):
     return parts
 
 class Cast:
-    def __init__(self,root,code):
+    def __init__(self,root,code,*,direct=False):
         self.code=code;self.root=Path(root);self.folder=folder=self.root/'stage'/code
         db=read_cards(self.root/'stage/residents.json')
         self.shape=s=Shape(getattr(db,code));s.publish=True
@@ -99,17 +99,29 @@ class Cast:
         self.chin=self.marks['marks']['menton'][2]-self.eye[2]
         self.optic=getattr(s,'optical',s.eye)-self.eye[2]
         self.pupil=self.marks['ipd']*.5
-        base,tri=read(folder/'left-head.buf')
-        if not np.array_equal(v,base) or not np.array_equal(tri,f):raise ValueError('Head not from current AF build '+code)
+        if direct:
+            from runtime import write
+            folder.mkdir()
+            write(folder/'left-head.buf',[(v,f)])
+        else:
+            base,tri=read(folder/'left-head.buf')
+            if not np.array_equal(v,base) or not np.array_equal(tri,f):raise ValueError('Head not from current AF build '+code)
         pieces,h=make_hair(s,v,f)
         self.native,self.faces=native((self.root/'base/studio-full.buf').read_bytes())
         items=worn(s,self.native,self.faces)
         self.outfit=outfit(s,items)
         self.worn=items[0][0]
-        data,indices=read(folder/'left-full.buf')
-        check,surface=join([*items,*pieces])
-        if not np.array_equal(data,check) or not np.array_equal(surface,indices):
-            raise ValueError('Rebuild AF mesh and bindings before publishing '+code)
+        if direct:
+            # The resident cache consumes this evaluation directly. Standalone
+            # publication still checks both independently exported packets.
+            from bind_hair import bind
+            data=np.concatenate([a for a,t in (*items,*pieces)])
+            bind(folder,s,h,sum(len(a) for a,t in items),vertices=data)
+        else:
+            data,indices=read(folder/'left-full.buf')
+            check,surface=join([*items,*pieces])
+            if not np.array_equal(data,check) or not np.array_equal(surface,indices):
+                raise ValueError('Rebuild AF mesh and bindings before publishing '+code)
         with np.load(folder/'hair.npz',allow_pickle=False) as hair:
             p=hair['parent'];t=hair['attach']
             paths=hair['guides'].astype('d')-self.eye

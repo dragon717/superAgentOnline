@@ -3,30 +3,34 @@
 
 namespace ain::play {
 // The axis goes through the player's standing reference, never the eyes.
-// Azimuth and height are independent for each sheet. Pixel X measures arc
+// Azimuth, height and depth are independent for each sheet. Pixel X measures arc
 // length, so a fingertip and a printed point share exactly the same inverse.
 struct ArmWindows {
     enum Layer { Book, Map, GM };
     static constexpr double bookDensity=1428.,density=1660.;
     static constexpr double pixels(Layer l){return l==Book?bookDensity:density;}
     static constexpr int mapBar=36,gmBar=53,mapClose=54,gmClose=56;
+    static constexpr int mapGrip=207,gmGrip=208;
+    static constexpr bool grip(int id){return id==mapGrip || id==gmGrip;}
     static constexpr bool shell(int id){return id==57 || id==58 || id==59 || id==91;}
     static constexpr bool toolbar(int id){
         return id==168 || id==169 || id==148 || id==132 || id==59 || id==91 || (id>=33 && id<=35) || id==49 || (id>=79 && id<=81) || (id>=103 && id<=105);
     }
     static constexpr Layer layer(int id){
+        if(id==mapGrip)return Map;
+        if(id==gmGrip)return GM;
         if((id>=32 && id<=39) || id==mapClose || id==57 || id==59 || id==92)return Map;
         if((id>=132 && id<=206) || (id>=79 && id<=84) || id==99 || (id>=49 && id<=53) || id==gmClose || id==58 || id==91 || id==93 || id==85 || (id>=101 && id<=126))return GM;
         return Book;
     }
-    static constexpr bool inner(int id){return layer(id)!=Book && !shell(id);}
+    static constexpr bool inner(int id){return layer(id)!=Book && !shell(id) && !grip(id);}
     static constexpr bool houses(int host,int id){
         return shell(host) && inner(id) && layer(host)==layer(id) && toolbar(host)==toolbar(id);
     }
-    static bool handle(int id){return id==mapBar || id==gmBar;}
+    static constexpr bool handle(int id){return id==mapBar || id==gmBar || grip(id);}
     struct Window {
         bool open=false,placed=false,handPlaced=false;
-        double yaw=0,height=-.064;
+        double yaw=0,height=-.064,depthOffset=0;
         Pose pose{};
     };
     Window map,gm;
@@ -37,7 +41,7 @@ struct ArmWindows {
         if(s.mapOpen && (!s.gmOpen || s.mapLast))return Map;
         return s.gmOpen?GM:Book;
     }
-    double radius=arc::menuDepth,baseYaw=0;
+    double radius=arc::menuDepth,defaultDepth=arc::menuDepth,baseYaw=0;
     V base{};
     Layer moving=Book;
     V last{};
@@ -56,10 +60,23 @@ struct ArmWindows {
         const double a=w.yaw-(mid(id)-800.)/(density*radius);
         w.pose={base+heading(a)*radius+Z*w.height,axes(a)};
     }
+    void setDefault(Layer id,double reach){
+        defaultDepth=reach;
+        radius=arc::distance(reach+get(id).depthOffset);
+        position(id);
+    }
+    void push(Layer id,double amount){
+        auto& w=get(id);
+        if(!w.open || !std::isfinite(amount))return;
+        radius=arc::distance(radius+amount);
+        w.depthOffset=radius-defaultDepth;
+        w.handPlaced=true;
+        position(id);
+    }
     void sync(const Session& s,double reach){
         if(!any())baseYaw=s.player.yaw;
         base=s.head()-s.headOffset;
-        radius=std::clamp(reach,.36,.58);
+        defaultDepth=std::clamp(reach,.36,.58);
         stacked=s.mapOpen && s.gmOpen;
         front=requested(s);
         map.open=front==Map;
@@ -67,6 +84,7 @@ struct ArmWindows {
         if(!any()){moving=Book;return;}
         const auto id=map.open?Map:GM;
         auto& w=get(id);
+        radius=arc::distance(defaultDepth+w.depthOffset);
         if(!w.placed){
             const auto& back=get(id==Map?GM:Map);
             w.height=stacked && back.placed?back.height:std::min(-.068,.25*radius-301./density);
@@ -104,12 +122,18 @@ struct ArmWindows {
         // A near finger follows the arc exactly. For a remote pinch the
         // physical hand supplies a tangent delta, independent of head motion.
         const double r=length(flat(p)),old=length(flat(last));
-        const double da=r>.72*radius && old>.72*radius?
+        const bool nearFinger=r>.72*radius && old>.72*radius;
+        const double da=nearFinger?
             angle(std::atan2(p.x,p.y)-std::atan2(last.x,last.y)):
             dot(d,heading(w.yaw+pi*.5))/radius;
+        // A circular sweep has zero radial travel. With a remote pinch use
+        // the hand's displacement along the window normal instead of its range.
+        const double radial=nearFinger?r-old:dot(d,heading(w.yaw));
         last=p;
-        w.handPlaced=true;
-        place(moving,w.yaw+da);
+        const double gripArc=nearFinger?angle(std::atan2(p.x,p.y)-w.yaw-da):0.;
+        const double prior=radius;
+        push(moving,radial);
+        place(moving,w.yaw+da+gripArc*(1.-prior/radius));
         w.height=std::clamp(w.height+d.z,-.145,.077);
         position(moving);
         return true;

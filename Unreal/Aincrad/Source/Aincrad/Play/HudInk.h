@@ -270,7 +270,7 @@ struct InkMap {
             }
             if(utility){
                 utilityFace(b,ui);
-                if(ArmWindow::shell(i))continue;
+                if(ArmWindow::shell(i) || ArmWindow::grip(i))continue;
             }
 #if SAO_SPATIAL_UI
             if(inField && i!=5){

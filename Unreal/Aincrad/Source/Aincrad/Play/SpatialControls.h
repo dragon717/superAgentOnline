@@ -103,7 +103,7 @@ struct Orbit {
     bool followFinger(int j,V tip,V head){
         if(drag!=j)return false;
         auto d=tip-previous;
-        auto away=dot(tip-dragStart,diagnostic.r.y);
+        auto away=dot(d,diagnostic.r.y);
         if(away<-.082 || away>.116 || length(d)>.18){drag=-1;return false;}
         move(j,tip,head);
         return drag==j;
@@ -121,7 +121,7 @@ struct Orbit {
         if(length(v)<.28)return;
         offset=std::clamp(std::remainder(std::atan2(v.x,v.y)-yaw,2*pi),-1.30,1.30);
         elevation=std::clamp(std::atan2(v.z,length(flat(v))),-.73,.385);
-        range=std::clamp(length(v),arc::menuDepth,.86);
+        range=arc::distance(length(v));
         // Clamp the stored position too so reversing the hand at a limit
         // produces motion immediately, without dragging through an overshoot.
         anchor=head+forward(yaw+offset,elevation)*range;

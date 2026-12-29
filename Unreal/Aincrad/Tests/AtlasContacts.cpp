@@ -103,6 +103,66 @@ void navigate(){
     h.press(54);assert(s.page==Page::Hidden && !s.toolsOpen() && !ui.panel(55));
     std::cout<<"PASS map + GM via both eyes, fingertip, drag exclusion, 25 zoom positions, live residents, items and 10s stationary\n";
 }
+void windowDepth(){
+    for(int hand:{left,right})for(int grip:{ArmWindows::mapGrip,ArmWindows::gmGrip}){
+        Game h;auto& ui=h.ui;auto& s=h.s;
+        s.act(Order::Map);s.act(Order::GM);
+        if(grip==ArmWindows::mapGrip)s.act(Order::Map);
+        auto frame=[&]{s.elapsed+=1./90.;ui.draw(s);};
+        for(int j=0;j<32;++j)frame();
+        const auto layer=ArmWindows::layer(grip);
+        const auto close=layer==ArmWindows::Map?ArmWindows::mapClose:ArmWindows::gmClose;
+        auto center=[&](int id){
+            const auto* p=ui.panel(id);assert(p);
+            return ui.position(id,p->x,p->y,.006);
+        };
+        const auto base=ui.windows.base;
+        const V direction=heading(ui.windows.get(layer).yaw);
+        const V initial=center(grip)-base;
+        assert(ui.selectTip(base+initial)==grip && ui.beginMove(hand,initial,0,grip));
+        assert(!ui.beginMove(1-hand,initial,0,grip) && !ui.mapGrab(1-hand,{}));
+        for(double delta:{.04,.08,.12,.16,.12,.08,.04,0.,-.04,-.08,-.12}){
+            const V p=initial+direction*delta;
+            ui.moveTo(p);frame();
+            assert(length(center(grip)-base-p)<1.e-6);
+            assert(std::abs(ui.windows.radius-.48-delta)<1.e-6);
+            assert(ui.selectTip(center(close))==close);
+            for(double eye:{-.032,.032}){
+                V from=s.head()+X*eye;
+                assert(ui.selectRay(from,unit(center(grip)-from))==grip);
+                assert(ui.selectRay(from,unit(center(close)-from))==close);
+            }
+        }
+        ui.endMove();frame();
+        assert(std::abs(ui.windows.radius-.36)<1.e-6);
+        s.act(layer==ArmWindows::Map?Order::GM:Order::Map);frame();
+        assert(std::abs(ui.windows.radius-.48)<1.e-6);
+        s.act(layer==ArmWindows::Map?Order::Map:Order::GM);frame();
+        assert(std::abs(ui.windows.radius-.36)<1.e-6);
+        ui.windows.push(layer,1.);frame();assert(ui.windows.radius==arc::farthest);
+        ui.windows.push(layer,-.01);frame();assert(std::abs(ui.windows.radius-.85)<1.e-6);
+        ui.windows.push(layer,-1.);frame();assert(ui.windows.radius==arc::closest);
+    }
+    std::cout<<"PASS map and GM grab bars: independent depth, two eyes, both hands, reversal, clamps and stacking\n";
+}
+void performance(){
+    Game h;auto& ui=h.ui;auto& s=h.s;
+    s.act(Order::GM);ui.draw(s);s.elapsed+=.4;ui.draw(s);
+    InkPlan plan;
+    plan.update(ui,s,2048,1152,true,[](InkArea a){assert(a.whole());});
+    for(int k=0;k<=60;++k)ui.timing.sample(k/60.,2.,3.,1.,4.5);
+    const auto& t=ui.timing.shown;
+    assert(t.fps==60 && t.cpu==30 && t.gpu==45 && t.interval==17);
+    plan.update(ui,s,2048,1152,true,[&](InkArea a){
+        assert(!a.whole() && ui.panels[a.cell].id==ArmWindows::gmBar);
+    });
+    assert(plan.full==1 && plan.patches==1);
+    ui.timing.sample(6.,.1,.2,.3,0.);
+    assert(!t.fps && !t.gpu && !t.cpu);
+    for(int k=1;k<=30;++k)ui.timing.sample(6.+k/30.,7.,2.,1.,0.);
+    assert(t.fps==30 && t.cpu==70 && !t.gpu);
+    std::cout<<"PASS GM timings, foreground reset, unavailable GPU and title-only patch\n";
+}
 void orbit(){
     int samples=0;
     for(int hand:{left,right})for(double radius:{.36,.48,.58})for(int id:{36,53}){
@@ -281,7 +341,7 @@ void apple(int side,int hz,bool controller,bool first){
 }
 }
 int main(){
-    navigate();orbit();covered();mapRefresh();
+    navigate();orbit();windowDepth();performance();covered();mapRefresh();
     for(int side:{left,right})for(int hz:{20,30,60,90,120})for(bool pad:{false,true})for(bool first:{false,true})apple(side,hz,pad,first);
     std::cout<<"PASS 40 hand / controller apple encounters, open and closed approaches, obstruction, loss, neutral recovery, stowed fruit and collision outlines\n";
 }

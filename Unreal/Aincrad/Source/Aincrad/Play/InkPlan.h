@@ -71,6 +71,10 @@ struct InkPlan {
             const bool skill=(id>=20 && id<30) || (id>=40 && id<49);
             if(skill)key.phase(ui.detail(p));
             if(id==32)key.add(ui.chart.revision);
+            if(id==ArmWindows::gmBar){
+                const auto& metric=ui.timing.shown;
+                key.add(metric.fps);key.add(metric.cpu);key.add(metric.gpu);
+            }
             if(id==36){
                 const auto& m=ui.chart;
                 key.add(m.selected);key.add(m.level);key.add(m.following);
@@ -104,7 +108,7 @@ struct InkPlan {
             if(id==148 || id==166 || id==159 || id==160 || id==163 ||
                 (ui.gmTab==environmentTab && (worldRail(id) || id==126 || id==53))){
                 key.add(ui.gmTab);key.add(ui.environmentPage);
-                if(id==166 || id==126){key.add(ui.frameMs);key.add(ui.travelFailed);}
+                if(id==166 || id==126){key.add(ui.timing.shown.interval);key.add(ui.travelFailed);}
                 if(id==159 || id==160){key.add(ui.atCreek);key.add(ui.onLowBank);}
             }
             if(id==49 || id==53 || (id>=79 && id<=81) || id==126)key.add(ui.gmTab);

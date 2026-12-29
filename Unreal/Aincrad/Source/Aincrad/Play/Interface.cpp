@@ -279,7 +279,7 @@ void Interface::moveTo(V point){
     previousHand=point;
     dragYaw=std::clamp(dragYaw+step.x/(reach()+dragDepth),-1.16,1.16);
     dragHeight=std::clamp(dragHeight+step.z,-.29,.14);
-    dragDepth=std::clamp(dragDepth+step.y,std::max(-.11,.30-reach()),.10);
+    dragDepth=arc::distance(reach()+dragDepth+step.y)-reach();
 }
 void Interface::anchor(const Session& s,bool opening){
     atTime=s.elapsed;
@@ -423,7 +423,7 @@ void Interface::draw(const Session& s){
     windows.sync(s,.58);
     if(windows.gm.open){
         const double framing=std::clamp((82.-settings.desktopFov)/22.,0.,1.);
-        windows.radius=.58+.20*framing;
+        windows.setDefault(ArmWindows::GM,.58+.20*framing);
         // Move the controls off the selected face on the first transition.
         // A hand-placed sheet or a window stacked with the map keeps its pose.
         const bool portraitView=gmTab==faceTab||gmTab==sculptTab;
@@ -595,7 +595,7 @@ void Interface::draw(const Session& s){
             !(s.chestReady() && !s.kept.chest.claimed && length(s.chestHandle()-s.head())<=2.03))
             add(88,800+(s.dominant==right?1.:-1.)*reach()*.28*ppm,613,582,94,47);
     }else{
-        add(90,852,132,204,46,20);
+        add(90,852,145,204,42,20);
         add(5,572,211,74,68,18);
     }
 #endif
@@ -604,6 +604,7 @@ void Interface::draw(const Session& s){
     if(windows.any()){
         const bool map=windows.map.open;
         const double x=map?LiveMap::cx:898.;
+        add(map?ArmWindows::mapGrip:ArmWindows::gmGrip,x,126,204,42,21);
         add(map?57:58,x,432,590,562,40);
         const double titleWidth=windows.stacked?318.:482.;
         add(map?36:53,x-274.+titleWidth*.5,195,titleWidth,66,18);

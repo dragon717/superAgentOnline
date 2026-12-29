@@ -77,8 +77,8 @@ for locale in ('zh-Hans','zh-Hant','en'):
     keys = plistlib.loads(subprocess.check_output(['plutil','-convert','xml1','-o','-',str(root/table)]))
     assert {'gm','textBlur','blurMix','depth','guide','bones','direct','entryNote','duration','reach','sensitivity','items','itemContacts','contactNote'} <= keys.keys(),table
 print('PASS six fitting models and three language tables')
-models=('Grove','Motion','ResidentHeads','Traveler0Left','Traveler0Right','Traveler1Left','Traveler1Right','AdaFace','AdaHair','SmithHair','Traveler0','Traveler1')
-assert {p.stem for p in (root/'People').glob('*.bin')}==set(models)|{'Plants'}, 'Unexpected character resources'
+models=('Grove','RealTrees','Motion','ResidentHeads','Traveler0Left','Traveler0Right','Traveler1Left','Traveler1Right','AdaFace','AdaHair','SmithHair','Traveler0','Traveler1')
+assert {p.stem for p in (root/'People').glob('*.bin')}==set(models)|{'Plants','Vines'}, 'Unexpected character resources'
 runtime=pathlib.Path('Content/Runtime')
 source_assets={'aincrad/'+p.as_posix().lower() for p in runtime.rglob('*.uasset')}
 for entry in manifest.splitlines():
@@ -90,18 +90,24 @@ print('PASS character inventory and both pairs of fitted hands')
 for model in models:
     name=model+'.bin'
     assert filecmp.cmp(root/'People'/name,pathlib.Path('Art/People')/name,shallow=False),name
+for name,parts in [('RealTrees',28),('Vines',10)]:
+    path=root/'People'/(name+'.bin')
+    assert 8 < path.stat().st_size <= 16*1024*1024,name
+    with path.open('rb') as mesh:
+        assert struct.unpack('<4sI',mesh.read(8))==(b'RTR1',parts),name
 for asset in ('A.mesh','B.mesh','A.surf','B.surf'):
     src=pathlib.Path('Art/Tide')/asset
     dst=root/'Tide'/asset
     assert (src.is_file() and dst.is_file() and filecmp.cmp(dst,src,shallow=False)) or (not src.exists() and not dst.exists()),asset
 for source,destination in [('Art/Map/Floor1.heights','Floor1.heights'),
                            ('LocalProof/Stream/Plants.bin','People/Plants.bin'),
+                           ('LocalProof/Stream/Vines.bin','People/Vines.bin'),
                            ('Art/Avatar/FieldSwordsman.bin','FieldSwordsman.bin'),
                            ('LocalProof/Stream/Field.regions','Field.regions')]:
     assert filecmp.cmp(root/destination,source,shallow=False),destination
 print('PASS motion, face, eyes, hands, groom, legacy avatar, plant positions and streamed geometry')
 for folder,assets in {
-        'FieldLight':('MPC_FirstFloor','M_Field','M_Tide','M_Land','M_Grove','M_Ada'),
+        'FieldLight':('MPC_FirstFloor','MPC_Panes','M_PanelSpatial','M_RealTree','M_Field','M_Tide','M_Land','M_Grove','M_Ada'),
         'WaterResponse':('M_ShallowWater','M_CreekSpray'),
         'Atmosphere':('M_HoloGrid',),
         'People':('M_Cloth','M_Cornea','M_Groom','M_Ada','M_ResidentField'),
@@ -127,7 +133,7 @@ with open(sys.argv[2],'rb') as fd, mmap.mmap(fd.fileno(),0,access=mmap.ACCESS_RE
         for key in ('SAO_BOUNDARY recovered=', 'SAO_GRIP hand=', 'SAO_UI press=', 'SAO_ENTRY ready=', 'FootEntry'):
             assert b.find(key.encode('utf-16le'))>=0, key
         for marker in (b'SAO.GM.SpatialSettings', b'SAOGripSensitivity', b'SAOTextBlur', b'SAOTextBlurMix', b'SAOGuide', b'SAOBones', b'SAODirect', b'SAOItemContacts',
-                       b'sheetRegionFS', b'windowFS', b'sheetFS', b'glass.stereo'):
+                       b'sheetRegionFS', b'windowFS', b'sheetFS', b'glass.stereo', b'SAOFieldImmersion', b'field.missing=', b'fieldFS'):
             assert b.find(marker)>=0,marker
         print('PASS GM, five-finger lever, foot-anchored scene material, mixed compositor and shared glass mesh')
     for text in [b'SAOVisionDelegate',b'launch.gameThread',b'launch.configured',b'launch.entered',b'SAO.OpenImmersive',b'launch.attach first compositor',b'configureImmersiveSpaceInImmersiveStyle:inUpperLimbVisibility:']:

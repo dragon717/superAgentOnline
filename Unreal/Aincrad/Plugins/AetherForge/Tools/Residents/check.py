@@ -1,20 +1,21 @@
 """Independent checks on an AF release in a new directory."""
 from pathlib import Path
 import json,struct,sys,hashlib,subprocess
+from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from runtime import read,CODES
 from scale_audit import measure
 from locator import eye_frame
 
-def audit(root):
+def audit(root,codes=CODES):
     target=root/'AF';folder=target/'residents'
     info=json.loads((folder/'index.json').read_text())
     assert info['source']=='AetherForge' and len(info['items'])==len(CODES)
     game=(target/'ResidentHeads.bin').read_bytes()
     assert game[:8]==struct.pack('<4sI',b'AFH4',len(CODES)) and len(game)<=16*1024**2
     meta={x['id']:x for x in info['items']}
-    result=[]
-    for key in CODES:
+    assert set(meta)==set(CODES)
+    def verify(key):
         row=meta[key]
         full=measure(folder/row['glb'],row)['marksMm']
         preview=measure(folder/row['previewGlb'],row)['marksMm']
@@ -47,9 +48,11 @@ def audit(root):
             assert run['mainAccepted']>0 and run['nodes']==binding['nodes'] and run['frames']==121
             assert np.isfinite(np.frombuffer(values,'<f4')).all() and len(values)==121*binding['nodes']*12
             assert max(run[x] for x in ('pinMm','seamMm','bodyMm','contactMm'))<.5
-        result.append(dict(id=key,spanMm=full['span'],crownMm=full['crown'],lodJumpMm=change,
-                           guides=count,branches=int(np.sum(links[:,0]>=0)),clothNodes=binding['nodes']))
         print('PASS',key,'max LOD change',round(change,3),'mm, guides',count,flush=True)
+        return dict(id=key,spanMm=full['span'],crownMm=full['crown'],lodJumpMm=change,
+                    guides=count,branches=int(np.sum(links[:,0]>=0)),clothNodes=binding['nodes'])
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        result=list(workers.map(verify,codes))
     (target/'verification.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
 

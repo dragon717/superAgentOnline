@@ -36,6 +36,8 @@ struct Frame {
     std::shared_ptr<const Patches> patches;
     float blur=3,blurMix=.82f,bend=1,response=1;
     float tint[3]{};
+    // Direction in the same local metre frame as the glass vertices.
+    float sun[4]{},light[3]{1.f,1.f,1.f};
     float phase=1,sky=1,radius=.32f,width=.15f;
     bool portal=false,arriving=false,hasGrid=false,rescue=false;
 };
@@ -46,4 +48,14 @@ struct Eye {
     float relative[16]{}; // clip to world metres relative to the fixed foot position
 };
 using Snapshot=std::shared_ptr<const Frame>;
+// Only an explicit room/field transition changes immersion. Never interpret a
+// late/missing eye or a tracking interruption as a request for passthrough.
+struct Immersion {
+    bool field=false;
+    bool update(const Frame* current,bool both){
+        if(!current || !both || current->arriving || field==!current->portal)return false;
+        field=!current->portal;
+        return true;
+    }
+};
 }

@@ -197,7 +197,13 @@ void utilityFace(const ain::play::Pane& b,const ain::play::Interface& ui){
     const int id=b.id;
     CGContextSaveGState(c);
     CGContextTranslateCTM(c,b.x,b.y);
-    if(ArmWindows::shell(id)){
+    if(ArmWindows::grip(id)){
+        // A broad touch region around the same short stroke as the hand pane.
+        const double span=51.+9.*b.hot;
+        mapBox(-b.w*.5,-b.h*.5,b.w,b.h,b.radius,0x142a3b,.12);
+        inkLine(0x132436,.55);stroke(-span,2,span,2,7.);
+        inkLine(0xfafcff,.94);stroke(-span,0,span,0,5.2);
+    }else if(ArmWindows::shell(id)){
         const bool rail=ArmWindows::toolbar(id);
         const double x=-b.w*.5,y=-b.h*.5;
         const auto rect=CGRectMake(x,y,b.w,b.h);
@@ -476,7 +482,23 @@ bool surveyFace(const ain::play::Pane& b,const ain::play::Interface& ui,const ai
                 tr(@"与尺度 GM、AF 交换五官参数",@"與尺度 GM、AF 交換五官參數",@"Share face values with AF and Scale GM");
         }
 #endif
-        text(hint,-b.w*.5+45.,17,13,false,false,.78);
+        const auto& perf=ui.timing.shown;
+        auto ms=[](int value)->NSString*{
+            return value>0?[NSString stringWithFormat:@"%.1f",value*.1]:@"—";
+        };
+        NSString* fps=perf.fps?[NSString stringWithFormat:@"%d",perf.fps]:@"—";
+        NSString* timing=[NSString stringWithFormat:@"%@ FPS   CPU %@   GPU %@ ms",fps,ms(perf.cpu),ms(perf.gpu)];
+        // Keep the original title, copy feedback, close button and window switch.
+        if(ui.windows.stacked){
+            bool message=false;
+#if !SAO_SPATIAL_UI
+            message=ui.gmTab==Interface::sculptTab && ui.recipeMessage;
+#endif
+            text(message?hint:timing,-b.w*.5+45.,17,13,false,true,.92);
+        }else{
+            text(hint,-b.w*.5+45.,17,13,false,false,.78);
+            text(timing,110,0,14,true,true,.97);
+        }
     }
     else{
         const auto& probe=s.contactReport;

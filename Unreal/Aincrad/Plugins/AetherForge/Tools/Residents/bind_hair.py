@@ -40,7 +40,7 @@ def ancestry(groom):
         else:parent=(key,n)
     return linked
 
-def bind(path,shape,groom,count):
+def bind(path,shape,groom,count,vertices=None):
     eye=np.array([0.,shape.socket,shape.eye])
     records=[];mid=count
     for key in groom.model.mesh:
@@ -125,7 +125,7 @@ def bind(path,shape,groom,count):
     vertex=np.concatenate(vi).astype('<u4');guide=np.concatenate(gi).astype('<u4')
     u=np.concatenate(ti).astype('<f4')
     g=np.array(chains)+eye
-    v,t=read(path/'left-full.buf')
+    v=read(path/'left-full.buf')[0] if vertices is None else vertices
     assert len(v)==mid and (v['part'][vertex]&1).all()
     assert np.unique(vertex).size==len(vertex) and vertex.max()<len(v)
     assert np.isfinite(g).all() and 0<=u.min()<=u.max()<=1.
