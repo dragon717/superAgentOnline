@@ -7,9 +7,9 @@ from pathlib import Path
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 import numpy as np
-import struct, zlib
+import struct, zlib, os, sys
 
-root = Path(__file__).resolve().parents[2] / 'Art' / 'Tide'
+root = Path(os.environ.get('AF_GIANT_OUTPUT',Path(__file__).resolve().parents[2])) / 'Art' / 'Tide'
 dtype = np.dtype([('p','<f4',3), ('n','<f4',3), ('ink','<u4'), ('ids','u1',4), ('w','u1',4)])
 recipe = {
     # Source colour codes identify the original Blender material slots.
@@ -62,4 +62,7 @@ def bake(key):
     result=struct.pack('<4sII',b'SRF1',n,zlib.crc32(raw))+np.uint8(out*255+.5).tobytes()
     (root/(key+'.surf')).write_bytes(result)
     print('FIELD_SURFACE',key,n,'ao',np.percentile(out[:,0],[1,25,75]),'tissue',np.count_nonzero(out[:,2]),flush=True)
-for code in 'AB':bake(code)
+keys=sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else ['A','B']
+if not keys or not set(keys)<=set('AB'):
+    raise ValueError('Expected giant keys A and/or B')
+for code in keys:bake(code)

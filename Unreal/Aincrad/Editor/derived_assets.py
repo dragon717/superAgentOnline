@@ -13,6 +13,7 @@ from time import monotonic
 ROOT = Path(__file__).resolve().parents[1]
 CATALOG = json.loads(Path(__file__).with_name('DerivedAssets.json').read_text())
 WORK = ROOT/'LocalProof/DerivedAssets'
+GIANTS = ROOT/'Plugins/AetherForge/Tools/Giants'
 
 def sha(path):
     with path.open('rb') as file:
@@ -84,7 +85,8 @@ def build(group,batch):
 def groups():
     import package_source
     packages = json.loads(package_source.INDEX.read_bytes())
-    return {**CATALOG, 'packages': {name:row['sha256'] for name,row in packages.items()}}
+    return {**CATALOG, 'packages': {name:row['sha256'] for name,row in packages.items()},
+            'giants': json.loads((GIANTS/'approved.json').read_bytes())}
 
 def publish(source, dest, ref, previous):
     # No change is made until the entire new batch has been verified.
@@ -146,6 +148,27 @@ def ensure(group, repair=False):
             if group == 'packages':
                 import package_source
                 package_source.build(missing,batch,lambda key:ensure(key,repair),CATALOG)
+            elif group == 'giants':
+                # Both animals use the same authored metric rig on Mac and
+                # visionOS. Never publish a changed skeleton over a live one.
+                batch = batch/'creatures'
+                if all(path.endswith('.surf') for path in missing):
+                    # Repair just the damaged finishes from verified meshes.
+                    env=dict(os.environ,AF_GIANT_OUTPUT=str(batch))
+                    blender=os.environ.get('BLENDER_BIN') or shutil.which('blender') or '/Applications/Blender.app/Contents/MacOS/Blender'
+                    (batch/'Art/Tide').mkdir(parents=True)
+                    keys=[]
+                    for name in missing:
+                        mesh=Path(name).with_suffix('.mesh')
+                        if not matches(ROOT/mesh,expected[str(mesh)]):
+                            raise RuntimeError(f'Giant mesh changed during repair: {mesh}')
+                        shutil.copyfile(ROOT/mesh,batch/mesh)
+                        keys.append(mesh.stem)
+                    subprocess.run([blender,'-b','--factory-startup','--disable-autoexec','--threads','3',
+                        '--python-exit-code','1','-P',ROOT/'Editor/FieldLight/bake_tide.py','--',*keys],check=True,env=env)
+                else:
+                    opts=[] if any(p.endswith('.surf') for p in missing) else ['--geometry-only']
+                    subprocess.run([sys.executable,'-B',GIANTS/'build.py',batch,'--verify',*opts],check=True)
             else:
                 build(group,batch)
             for name in missing:
@@ -183,7 +206,7 @@ def main():
     available = groups()
     requested = list(available) if not args.groups else args.groups
     if requested == ['game']:
-        requested = ['canopy','packages']
+        requested = ['canopy','packages','giants']
     for group in requested:
         if group not in available:
             parser.error('Specify game or any combination of '+', '.join(available))
@@ -194,8 +217,17 @@ def main():
             raise SystemExit('Missing or changed outputs:\n'+'\n'.join(failed))
         print('Verified',sum(len(available[g]) for g in requested),'files')
         return
-    for group in requested:
-        ensure(group,args.repair)
+    if args.groups == ['game']:
+        # No shared writers: terrain and the giant pair have separate locks.
+        from concurrent.futures import ThreadPoolExecutor
+        with ThreadPoolExecutor(max_workers=1) as worker:
+            task = worker.submit(ensure,'giants',args.repair)
+            for group in ('canopy','packages'):
+                ensure(group,args.repair)
+            task.result()
+    else:
+        for group in requested:
+            ensure(group,args.repair)
 
 if __name__=='__main__':
     main()

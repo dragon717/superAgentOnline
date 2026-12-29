@@ -13,6 +13,8 @@ if [[ "${1:-}" == --desktop ]]; then
 fi
 mkdir -p "$out"
 zsh Apple/VisionPro/regions.zsh
+PATH="/Library/Frameworks/Python.framework/Versions/3.13/bin:/opt/homebrew/bin:$PATH" \
+  python3.13 -B Editor/derived_assets.py giants
 flags=(-O2 -std=c++17 -Wall -Wextra -Werror -DAINCRAD_VISIONOS="$vision" -I"$root" -I"$root/Play")
 objects=()
 for source in "$root"/{Play,Spatial,Tide}/*.cpp; do
