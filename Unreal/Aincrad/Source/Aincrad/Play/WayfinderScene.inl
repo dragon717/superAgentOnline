@@ -5,7 +5,8 @@ struct FWayfinderScene {
         UProceduralMeshComponent* Stone=nullptr;
         TArray<UProceduralMeshComponent*> Wings;
         int Level=-1;
-        double Last=-1.,Approach=0.;
+        double Last=-1.;
+        ain::afedit::WingMotion Motion;
         bool Seen=false;
         void Show(bool visible){
             if(Seen==visible)return;
@@ -71,11 +72,13 @@ struct FWayfinderScene {
             const auto& site=field::waypoint::sites[j];
             const auto centre=site.statue();
             const double range=ain::length(s.player.foot-centre);
-            if(s.mode!=field::Entry::Field || range>310.){display.Show(false);continue;}
-            // Keep the entire moving rig until the last feather closes.
-            const bool near=!flight.active && range<(display.Approach>0.?3.8:3.25);
-            display.Approach=field::sat(display.Approach+dt*(near?1.22:-.93));
-            const double extension=FMath::Max(flight.spread(j),display.Approach);
+            if(s.mode!=field::Entry::Field){
+                display.Motion={};display.Last=-1.;display.Show(false);continue;
+            }
+            const double extension=display.Motion.update(flight.unfold(j),s.hasTracking?dt:0.);
+            if(range>310.){display.Show(false);continue;}
+            // Distance selects mesh detail only. Walking up cannot start
+            // the animation. Keep all joints until the last feather closes.
             const int level=extension>0. || range<(display.Level==0?68.:56.)?0:1;
             const auto& model=Models[level];
             const FVector base=FieldCM(centre-field::origin)-FVector(0.,0.,8.);

@@ -49,7 +49,8 @@ struct FFieldVisit {
         auto& flight=L.Flight;auto& ui=L.UI;auto& s=L.Game;
         const auto* encounter=Model?&Model->s:nullptr;
         if(!flight.active){
-            flight.settle=std::max(0.,flight.settle-dt);
+            if(s.mode!=field::Entry::Field)flight.settle=0.;
+            else if(L.Input.tracked)flight.settle=std::max(0.,flight.settle-dt);
             const int request=ui.flightRequest;ui.flightRequest=-1;
             if(request==-1)return false;
             if(!L.Input.tracked || !flight.begin(s,ui,L.Base,Pages(L),request,encounter)){

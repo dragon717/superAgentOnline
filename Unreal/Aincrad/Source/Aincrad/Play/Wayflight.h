@@ -10,7 +10,7 @@ namespace ain::play::waypoint {
 struct Flight {
     Player departure{};
     V goal{};
-    double clock=0.,duration=0.,height=0.,settle=0.;
+    double clock=0.,duration=0.,height=0.,settle=0.,launch=0.;
     int destination=-1,source=-1;
     bool active=false;
     static bool clear(const World& world,const Session& s,V p,const tide::State* encounter){
@@ -77,6 +77,10 @@ struct Flight {
         double distance=length(goal-departure.foot);
         duration=std::clamp(1.45+std::log1p(distance*.03)*.91,1.45,7.45);
         if(ui.reduced())duration*=1.22;
+        // Give the departure statue a visible opening beat. A mid-field
+        // rescue with no shrine nearby can start moving immediately.
+        launch=source>=0?.56:0.;
+        duration+=launch;
         height=std::clamp(.5+distance*.14,.55,68.);
         clock=settle=0.;active=true;
         if(s.kept.fruit.hand>=0){
@@ -127,13 +131,13 @@ struct Flight {
         }
         return p;
     }
-    double spread(int place)const{
-        if(active){
-            const double u=clock/duration;
-            if(place==source && place!=destination)return smooth(clock/.40)*smooth((.51-u)/.25);
-            if(place==destination)return smooth((u-.48)/.32);
-        }
-        return place==destination?smooth(settle/1.1):0.;
+    bool unfold(int place)const{
+        if(!valid(place))return false;
+        if(!active)return place==destination && settle>0.;
+        if(place==source && (source==destination || clock<launch+.42))return true;
+        // The arriving wings begin to lift on final descent and finish
+        // at eye level, so the opening remains visible to the traveller.
+        return place==destination && duration-clock<=.22;
     }
     void translate(Session& s,V at)const{
         s.player.foot=at;
@@ -143,7 +147,7 @@ struct Flight {
         translate(s,arrived?goal:departure.foot);
         s.unsupported=false;s.fallSpeed=0;s.shelter.ready=false;
         s.headOffset={};s.voluntaryTravel=0;s.hand={};s.waitOpen={true,true};s.waitingRelease=true;
-        active=false;settle=arrived?2.05:0.;ui.flying=false;ui.initialized=false;ui.chart.denied=!arrived;
+        active=false;settle=arrived?1.18:0.;ui.flying=false;ui.initialized=false;ui.chart.denied=!arrived;
         if(!arrived){s.mapLast=true;s.mapOpen=true;}
         ui.chart.nearMe();
         s.emit(arrived?Sound::Reveal:Sound::Denied,s.head(),.48);
@@ -170,7 +174,7 @@ struct Flight {
             for(int j=0;j<steps;++j)s.stepWorld(dt/steps);
         }
         clock=std::min(duration,clock+dt);
-        translate(s,path(clock/duration));
+        translate(s,path((clock-launch)/(duration-launch)));
         if(clock>=duration){
             World target;
             // Revalidate after any intervening damage before committing a
