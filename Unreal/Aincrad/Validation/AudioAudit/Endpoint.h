@@ -11,7 +11,15 @@ namespace field=ain::play;
 using field::Sound;
 using ain::V;
 
-struct Bank:std::vector<const char*> {
+// The event consumer uses the same pointer access for either UE bank.
+using USoundBase=const char;
+struct Wave {
+    USoundBase* name;
+    Wave(USoundBase* key=nullptr):name(key){}
+    USoundBase* Get()const{return name;}
+    explicit operator bool()const{return name!=nullptr;}
+};
+struct Bank:std::vector<Wave> {
     bool IsValidIndex(int n)const{return n>=0 && size_t(n)<size();}
 };
 struct Played {

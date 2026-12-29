@@ -13,7 +13,8 @@ with (p/'分支故障注入.csv').open('w') as out:
     subprocess.run([p/'dispatch'],stdout=out,check=True)
 with (p/'分支故障注入.csv').open(encoding='utf-8-sig') as f:
     rows=list(csv.DictReader(f))
-assert len(rows)==49
+assert len(rows)==53
+assert {r['cue'] for r in rows if r['shared']=='1'}=={'swipe','arc','wind','rumble'}
 for r in rows:
     key=r['cue']
     ordinary={'block':'guard_iron_a','hit':'strike_body_a','hurt':'armor_thump_a','edge':'blade_bind_a',
@@ -23,5 +24,8 @@ for r in rows:
             'rumble':'fault' if r['id']=='4' else 'collapse','splash':'plunge' if r['inPond']=='1' else 'pearls'}.get(key)
     expected='Legacy_'+legacy if legacy else None
     assert r['vision']==(expected or ordinary) and r['vision_no_regular']==(expected or '-'),r
-    assert r['desktop']==r['vision_no_legacy']==ordinary and r['vision_no_banks']=='-',r
+    assert r['desktop']==(expected if r['shared']=='1' else ordinary),r
+    assert r['desktop_no_regular']==(expected if r['shared']=='1' else '-'),r
+    assert r['desktop_no_legacy']==r['vision_no_legacy']==ordinary,r
+    assert r['vision_no_banks']==r['desktop_no_banks']=='-',r
 print('Legacy choices',sum(r['vision'].startswith('Legacy_') for r in rows))

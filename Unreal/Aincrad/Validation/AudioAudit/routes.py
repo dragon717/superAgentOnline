@@ -40,8 +40,10 @@ for file in sorted(src.rglob('*')):
 labels='进场 揭示 点选或触物 关闭 抓握 放手 咬下 落地 换手 开试炼 预警或惊动 冲锋 格挡或盾击 受击 未中 硬面接触 伤害 胜利 解锁 拾取 拒绝 失败 蓄力 掠风或翻滚 引燃 蒸汽 结冰 花开 水花 风 雷闪或剑技 爆鸣 石块 木构件 劈裂 时停 时溯 恢复或复原 取消 云雨 雷击 居民 脚步或蹄步'.split()
 assert len(labels)==len(keys)
 events=[]
+shared={'Swipe':'雷闪 → Legacy_sweep','Arc':'雷闪 → Legacy_ink','Wind':'奇点 → Legacy_lift','Rumble':'奇点 → Legacy_collapse'}
 for index,(k,key,label) in enumerate(zip(enum,keys,labels)):
     events.append(dict(槽位=index,事件=k,语义=label,逻辑名=key,常规=' | '.join(filenames(key)),调用='2D' if k in flat else 'AtLocation',
+        桌面优先=shared.get(k,'同常规'),
         visionOS优先=mapped.get(k,'同常规'),Legacy不可用=' | '.join(filenames(key)) if k in mapped else '不适用',
         例外={'Miss':'普通剑挥空只留事件，其他未中用轻风','Edge':'木构件用 timber，104 地震已有爆鸣，跳过刃击','Charge':'普通剑不触发','Touch':'同包按下攻击时不重复点选'}.get(k,''),
         常规不可用='组内换一条，全部缺失跳过',显式发声位置_静态检索=' | '.join(sites[k]) or '待查'))

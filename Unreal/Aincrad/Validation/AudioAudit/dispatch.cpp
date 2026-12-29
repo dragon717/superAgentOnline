@@ -4,15 +4,19 @@
 
 int main(){
     int tested=0;
-    std::cout<<"cue,id,inPond,desktop,vision,vision_no_legacy,vision_no_regular,vision_no_banks\n";
-    auto trial=[&](Sound cue,int id,V position){
-        field::Session s;s.emit(cue,position,.65,id);
-        std::cout<<field::cueName(cue)<<','<<id<<','<<field::inPond(position);
-        for(int mode=0;mode<5;mode++){
-            Endpoint p(mode<3,mode!=2 && mode!=4);
-            for(int pass=0;pass<2;pass++)if(mode==0)p.regular(s);else p.vision(s);
+    std::cout<<"cue,id,inPond,shared,desktop,vision,vision_no_legacy,vision_no_regular,vision_no_banks,desktop_no_legacy,desktop_no_regular,desktop_no_banks\n";
+    auto trial=[&](Sound cue,int id,V position,field::Element element=field::Element::Physical){
+        field::Session s;s.emit(cue,position,.65,id,element);
+        std::cout<<field::cueName(cue)<<','<<id<<','<<field::inPond(position)<<','<<(element!=field::Element::Physical);
+        for(int mode=0;mode<8;mode++){
+            const bool desktop=mode==0 || mode>=5;
+            const int bank=mode>=5?mode-3:mode;
+            Endpoint p(bank<3,bank!=2 && bank!=4);
+            if(desktop)for(int i=0;i<int(p.ImpactLibrary.size());i++)
+                if(!field::audio::sharedImpact(i))p.ImpactLibrary[i]=nullptr;
+            for(int pass=0;pass<2;pass++)if(desktop)p.regular(s);else p.vision(s);
             assert(p.calls.size()<=1 && p.Heard==s.serial);
-            if(mode==4)assert(p.calls.empty());
+            if(bank==4)assert(p.calls.empty());
             if(!p.calls.empty())assert(p.calls.at(s.serial).spatial==(cue!=Sound::Enter && cue!=Sound::Reveal && cue!=Sound::Dismiss && cue!=Sound::Touch));
             std::cout<<','<<p.calls[s.serial].name;tested++;
         }
@@ -21,6 +25,8 @@ int main(){
     for(int i=0;i<=int(Sound::Foot);i++)trial(Sound(i),27,{});
     trial(Sound::Hit,-11,{});trial(Sound::Rumble,4,{});trial(Sound::Splash,9,{-5.54,3.9,0});
     trial(Sound::Miss,0,{});trial(Sound::Edge,104,{});trial(Sound::Timber,55,{});
+    trial(Sound::Swipe,-8,{},field::Element::Cleave);trial(Sound::Arc,8,{},field::Element::Cleave);
+    trial(Sound::Wind,5,{},field::Element::Vortex);trial(Sound::Rumble,5,{},field::Element::Vortex);
     std::cerr<<tested<<" branch and availability cases\n";
     for(const auto& group:field::audio::families){
         if(!group.files[1])continue;
