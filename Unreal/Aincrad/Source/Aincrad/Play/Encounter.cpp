@@ -466,6 +466,7 @@ void Session::offline(double seconds){
     }
 }
 void Session::resetTrial(){
+    clearSpellMotion();
     sim.boar=Boar{};lastBash=-1.;
     sim.health=100;sim.lastContact={};sim.contactAge=0;lastArmourHit={};
     sim.combatAge=0;
@@ -488,6 +489,7 @@ void Session::cancel(){
 }
 void Session::rest(){
     cancel();
+    clearSpellMotion();
     lungeSpan=recoilSpan=impactStop=attackFreeze=0;bodyMove=0;bodyAge=bodySpan=0;
     if(kept.fruit.hand>=0){
         auto& a=kept.fruit;

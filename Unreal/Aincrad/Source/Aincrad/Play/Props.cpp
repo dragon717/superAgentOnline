@@ -4,12 +4,12 @@
 namespace ain::play {
 namespace {
 using namespace dye;
-void crate(Model& g,const Block& b){
-    if(storm::isPlank(b)){storm::plank(g,b);return;}
+void crate(Model& g,const Block& b,double age){
+    if(storm::isPlank(b) && length(b.cut)<.01){storm::plank(g,b);return;}
     Pose f{b.position,b.basis()};
     V h=b.half;
     double tint=b.scorched?.216:b.wet>0?.493:.663;
-    g.box(f,h,shade(Wood,tint),b.cut,b.cutOffset,shade(Grain,.73));
+    g.box(f,h,shade(Wood,tint),b.cut,b.cutOffset,age<.14?shade(Flare,.9-.62*age/.14):shade(Grain,.73));
     if(length(b.cut)>0)return;
     for(int s:{-1,1}){
         for(int j=-2;j<=2;j++){
@@ -27,13 +27,22 @@ void crate(Model& g,const Block& b){
         g.box({f.at({s*h.x,0,0}),f.r},{.037,h.y,.079},shade(Leather,tint));
     }
 }
-void masonry(Model& g,const Block& b){
+void masonry(Model& g,const Block& b,double age){
     const Basis r=b.basis();
     Pose pose{b.position,r};
     double light=.584+.094*std::cos(2.96*b.tier+7.9*b.column);
     if(b.scorched)light*=.58;
     int face=b.ice>0?Ice:b.scorched?Rough:b.material==Material::Base?Marble:Wall;
-    if(b.material==Material::Oak){crate(g,b);return;}
+    if(b.solid){
+        const bool wood=b.material==Material::Oak;
+        for(const auto& f:*b.solid){
+            double tone=f.tone==1.?(age<.14?shade(Flare,.9-.62*age/.14):shade(wood?Grain:Marble,.81)):
+                shade(wood?Wood:face,light);
+            g.tri(pose.at(f.a),pose.at(f.b),pose.at(f.c),tone);
+        }
+        return;
+    }
+    if(b.material==Material::Oak){crate(g,b,age);return;}
     if(b.material==Material::Clay && length(b.cut)<.01){
         g.line(pose.at(-Z*.36),pose.at(-Z*.13),.156,.294,shade(Clay,.71),12);
         g.line(pose.at(-Z*.13),pose.at(Z*.28),.294,.191,shade(Clay,.76),12);
@@ -41,7 +50,7 @@ void masonry(Model& g,const Block& b){
         g.line(pose.at(Z*.33),pose.at(Z*.36),.19,.21,shade(Clay,.64),12);
         return;
     }
-    g.box(pose,b.half,shade(face,light),b.cut,b.cutOffset,shade(Rough,.75));
+    g.box(pose,b.half,shade(face,light),b.cut,b.cutOffset,age<.14?shade(Flare,.9-.62*age/.14):shade(Marble,.81));
     if(length(b.cut)>0)return;
     V h=b.half;
     bool foot=b.tier==0 || b.tier==6;
@@ -252,7 +261,15 @@ void objects(Model& g,const Session& s,bool includeFruit,const V* eye){
     // movable object is culled independently, including anything brought back.
     auto visible=[&](V p,double extent=0.){return !eye || nearTrialProp(*eye,p,extent);};
     g.begin("Encounter.Masonry");
-    for(const auto& b:s.sim.blocks)if(visible(b.position,length(b.half)))masonry(g,b);
+    for(const auto& b:s.sim.blocks)if(visible(b.position,length(b.half))){
+        auto& triangles=g.w.parts.back().tris;
+        const auto first=triangles.size();
+        masonry(g,b,s.sim.now-b.cutTime);
+        if(b.scale<1.)for(size_t i=first;i<triangles.size();i++){
+            auto& t=triangles[i];
+            for(V* v:{&t.a,&t.b,&t.c})*v=b.position+(*v-b.position)*b.scale;
+        }
+    }
     g.begin("Encounter.Felling");
     if(!s.sim.breakage.broken(breakage::stumpId) && visible(firewood,1.)){
         g.line(firewood-Z*.41,firewood,.382,.344,shade(BarkFace,.618),18);

@@ -6,6 +6,8 @@
 namespace ain::play {
 void Session::stepWorld(double dt){
     sim.now+=dt;
+    if(!sim.wells.empty())stepWells(dt);
+    if(!sim.breakage.sections.empty())stepSections(dt);
     if(!sim.breakage.pieces.empty() || !sim.breakage.logs.empty())stepFragments(dt);
     storm::advance(*this,dt);
     if(sim.weather.active && sim.weather.rain()>.05 && int(sim.now*17.)!=int((sim.now-dt)*17.)){
@@ -124,6 +126,14 @@ void Session::advance(const World& world,const Command& cmd,double dt){
         bool first=i==0;
         elapsed+=dt;offline(dt);
         cooldown=std::max(0.,cooldown-dt);
+        // A real cut holds the already separated faces in place. Head tracking
+        // and the independent clock above stay live, including in stereo.
+        if(cutPause>0.){
+            cutPause=std::max(0.,cutPause-dt);
+            hand=cmd.palms;
+            if(first && (cmd.cancel || cmd.choose>=0))stepTools(cmd,0.,true);
+            continue;
+        }
         V prior=feet();
         const bool moving=std::abs(cmd.drive)>.001 || std::abs(cmd.strafe)>.001 ||
                           (cmd.physical && dot(cmd.bodyStep,cmd.bodyStep)>.000000001);
@@ -183,8 +193,8 @@ void Session::advance(const World& world,const Command& cmd,double dt){
             physicalHit(a,b,length(b-a)/frameTime);
         }
         stepTools(cmd,dt,first);
-        bool reversing=attack.casting && attack.tool==Tool::Spell && attack.index==7 && attack.charge>=.32;
-        if(stopped || reversing)continue;
+        if(stopped || reversingTime() || cutPause>0.)continue;
+        sim.heldWell=activeWell();
         if(sim.lastContact.received()>0||sim.lastContact.felt)sim.contactAge+=dt;
         historyClock+=dt;
         if(historyClock>=.08){

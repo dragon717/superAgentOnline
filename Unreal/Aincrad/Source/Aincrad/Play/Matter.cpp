@@ -1,4 +1,5 @@
-#include "Play.h"
+#include "PlaneCut.h"
+#include "Draw.h"
 namespace ain::play {
 namespace {
 V clampBox(V p,V half){
@@ -7,7 +8,30 @@ V clampBox(V p,V half){
 V supportSize(const Block& b){
     auto r=b.basis();
     auto positive=[](V v){return V{std::abs(v.x),std::abs(v.y),std::abs(v.z)};};
-    return positive(r.x)*b.half.x+positive(r.y)*b.half.y+positive(r.z)*b.half.z;
+    return (positive(r.x)*b.half.x+positive(r.y)*b.half.y+positive(r.z)*b.half.z)*b.scale;
+}
+// Support of the kept half in the downward direction. The lowest point of a
+// clipped box is either an original corner or an edge/plane intersection.
+double bottomOffset(const Block& b){
+    if(length(b.cut)<.1)return supportSize(b).z;
+    const auto up=b.basis().local(Z);
+    double low=length(b.half);
+    if(b.solid){
+        for(const auto& f:*b.solid)for(auto q:{f.a,f.b,f.c})low=std::min(low,dot(q,up));
+        return -low*b.scale;
+    }
+    for(int i=0;i<8;++i){
+        const auto h=b.half;
+        const V a{i&1?h.x:-h.x,i&2?h.y:-h.y,i&4?h.z:-h.z};
+        const double da=dot(a,b.cut)-b.cutOffset;
+        if(da<=0.)low=std::min(low,dot(a,up));
+        for(int bit:{1,2,4})if(!(i&bit)){
+            const V e=(bit==1?X*h.x:bit==2?Y*h.y:Z*h.z)*2.;
+            const double db=da+dot(e,b.cut);
+            if((da>0.)!=(db>0.))low=std::min(low,dot(a+e*(da/(da-db)),up));
+        }
+    }
+    return -low*b.scale;
 }
 double signedArea(const Log& log){
     double n=0;
@@ -72,46 +96,142 @@ void Session::split(V start,V r0,V r1){
     if(length(axis)<.99 || dot(r0,r1)>.99988 || dot(r0,r1)<-.93){
         emit(Sound::Cancel,start,.36);return;
     }
-    V middle=unit(r0+r1);
-    Hit at=trace(start,middle,36);
-    const V point=at.kind==Species::None?start+middle*6.8:at.at;
-    emit(Sound::Arc,point,1,useSpatialCombat||equipped==Tool::Spell?8:0,Element::Cleave,unit(r1-r0));
-    if(at.kind!=Species::None)impactWorld(point,middle,1.76,1.62);
+    const slice::Fan stroke(start,r0,r1);
+    const V middle=stroke.forward,along=unit(r1-r0);
+    const Hit at=trace(start,middle,36.);
+    auto solid=[](Species kind){return kind!=Species::None && kind!=Species::Water && kind!=Species::Grass;};
+    // Aiming through an arch can still catch its side with the tip. Locate
+    // a surface before deciding which neighbouring components belong to it.
+    Hit anchor=at;
+    if(!solid(anchor.kind)){
+        for(int j=1;j<=12 && !solid(anchor.kind);j++)for(int side:{-1,1}){
+            const double f=.5+side*(j/24.);
+            const auto h=trace(start,unit(r0*(1.-f)+r1*f),36.);
+            if(solid(h.kind)){anchor=h;break;}
+        }
+    }
+    const V focus=solid(anchor.kind)?anchor.at:start+middle*17.;
+    V point=focus;
+    int made=splitWorld(start,r0,r1,point);
+    double best=made?length(point-focus):1.e6;
     const int before=int(sim.blocks.size());
-    int made=0;
-    for(int i=0;i<before;i++){
+    int stone=0,wood=0;
+    for(int i=0;i<before && sim.blocks.size()<160;++i){
         auto& b=sim.blocks[i];
-        if(length(b.cut)>.1)continue;
-        V margin=b.basis().local(axis);
-        double range=std::abs(margin.x)*b.half.x+std::abs(margin.y)*b.half.y+std::abs(margin.z)*b.half.z;
-        V disp=b.position-start;
-        double d=dot(disp,axis);
-        if(std::abs(d)>range-.035 || !wedge(r0,r1,axis,disp,range))continue;
-        // Keep both half spaces, including their fresh cut faces.
-        b.cut=margin;b.cutOffset=-d;
-        b.free=true;b.resting=false;b.velocity=middle*1.17-axis*2.53+Z*1.08;
-        b.spin={.51,.73,-.44};
+        if(length(b.position-focus)>11.+length(b.extent()))continue;
+        const auto frame=b.basis();
+        const V margin=frame.local(axis),half=b.extent();
+        const double range=std::abs(margin.x)*half.x+std::abs(margin.y)*half.y+std::abs(margin.z)*half.z;
+        const V disp=b.position-start;
+        const double d=dot(disp,axis);
+        if(std::abs(d)>range-.016 || !wedge(r0,r1,axis,disp,length(half)))continue;
+        if(length(b.cut)>.1){
+            // Bisect the remaining shape. Applying a new plane to the old
+            // box would silently regrow the material removed by the first cut.
+            const Pose pose{b.position,frame};
+            slice::Mesh mesh,halves[2];
+            if(b.solid){
+                for(const auto& t:*b.solid)
+                    mesh.push_back({pose.at(t.a*b.scale),pose.at(t.b*b.scale),pose.at(t.c*b.scale),t.tone});
+            }else{
+                Model model;
+                model.box(pose,half,0.,b.cut,b.cutOffset*b.scale,1.);
+                mesh=std::move(model.w.parts.back().tris);
+            }
+            V contact;
+            if(!slice::bisect(mesh,stroke,halves,contact))continue;
+            if(length(contact-focus)<best){point=contact;best=length(contact-focus);}
+            auto section=[&](int side){
+                Block result=b;
+                breakage::Section base;base.v=b.velocity;
+                auto piece=slice::shard(halves[side],base,stroke,side?1.:-1.,sim.now);
+                result.solid=piece.faces;result.half={};
+                for(const auto& t:*piece.faces)for(const auto& q:{t.a,t.b,t.c}){
+                    result.half.x=std::max(result.half.x,std::abs(q.x));
+                    result.half.y=std::max(result.half.y,std::abs(q.y));
+                    result.half.z=std::max(result.half.z,std::abs(q.z));
+                }
+                result.position=piece.p;result.angle={};result.scale=1.;result.velocity=piece.v;result.spin=piece.spin;
+                result.resting=false;result.mass*=.5;result.cutTime=sim.now;
+                result.cut=side?-axis:axis;result.cutOffset=dot(start-piece.p,result.cut)-.031;
+                return result;
+            };
+            Block first=section(0),second=section(1);
+            if(b.material==Material::Oak)++wood;else ++stone;
+            b=std::move(first);sim.blocks.push_back(std::move(second));
+            ++made;continue;
+        }
+        // Intersect the box edges with the plane and check the finite blade,
+        // not merely the bounding sphere of the object.
+        V cap[12];int count=0;
+        for(int j=0;j<8;++j){
+            const V a{j&1?half.x:-half.x,j&2?half.y:-half.y,j&4?half.z:-half.z};
+            for(int k:{1,2,4})if(!(j&k)){
+                const V end=a+(k==1?X*half.x:k==2?Y*half.y:Z*half.z)*2.;
+                const double da=dot(a,margin)+d,db=dot(end,margin)+d;
+                if((da>0)!=(db>0))cap[count++]=b.position+frame.world(a+(end-a)*(da/(da-db)));
+            }
+        }
+        bool touched=false;
+        for(int j=0;j<count && !touched;++j)for(int k=j+1;k<count;++k){
+            if(!stroke.touches(cap[j],cap[k]))continue;
+            touched=true;
+            const V pos=closest(focus,cap[j],cap[k]);
+            if(length(pos-focus)<best){point=pos;best=length(pos-focus);}
+        }
+        if(!touched)continue;
+        // Expose the cut now and preserve the velocity for the first moving
+        // step after hit stop. Never apply a radial blast to the neighbours.
+        b.cut=margin;b.cutOffset=-d/b.scale;b.cutTime=sim.now;
+        b.free=true;b.resting=false;
         Block second=b;
-        second.cut=-b.cut;second.cutOffset=d;
-        second.velocity=middle*.92+axis*2.74+Z*1.41;second.spin=-b.spin;
+        const double gap=std::min(.033,range*.15);
+        b.position=b.position-axis*gap;
+        second.position=second.position+axis*gap;
+        second.cut=-b.cut;second.cutOffset=-b.cutOffset;
+        const double ratio=std::clamp(.5-.5*d/range,.04,.96);
+        b.mass*=ratio;second.mass*=1.-ratio;
+        b.velocity=b.velocity*.61+middle*1.17-axis*2.53+Z*1.08;
+        b.spin={.51,.73,-.44};
+        second.velocity=second.velocity*.61+middle*.92+axis*2.74+Z*1.41;second.spin=-b.spin;
+        if(b.material==Material::Oak)++wood;else ++stone;
         sim.blocks.push_back(second);
         ++made;
     }
-    if(made)emit(Sound::Stone,at.at,.81,made,Element::Cleave);
-    int n=int(sim.logs.size());
-    for(int i=0;i<n;i++){
-        V p=sim.logs[i].p;
-        if(wedge(r0,r1,axis,p-start,.241))
-            chop(p-axis*dot(p-start,axis),cross(Z,axis),i);
+    if(stone||wood){
+        if(stone+wood==made)
+            emit(wood>stone?Sound::Timber:Sound::Stone,point,.81,stone+wood,Element::Cleave);
+        ++kept.revision;
     }
+    const int n=int(sim.logs.size());
+    for(int i=0;i<n;i++){
+        const V p=sim.logs[i].p;
+        if(wedge(r0,r1,axis,p-start,.241) && chop(p-axis*dot(p-start,axis),cross(Z,axis),i)){
+            if(!made)point=p;
+            ++made;
+        }
+    }
+    const auto prior=serial;
+    const int natural=cleaveTreesAndRocks(start,r0,r1);
+    if(!made && natural && serial>prior)point=events.back().pos;
+    made+=natural;
     if(wedge(r0,r1,axis,sim.boar.p+Z*.62-start,.90)){
         aggroBoar();
         const double beforeHp=sim.boar.hp;
         wound(66.,sim.boar.p,1.19,false,middle*2.);
-        if(sim.boar.hp<beforeHp)swordContact(sim.boar.p+Z*.72,unit(r1-r0),.97);
+        if(sim.boar.hp<beforeHp){
+            swordContact(sim.boar.p+Z*.72,along,.97);
+            if(!made)point=sim.boar.p+Z*.72;
+            ++made;
+        }
     }
-    if(made)hitPause(at.at,.049);
-    // Cutting an animal or an overhead arch does not stamp the ground.
+    if(made){
+        hitPause(point,CleaveStroke::pause);
+        cutPause=CleaveStroke::pause;
+        emit(Sound::Arc,point,1.,8,Element::Cleave,along);
+    }else point=at.kind==Species::None?start+middle*6.8:at.at;
+    const double depth=std::max(.1,dot(point-start,middle));
+    sim.cleave={point,along,axis,sim.now,depth*length(r1-r0)/length(r0+r1),made>0};
     if(at.kind==Species::Grass || (at.kind==Species::Ruin && at.at.z<.12))
         paint(Element::Cleave,at.at,.56);
 }
@@ -152,7 +272,9 @@ void Session::area(Element e,V p,double r,double power,V dir,int trigger){
     if(e!=Element::Time && e!=Element::Bloom){
         const double force=e==Element::Meteor?4.8:e==Element::Cleave?2.36:e==Element::Physical?.96:
             e==Element::Water?.37:e==Element::Gust?.78:e==Element::Fire?1.32:.66;
-        impactWorld(p,dir,r,force*std::max(.15,power));
+        // A gravitational impulse reaches the loose blocks below. Concentrate
+        // material failure at its core so it cannot clear an entire meadow.
+        impactWorld(p,dir,e==Element::Vortex?1.5+2.2*power:r,force*std::max(.15,power));
     }
     const bool star=e==Element::Meteor && trigger>=0 && trigger<3;
     // One crater per real impact. Bridge decks, water and raised stonework
@@ -180,7 +302,7 @@ void Session::area(Element e,V p,double r,double power,V dir,int trigger){
         case Element::Frost:damage=2.;freeze=true;emit(Sound::Ice,p,.64,trigger,e,dir);break;
         case Element::Water:emit(Sound::Splash,p,.6,trigger,e,dir);break;
         case Element::Bloom:emit(Sound::Flower,p,.4,trigger,e);break;
-        case Element::Vortex:emit(Sound::Wind,p,.76,trigger,e);break;
+        case Element::Vortex:break; // stepWells owns the single collapse cue
         case Element::Physical:emit(woodContact?Sound::Timber:Sound::Edge,p,.69,trigger,e,dir);break;
         default:break;
     }
@@ -198,7 +320,7 @@ void Session::area(Element e,V p,double r,double power,V dir,int trigger){
         Block& b=sim.blocks[i];
         Basis basis=b.basis();
         V offset=p-b.position;
-        double dist=length(offset-basis.world(clampBox(basis.local(offset),b.half)));
+        double dist=length(offset-basis.world(clampBox(basis.local(offset),b.extent())));
         if(dist>r)continue;
         double s=std::max(0.,1.-dist/std::max(.01,r));
         if(e==Element::Water){b.burn=0;b.wet=14.;continue;}
@@ -225,7 +347,9 @@ void Session::area(Element e,V p,double r,double power,V dir,int trigger){
                 push=unit(flat(dir)*.74+seam*1.53+push*.36+Z*.21);
             }
             if(e==Element::Gust || e==Element::Physical)push=unit(dir+Z*.41);
-            b.velocity=clampLength(b.velocity+push*(s*(1.6+5.1*power)/std::max(.42,b.mass)),15.);
+            if(e==Element::Vortex)
+                b.velocity=clampLength(b.velocity*.18+push*((.33+.67*s)*(7.+5.*power)/std::max(.8,b.mass)),15.);
+            else b.velocity=clampLength(b.velocity+push*(s*(1.6+5.1*power)/std::max(.42,b.mass)),15.);
             b.spin=V{std::cos(i*8.52),std::sin(11.29*i),std::cos(5.*i)}*(1.+s*2.);
             if(!b.free && !(woodContact && i==trigger))
                 emit(b.material==Material::Oak?Sound::Timber:Sound::Stone,b.position,.58,i,e);
@@ -234,10 +358,13 @@ void Session::area(Element e,V p,double r,double power,V dir,int trigger){
     }
 }
 void Session::stepBody(double dt){
+    int loudest=-1;
+    double energy=0.;
     sim.floatingBlocks.resize(sim.blocks.size());
     sim.floatingLogs.resize(sim.logs.size());
     for(int i=0;i<int(sim.blocks.size());i++){
         auto& b=sim.blocks[i];
+        if(b.scale<1.)b.scale=std::min(1.,b.scale+dt*4.2);
         b.wet=std::max(0.,b.wet-dt);b.ice=std::max(0.,b.ice-dt);
         if(b.burn>0){
             b.burn-=dt;b.integrity-=dt*.623;
@@ -258,7 +385,7 @@ void Session::stepBody(double dt){
         }
         if(b.free && b.resting){
             V half=supportSize(b);
-            if(b.position.z>itemFloor(b.position)+half.z+.025){
+            if(b.position.z>itemFloor(b.position)+bottomOffset(b)+.025){
                 bool bearing=false;
                 for(const auto& below:sim.blocks){
                     if(&below==&b || below.position.z>=b.position.z || (below.free&&!below.resting))continue;
@@ -282,11 +409,10 @@ void Session::stepBody(double dt){
         b.velocity.z+=(wet*(wood?15.3:3.4)-9.81)*dt;
         b.velocity=b.velocity*std::exp(-dt*(.136+wet*3.58));
         b.position=b.position+b.velocity*dt;b.angle=b.angle+b.spin*dt;
-        V ext=supportSize(b);
-        const double bottom=itemFloor(b.position)+ext.z;
+        const double bottom=itemFloor(b.position)+bottomOffset(b);
         if(b.position.z<bottom){
-            if(b.velocity.z<-1.52)emit(b.material==Material::Oak?Sound::Timber:Sound::Stone,b.position,
-                std::min(.91,-b.velocity.z*.082),i);
+            const double impact=-b.velocity.z*std::sqrt(b.mass);
+            if(b.velocity.z< -1.52 && impact>energy){loudest=i;energy=impact;}
             b.position.z=bottom;
             b.velocity.z=std::abs(b.velocity.z)*.18;
             b.velocity.x*=.74;b.velocity.y*=.74;b.spin=b.spin*.59;
@@ -295,6 +421,14 @@ void Session::stepBody(double dt){
         if(sim.boar.active()&&length(b.position-(sim.boar.p+Z*.58))<.82 && length(b.velocity)>3.4){
             wound(6.7*b.mass,b.position,1.23,false,flat(b.velocity)*.13);b.velocity=b.velocity*.37;
         }
+    }
+    // Keep every collision, but send just the strongest nearby landing in a
+    // short cluster to the spatial mixer. Do not throttle weapon contacts.
+    if(loudest>=0 && sim.now-sim.breakage.lastFracture>.098){
+        const auto& b=sim.blocks[loudest];
+        emit(b.material==Material::Oak?Sound::Timber:Sound::Stone,b.position,
+             std::clamp(energy*.063,.09,.73),loudest);
+        sim.breakage.lastFracture=sim.now;
     }
     // Sequential contacts keep neighbouring rubble from occupying the same
     // volume. Freshly cut halves are free to separate along their cut normal.

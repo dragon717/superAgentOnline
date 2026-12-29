@@ -74,15 +74,26 @@ struct SkillInk {
                 {0,21},{-5,9},{-17,15},{-10,4},{-21,-1},{-8,-4},{-19,-15}},2.3);
             dye(.88);poly({{-7,-11},{3,-4},{6,2},{1,7},{-5,3},{-3,-2}});
             break;
-        case 25:
-            CGContextSetRGBFillColor(c,.057,.034,.124,1.);dot(0,0,7.2);
-            for(int j=0;j<3;j++){
-                dye(.22);start(-19,1);curve(-17,-14,-1,-16,5,-7);
-                curve(-4,-12,-13,-9,-19,1);fill();
-                dye(.76);star(-13+5*t,6-3*t,3.4-.9*t);
-                CGContextRotateCTM(c,2.*ain::pi/3.);
+        case 25:{ // Same shadow, lensed far limb and near chord at 30 px.
+            CGContextRotateCTM(c,-.10-.08*t);
+            CGContextSetRGBFillColor(c,.047,.026,.065,1.);dot(0,0,12.8);
+            CGContextSetRGBFillColor(c,1.,.53,.15,1.);
+            start(-13,0);curve(-12,-20.-t,12,-20.-t,13,0);
+            curve(9,-13,-9,-13,-13,0);fill();
+            CGContextSetRGBStrokeColor(c,1.,.88,.61,1.);
+            CGContextStrokeEllipseInRect(c,CGRectMake(-10.9,-10.9,21.8,21.8));
+            start(-12.2,3.8);curve(-9,15.7,9,15.7,12.2,3.8);trace(1.5);
+            CGContextSetRGBFillColor(c,1.,.68,.27,1.);
+            start(-22,1);curve(-19,-2.3,15,-2.7,22,0);
+            curve(16,4.7,-15,5.,-22,1);fill();
+            CGContextSetRGBStrokeColor(c,1.,.97,.84,1.);
+            start(-20,.6);curve(-9,1.7,12,1.4,20,.25);trace(1.9);
+            if(t>.01){
+                CGContextSetRGBFillColor(c,1.,.99,.91,t);
+                star(-15.+29.*t,1.,2.8);
             }
-            dye(.83);CGContextAddArc(c,0,0,6.35,-1.68,2.71,0);trace(1.8);break;
+            break;
+        }
         case 26:
             start(-20,-12);curve(-9,-20,21,-20,18,-12);curve(16,-7,-8,-7,-11,-11);trace(3.1);
             start(-18,-6);curve(-10,2,14,-2,17,-5);trace(3.1);

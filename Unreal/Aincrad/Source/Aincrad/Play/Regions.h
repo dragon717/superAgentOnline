@@ -87,7 +87,10 @@ class Regions {
         for(auto& f:paint){
             if(f.piece>catalogue->entries.size())return false;
             if(f.piece && (keys.empty() || keys.back()!=f.piece))keys.push_back(f.piece);
-            if(f.piece)catalogue->surfaces[f.piece].push_back({f.a.vec(),f.b.vec(),f.c.vec(),id});
+            if(f.piece){
+                const float tone=float(f.shade)+std::clamp(f.tone-std::floor(f.tone),.063f,.91f);
+                catalogue->surfaces[f.piece].push_back({f.a.vec(),f.b.vec(),f.c.vec(),id,tone});
+            }
             if(gone(f.piece))continue;
             output.push_back({{f.a.vec(),f.b.vec(),f.c.vec(),f.tone},f.shade,f.piece});
         }

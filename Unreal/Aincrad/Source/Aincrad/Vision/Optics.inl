@@ -42,11 +42,9 @@ void PublishOptics(FFieldRuntime& L){
         shapes.Add(item);
     };
     if(!rescue && S.mode==Entry::Field){
+        if(V.Problem==EFieldHint::Clear)SpellPanes(shapes,S);
         if(S.attack.casting && S.attack.tool==Tool::Spell){
-            if(S.attack.index==5){
-                auto hole=legacySpell::horizon(S.attack);
-                radialEffect(Kind::Singularity,hole.center,hole.radius*1.5,1.);
-            }else if(S.attack.index==9){
+            if(S.attack.index==9){
                 auto ball=legacySpell::waterHeld(S.attack);
                 radialEffect(Kind::Water,ball.center,ball.radius,1.);
             }

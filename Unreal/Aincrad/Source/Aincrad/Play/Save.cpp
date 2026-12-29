@@ -1,4 +1,5 @@
 #include "Play.h"
+#include "PlaneCut.h"
 #include <cstring>
 #include <type_traits>
 namespace ain::play {
@@ -36,6 +37,23 @@ struct File {
         uint32_t n=uint32_t(items.size());
         value(n);if(n>max){ok=false;return;}
         if(loading)items.resize(n);
+    }
+    void geometry(std::shared_ptr<const slice::Mesh>& mesh){
+        uint32_t count=mesh?uint32_t(mesh->size()):0;
+        value(count);
+        if(!ok || count<4 || count>breakage::Section::faceLimit){ok=false;return;}
+        if(!loading){
+            for(auto t:*mesh)tuple(t.a,t.b,t.c,t.tone);
+            return;
+        }
+        slice::Mesh faces(count);
+        for(auto& t:faces){
+            tuple(t.a,t.b,t.c,t.tone);
+            if(!ok || t.tone<0. || t.tone>=31. || length(cross(t.b-t.a,t.c-t.a))<=1.e-10){
+                ok=false;return;
+            }
+        }
+        mesh=std::make_shared<const slice::Mesh>(std::move(faces));
     }
     void encode(Session& game){
         uint32_t id=0x41315332,version=6;
@@ -148,6 +166,9 @@ bool Session::saveMatter(const std::vector<uint8_t>& base,std::vector<uint8_t>& 
     File f{out};
     uint32_t formatTag=0x32444c57,schema=1,signature=catalogue->signature,slot=check(base,base.size());
     const auto& state=sim.breakage;
+    std::vector<uint32_t> recut;
+    for(uint32_t i=0;i<sim.blocks.size();i++)if(sim.blocks[i].solid)recut.push_back(i);
+    if(!state.sections.empty() || !recut.empty())schema=2;
     std::vector<uint32_t> ids;
     if(state.loss)for(const auto& h:*state.loss)ids.push_back(h.first);
     std::sort(ids.begin(),ids.end());
@@ -160,6 +181,19 @@ bool Session::saveMatter(const std::vector<uint8_t>& base,std::vector<uint8_t>& 
     auto trees=state.logs;
     f.size(trees,100000);
     for(auto& log:trees)f.tuple(log.id,log.root,log.tip,log.radius,log.creek,log.cut);
+    if(schema==2){
+        auto sections=state.sections;
+        f.size(sections,breakage::Section::limit);
+        for(auto& part:sections){
+            f.tuple(part.owner,part.kind,part.p,part.v,part.spin,part.angle,part.creek,part.resting);
+            f.geometry(part.faces);
+        }
+        f.size(recut,160);
+        for(auto i:recut){
+            auto mesh=sim.blocks[i].solid;
+            f.value(i);f.geometry(mesh);
+        }
+    }
     if(!f.ok || out.size()>32u*1024*1024-4){out.clear();return false;}
     uint32_t checksum=check(out,out.size());f.value(checksum);
     return true;
@@ -172,7 +206,7 @@ bool Session::loadMatter(const std::vector<uint8_t>& base,const std::vector<uint
     auto copy=data;File f{copy,true};
     uint32_t formatTag=0,schema=0,signature=0,slot=0,count=0;
     f.tuple(formatTag,schema,signature,slot,count);
-    if(!f.ok || formatTag!=0x32444c57 || schema!=1 || signature!=catalogue->signature ||
+    if(!f.ok || formatTag!=0x32444c57 || (schema!=1 && schema!=2) || signature!=catalogue->signature ||
        slot!=check(base,base.size()) || count>catalogue->entries.size()+32)return false;
     breakage::State restored;restored.loss=std::make_shared<breakage::Damage>();
     for(uint32_t i=0;i<count;++i){
@@ -194,7 +228,32 @@ bool Session::loadMatter(const std::vector<uint8_t>& base,const std::vector<uint
            !(log.radius>.02 && log.radius<2.) || length(log.root)>1.e5 || length(log.tip-log.root)>500.)return false;
         log.born=sim.now-10.;log.landed=true;
     }
+    std::vector<std::shared_ptr<const slice::Mesh>> solids(sim.blocks.size());
+    if(schema==2){
+        f.size(restored.sections,breakage::Section::limit);
+        size_t total=0;
+        for(auto& part:restored.sections){
+            f.tuple(part.owner,part.kind,part.p,part.v,part.spin,part.angle,part.creek,part.resting);
+            if(!f.ok || !restored.broken(part.owner) || part.kind>breakage::Kind::Bridge ||
+               length(part.p)>1.e5 ||
+               length(part.v)>100. || length(part.spin)>100.)return false;
+            f.geometry(part.faces);
+            if(!f.ok || (total+=part.faces->size())>breakage::Section::faceBudget)return false;
+            part.radius=slice::radius(*part.faces);
+            if(!(part.radius>.001 && part.radius<1.e5))return false;
+            part.born=sim.now-10.;
+        }
+        std::vector<uint32_t> recut;
+        f.size(recut,160);
+        for(auto& i:recut){
+            f.value(i);
+            if(!f.ok || i>=solids.size() || solids[i] || length(sim.blocks[i].cut)<.9)return false;
+            f.geometry(solids[i]);
+            if(!f.ok || slice::radius(*solids[i])>length(sim.blocks[i].half)+.001)return false;
+        }
+    }
     if(!f.ok || f.cursor!=data.size()-4)return false;
+    for(size_t i=0;i<solids.size();++i)sim.blocks[i].solid=std::move(solids[i]);
     sim.breakage=std::move(restored);
     return true;
 }

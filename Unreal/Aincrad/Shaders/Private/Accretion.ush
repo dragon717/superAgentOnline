@@ -1,0 +1,193 @@
+// A thin emitting disk in the local frame of a world-space mass. The near
+// chord and two lensed views of the back share one advected polar pattern.
+// This is a real-time image model, not a numerical Kerr geodesic solver.
+float HorizonHash(float2 p){
+    float3 q=frac(p.xyx*float3(.1031,.1030,.0973));
+    q+=dot(q,q.yzx+33.33);
+    return frac((q.x+q.y)*q.z);
+}
+float HorizonNoise(float2 p){
+    float2 cell=floor(p),w=frac(p);
+    w=w*w*(3.-2.*w);
+    return lerp(lerp(HorizonHash(cell),HorizonHash(cell+float2(1,0)),w.x),
+                lerp(HorizonHash(cell+float2(0,1)),HorizonHash(cell+1.),w.x),w.y);
+}
+// Cool the sky and shaded masonry as the star grows. The point source in the
+// scene lights real fragments and terrain independently of this exposure roll.
+float3 Eclipse(float2 q,float2 ndc,float3 rgb,float depth,float centre,float radius,float strength){
+    float r=length(q);
+    float d=min(depth,60000.);
+    float2 slope=(ndc-View.ViewToClip[2].xy)/float2(View.ViewToClip[0][0],View.ViewToClip[1][1]);
+    float3 delta=float3(q*radius+slope*(d-centre),d-centre);
+    float3 axis=normalize(float3(slope,1.));
+    float3 world=mul(delta,(float3x3)View.ViewToTranslatedWorld)*.01;
+    float3 n=cross(ddx(delta),ddy(delta));
+    n*=rsqrt(max(1.e-10,dot(n,n)));
+    if(dot(n,axis)>0.)n=-n;
+    float3 L=-delta*rsqrt(max(1.,dot(delta,delta)));
+    float energy=dot(world,world);
+    float influence=1./(1.+.017*energy);
+    float weight=strength*(1.-smoothstep(4.2,8.2,r));
+    float luma=dot(rgb,float3(.213,.715,.072));
+    float sky=smoothstep(1.75,8.,depth/centre);
+    float3 cool=lerp(float3(.314,.309,.417),float3(.164,.215,.345),sky);
+    float3 base=rgb*cool+luma*float3(.024,.033,.064);
+    // Warm grazing light and a rough specular return from the actual surface.
+    // The noise stays on the ground when the observer steps to either side.
+    float textureGrain=HorizonNoise(world.xy*3.1)+.46*HorizonNoise(world.xy*float2(8.,15.));
+    float ndl=saturate(dot(n,L));
+    float ridge=pow(1.-saturate(dot(n,-axis)),3.);
+    float3 H=normalize(L-axis+float3(0,0,.00001));
+    float ndh=saturate(dot(n,H));
+    float3 normalWS=mul(n,(float3x3)View.ViewToTranslatedWorld);
+    float level=smoothstep(.68,.99,abs(normalWS.z));
+    float leaf=smoothstep(.012,.082,rgb.g-max(rgb.r,rgb.b)*1.09);
+    float gleam=exp2(-46.*(1.-ndh))*.48+exp2(-10.*(1.-ndh))*.18;
+    float sparkle=smoothstep(.42,1.14,textureGrain);
+    float reflected=gleam*(.32+1.65*sparkle*sparkle)*(.23+.94*ndl);
+    float lit=(.31+.52*luma)*ndl*(.29+.57*textureGrain)+ridge*.33*ndl;
+    float3 gold=float3(1.,.491,.134);
+    float corridor=exp2(-3.8*abs(q.x+.15*(textureGrain-.5)))*smoothstep(.9,2.1,-q.y);
+    float path=level*corridor*(.20+1.48*sparkle*sparkle)*smoothstep(.24,.82,ndh);
+    base+=influence*(1.-.71*leaf)*((.33+rgb)*gold*lit+float3(1.,.65,.298)*(reflected+path));
+    base+=rgb*saturate((rgb.r-rgb.b)*2.5)*smoothstep(.35,.87,luma)*.61;
+    // Spatial silhouette light on rubble facing the dark centre.
+    float depthEdge=saturate((abs(ddx(d))+abs(ddy(d)))/max(10.,d*.067));
+    base+=gold*depthEdge*influence*(.07+.27*sparkle)*(1.-.76*leaf);
+    float atmosphere=exp2(-.81*abs(r-1.8));
+    base+=float3(.108,.074,.055)*atmosphere*(.6+sky);
+    float shafts=HorizonNoise(float2(atan2(q.y,q.x)*14.,.21*r));
+    float haze=smoothstep(-.4,1.75,-q.y)*(1.-smoothstep(1.9,3.5,r));
+    base+=float3(.26,.14,.055)*haze*(.4+.7*shafts)*smoothstep(.55,1.3,d/centre);
+    float grade=smoothstep(.065,.45,depth/centre);
+    return lerp(rgb,base,weight*lerp(.28,1.,grade));
+}
+// Fine, advected dust follows curved infall paths. A sparse second scale
+// gives nearby sparks a distinct size without emitting a full-screen sprite.
+float StarDust(float2 q,float time,float px,float layers){
+    float r=length(q),angle=atan2(q.y,q.x)*.15915494;
+    float2 coord=float2(frac(angle-r*.070-time*.039)*layers,(r+time*.58)*layers*.128);
+    float2 cell=floor(coord),uv=frac(coord);
+    float h=HorizonHash(cell);
+    float2 delta=uv-float2(.23+.54*HorizonHash(cell+2.),.28+.44*HorizonHash(cell-21.));
+    delta*=float2(1.18,2.38);
+    float thickness=max(px*layers*.082,.082);
+    return exp2(-dot(delta,delta)/(thickness*thickness))*smoothstep(.76,.94,h)*saturate(.17/thickness);
+}
+float3 HotGas(float r,float azimuth,float side,float time,float footprint){
+    r=clamp(r,1.35,4.4);
+    float u=(r-1.35)/3.05;
+    // Wrap the profile smoothly; the short-lived eddies shear past one another.
+    float speed=3.2*rsqrt(r*r*r);
+    float angle=azimuth+time*speed;
+    float2 orbit=float2(cos(angle),sin(angle));
+    float knots=HorizonNoise(orbit*2.1+float2(.71,r*3.6));
+    float swirl=HorizonNoise(orbit*5.8+float2(r*7.4,knots*2.));
+    float fine=HorizonNoise(float2(r*32.+3.5*knots,orbit.x*6.2+swirl*1.5));
+    float flow=r+knots*.148+.083*swirl;
+    float filaments=sin(39.5*flow)+.57*sin(88.*flow+3.*fine)+.24*sin(155.*flow+2.38*swirl);
+    float contrast=saturate(1.-2.2*footprint);
+    float heat=.12+.58*knots+.39*swirl+contrast*(.72*(fine-.42)+.25*filaments);
+    heat*=1.-.22*side;
+    float3 tint=lerp(float3(1.,.846,.61),float3(.95,.38,.106),smoothstep(.08,.9,u));
+    tint=lerp(tint,float3(1.,.96,.87),smoothstep(.96,1.36,heat));
+    return tint*max(.06,heat)*(1.18-.45*u);
+}
+float3 Accretion(float2 q,float3 orient,float time,float px,float3 scene,float depth,float centre,float radius){
+    float d=max(.0001,length(q));
+    float2 up=dot(orient.xy,orient.xy)>.0001?normalize(orient.xy):float2(0,1);
+    float x=dot(q,float2(up.y,-up.x));
+    float y=dot(q,up);
+    float sinTilt=clamp(orient.z,-1.,1.);
+    float face=abs(sinTilt),edge=1.-smoothstep(.14,.82,face);
+    float side=x/d*sqrt(saturate(1.-face*face));
+    // Work in shadow radii. A negative depth belongs to the near side.
+    float z=(depth-centre)/radius;
+    // Non-uniform shear at the outer edge leaves the shadow perfectly round.
+    float jitter=HorizonNoise(q*2.8+float2(.07*time,0));
+    float turbulence=HorizonNoise(q*7.9+float2(2.9*jitter,-.18*time))-.5;
+    float3 result=scene;
+    if(d>1.04 && d<5.1 && z>-.86){
+        float angle=atan2(y,x);
+        float wind=sin(7.*angle-5.*d-time*.64+.45*turbulence);
+        float drift=sin(2.4*d+time*.37+3.*angle);
+        float curve=d+.093*wind+.16*drift+.039*turbulence;
+        float wake=exp2(-abs(curve-1.74)*54.)+.62*exp2(-abs(curve-2.68)*74.);
+        float dust=StarDust(q,time,px,112.)+.62*StarDust(q,time*1.22,px,184.);
+        float scatter=exp2(-abs(curve-1.92)*1.8);
+        float mask=smoothstep(1.04,1.46,d)*(1.-smoothstep(3.,5.1,d))*saturate(z+.86);
+        result+=float3(1.,.59,.23)*mask*(wake*.47*jitter+dust*1.76+scatter*jitter*.23);
+    }
+    float visible=smoothstep(-1.17,-1.05,z);
+    if(visible>0.){
+        float dark=smoothstep(1.025-px,1.025+px,d);
+        float3 body=lerp(float3(.0012,.0010,.0014),result*(.48+.52*smoothstep(1.,3.85,d)),dark);
+        float f=abs(d-1.047);
+        float photon=exp2(-pow(f/(.007+px*.72),2.))+.48*exp2(-71.*f)+.12*exp2(-12.*f);
+        float subordinate=exp2(-abs(d-1.092)*265.);
+        body+=float3(1.,.802,.48)*photon*(1.4-side*.095)*saturate(.042/px);
+        body+=float3(.86,.46,.18)*subordinate*.58;
+        // The apparent far limb broadens on the upper side. The fainter
+        // return image hugs the lower edge; both exchange as we cross the plane.
+        float pole=y/d;
+        float top=.5+.5*tanh(sinTilt*pole*38.);
+        float lift=abs(pole);
+        float width=.12+lift*(.098+.602*top)+face*.24;
+        float inner=1.097+.019*lift;
+        float band=(d-inner)/width;
+        band+=smoothstep(.015,1.,band)*((jitter-.5)*.216+.044*turbulence);
+        float aa=min(.39,px/width);
+        if(band>-.7 && band<2.3 && edge>0.){
+            float mask=smoothstep(-aa,.061+aa,band)*(1.-smoothstep(.09-aa,1.12+aa,band));
+            float r=1.35+3.05*sqrt(saturate(band));
+            float3 gas=HotGas(r,atan2(abs(y),x),side,time,aa);
+            float strength=(.48+.49*top)*edge;
+            float aura=exp2(-abs(band-.24)*3.8);
+            body=lerp(body,gas,mask*strength);
+            float thread=exp2(-abs(band-.088)*62.)+.46*exp2(-abs(band-.193)*96.);
+            body+=float3(1.,.51,.17)*strength*(.22*aura+.38*thread+.15*exp2(-abs(band-.08)*13.));
+        }
+        result=lerp(result,body,visible);
+    }
+    // Integrate the near chord through the finite thickness of the disk.
+    // Even an edge-on observer sees a ribbon instead of a vanishing plane.
+    float ax=abs(x);
+    if(ax<4.9){
+        float tilt=max(.039,face);
+        float outer=sqrt(max(0.,4.4*4.4-x*x));
+        float inner=sqrt(max(0.,1.35*1.35-x*x));
+        // A broad, turbulent near limb sweeps in front of the shadow.
+        // Back-project the far side around the shadow before joining the arcs.
+        float signedY=(sinTilt<0.?-y:y);
+        float offset=tilt*max(inner,.38)+.026;
+        float wavy=(jitter-.5)*.053+turbulence*.012+.012*sin(4.1*x+1.9*time);
+        float nearY=-signedY+wavy-.026*exp2(-ax);
+        float eddy=smoothstep(.93,1.83,ax)*exp2(-abs(ax-1.94)*1.46);
+        float farY=signedY-.53*exp2(-1.6*max(0.,ax-.76))+wavy+.079*eddy*sin(3.2*x+.76*time+signedY*5.6);
+        float front=1.-smoothstep(-.039,.039,signedY-.042);
+        float track=lerp(farY,nearY,front);
+        float sloped=clamp(track/tilt,inner,outer);
+        float r=length(float2(x,sloped));
+        float dist=abs(track-tilt*sloped);
+        float frontDepth=-sloped*sqrt(saturate(1.-face*face));
+        float exposure=smoothstep(frontDepth-.065,frontDepth+.024,z);
+        float rear=smoothstep(1.01,1.89,d)*smoothstep(-.08,.35,z);
+        float coverage=lerp(rear,exposure,front);
+        float thin=.038+px*.75;
+        float glow=exp2(-dist/(thin+.076))*.32+exp2(-dist/(thin+.29))*.135;
+        float cutoff=1.-smoothstep(3.05,4.48,r);
+        float ribbon=(1.-smoothstep(.0,thin*2.,dist))*cutoff;
+        float3 gas=HotGas(r,atan2((front-.5)*2.*sloped,x),side,time,px/tilt);
+        gas*=.58+.75*HorizonNoise(float2(4.4*x-.93*time,37.*track+1.55*jitter));
+        float emission=coverage*lerp(.79,1.,front);
+        result=lerp(result,gas,ribbon*emission);
+        result+=float3(1.,.54,.176)*emission*glow*(.23+.77*cutoff)*(1.-smoothstep(4.2,4.9,ax))*smoothstep(-.12,.035,nearY+1.-front);
+        float filament=exp2(-abs(nearY-offset-.028)*81.)+.47*exp2(-abs(nearY-offset-.083)*124.);
+        float spine=filament*(1.-smoothstep(2.1,4.35,ax));
+        result+=float3(1.,.94,.73)*edge*emission*(.52*spine+.03*ribbon);
+        // A dim curved wisp, separated by a narrow gap of sky.
+        float trail=abs(nearY-tilt*outer-.04-.027*turbulence);
+        result+=float3(.85,.39,.12)*exp2(-trail*99.)*coverage*edge*(.24+.54*jitter)*outer*.21;
+    }
+    return result;
+}

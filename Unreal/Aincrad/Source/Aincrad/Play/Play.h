@@ -111,6 +111,12 @@ struct Finger {
     bool valid=false,held=false,controller=false,hasJoints=false;
     hands::Landmarks joints{};
 };
+inline V desktopStaffAxis(const Basis& r,int hand){
+    return unit(r.z*.82+r.y*.84-r.x*(hand==right?.206:-.206));
+}
+inline V desktopStaffGrip(const Pose& pose,int hand,double charge){
+    return pose.p+pose.r.world({hand==right?.184:-.184,.025,-.172})*smooth(charge/.34);
+}
 struct ShieldFace {
     // The rim, collision disc and raised boss share the rendered grip frame.
     static constexpr double reach=.068,radius=.173,stretch=1.17;
@@ -240,6 +246,11 @@ struct Block {
     // Optional half-space on a split block. The two faces use opposite normals.
     V cut{};
     double cutOffset=0;
+    double cutTime=-10;
+    // Only a second non-parallel cut needs more than the saved half-space.
+    std::shared_ptr<const std::vector<Tri>> solid;
+    double scale=1.;
+    V extent()const{return half*scale;}
     Basis basis()const{return axes(angle.z,angle.x,angle.y);}
 };
 struct Log {
@@ -306,6 +317,34 @@ struct Bolt {
     double power=0,age=0,duration=0,delay=0;
     int index=0;
 };
+// The field and its aftermath live on the same reversible clock as the masonry.
+// age is measured from release. A held field has age zero.
+struct Singularity {
+    static constexpr double collapse=.55,wave=1.1,embers=2.4,scale=6.3/13.;
+    V center{},axis=Z;
+    double held=0,age=0;
+    uint64_t id=0;
+    double magnification=1.;
+    static double opening(double t){
+        return scale*2.7*(1.-.7*std::exp(-t*.5))*(1.-std::pow(1.-sat(t/.6),3));
+    }
+    double fullRadius()const{
+        return opening(held)*(magnification+(std::min(1.,magnification)-magnification)*(1.-smooth(held/1.8)));
+    }
+    double radius()const{
+        return age>=collapse?0.:fullRadius()*std::max(.03,std::pow(1.-age/collapse,2.2));
+    }
+    double eclipse()const{
+        return smooth(held/1.45)*(1.-smooth((age-.27)/.61));
+    }
+    double power()const{return sat(held/1.25);}
+};
+struct CleaveStroke {
+    static constexpr double pause=.18;
+    V at{},along{},normal{};
+    double born=-1.,reach=0;
+    bool hit=false;
+};
 struct Sim {
     static constexpr int extent=32;
     static constexpr int width=extent*2+1;
@@ -313,6 +352,9 @@ struct Sim {
     std::vector<Block> blocks;
     std::vector<Log> logs;
     std::vector<Bolt> bolts;
+    std::vector<Singularity> wells;
+    Singularity heldWell{};
+    CleaveStroke cleave;
     std::array<Patch,width*width> ground{};
     double now=0,health=100,combatAge=0;
     int spreads=0;
@@ -345,6 +387,8 @@ struct Attack {
     Tool tool=Tool::Sword;
     V origin{},target{},direction{},firstRay{},current{},cursor{};
     bool casting=false,drawing=false,cutReady=false,channel=false;
+    double lift=6.3,magnification=1.;
+    Singularity well()const{return {target+Z*lift,direction,charge,0.,0,magnification};}
 };
 struct Legacy {
     // Rewards, consequences and hand-held matter do not belong to the rewind buffer.
@@ -402,6 +446,8 @@ struct Session {
     int characterLevel=1; // Starting role level. Never derived from map floor or kill count.
     double elapsed=0,entered=0,pausedAt=0,cooldown=0,feetDistance=0;
     double impactStop=0,attackFreeze=0,lastWind=-10,lastContact=-10;
+    double cutPause=0;
+    uint64_t lastBurst=0;
     V recoil{},lunge{},strikeAt{};
     double recoilAge=0,recoilSpan=0,lungeAge=0,lungeSpan=0,bodyAge=0,bodySpan=0,bodyLift=0;
     int bodyMove=0;
@@ -434,6 +480,13 @@ struct Session {
     V feet()const{return player.foot-origin;}
     V head()const{return V{player.foot.x,player.foot.y,player.eyeZ}-origin+headOffset;}
     V aim()const{return forward(player.yaw,player.pitch);}
+    bool reversingTime()const{
+        return attack.casting && attack.tool==Tool::Spell && attack.index==7 && attack.charge>=.32;
+    }
+    Singularity activeWell()const{
+        if(reversingTime())return sim.heldWell;
+        return attack.casting && attack.tool==Tool::Spell && attack.index==5?attack.well():Singularity{};
+    }
     V mouth()const;
     V chestHandle()const;
     FruitSupport fruitSupport()const;
@@ -484,6 +537,8 @@ struct Session {
     void wound(double damage,V p,double radius,bool ice=false,V impulse={});
     void area(Element e,V p,double radius,double power,V dir,int trigger=-1);
     void split(V start,V r0,V r1);
+    int splitWorld(V start,V r0,V r1,V& contact);
+    void stepSections(double dt);
     bool chop(V p,V dir,int index);
     void swordContact(V at,V blade,double weight);
     void physicalHit(V from,V to,double speed);
@@ -500,6 +555,9 @@ struct Session {
     std::string summary()const;
     // 实机可破坏世界（树/土/山体）与年轮生长/时间魔法推进接口（实现于 Sorcery.cpp）。
     void stepWorldMagic(double dt);
+    void attract(const Singularity& field,double dt);
+    void stepWells(double dt);
+    void clearSpellMotion();
     bool applyTimeGrowAt(V center,double radius,double deltaYears);
     bool applyBloomGrowthAt(V center,double radius,V lightBias,double dt=1.0);
     int cleaveTreesAndRocks(V start,V r0,V r1);

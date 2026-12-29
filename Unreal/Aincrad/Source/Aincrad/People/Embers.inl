@@ -48,7 +48,8 @@ struct FFlameVolumes {
         const bool lit=Gas.light.energy>.07;
         Glow->SetVisibility(lit);
         if(lit){
-            Glow->SetLightColor(Gas.light.lightning?FLinearColor(.56f,.745f,1.f):FLinearColor(1.f,.196f,.033f));
+            Glow->SetLightColor(Gas.light.accretion?FLinearColor(1.f,.51f,.17f):
+                Gas.light.lightning?FLinearColor(.56f,.745f,1.f):FLinearColor(1.f,.196f,.033f));
             Glow->SetWorldLocation(FieldCM(Gas.light.center));
             Glow->SetIntensity(float(Gas.light.energy));
             Glow->SetAttenuationRadius(float(100.*Gas.light.radius));

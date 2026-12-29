@@ -18,7 +18,7 @@ inline double shade(int id,double value=.69){return id+std::clamp(value,.063,.91
 double noise(unsigned i);
 struct Model {
     World w;
-    bool volumetric=false;
+    bool volumetric=false,sceneLens=false;
     Model(){w.parts.reserve(16);begin("Play");}
     void begin(const char* name){w.begin(name,1);}
     void tri(V a,V b,V c,double color){w.tri(a,b,c,color);}
@@ -39,6 +39,7 @@ void heldEquipment(Model& g,const Session& s);
 void drawWeather(Model& g,const Session& s);
 enum class GroundPass { All, Animated, Flowers, Scorch };
 void drawArts(Model& g,const Session& s,GroundPass pass=GroundPass::All);
+void drawSections(Model& g,const Session& s);
 void drawGround(Model& g,const Session& s,int first,int end,GroundPass pass);
 template<GroundPass Pass> struct GroundRows {
     static_assert(Pass==GroundPass::Flowers || Pass==GroundPass::Scorch);

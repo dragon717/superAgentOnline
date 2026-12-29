@@ -281,6 +281,9 @@ struct FSAOReel {
         }
         V eye{},target{};double fov=46.;
         Model live;live.volumetric=L.Dressing->Flame.Ready();
+#if PLATFORM_MAC && !AINCRAD_VISIONOS
+        live.sceneLens=L.SpellLens && L.SpellLens->HasSpellDepth();
+#endif
         if(Scene==TEXT("ui_motion")){
 #if defined(SAO_UI_REHEARSAL)
             if(!Source && !Landscape(L,{},Y)){Finish(false);return;}
@@ -364,6 +367,9 @@ struct FSAOReel {
 #endif
         L.Dressing->Flame.Draw(s,eye,true);
         L.Dressing->Display(SceneMesh,live,s);
+#if PLATFORM_MAC && !AINCRAD_VISIONOS
+        SubmitSpellLens(L);
+#endif
 #if !AINCRAD_VISIONOS
         if((IsFloor1Panorama()||Scene==TEXT("r9_flora_closeup")||Scene==TEXT("r9_bird_to_eye"))&&!Floor1HeroMounted){
             AActor* Host=Cast<AActor>(SceneMesh->GetOwner());

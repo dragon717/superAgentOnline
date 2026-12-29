@@ -1,5 +1,6 @@
 #include "Waypoints.h"
 #include "Play.h"
+#include "PlaneCut.h"
 #include <sstream>
 #include <iomanip>
 
@@ -163,6 +164,8 @@ Hit Session::trace(V o,V dir,double limit,bool ignoreChest)const{
         if(!sim.breakage.broken(breakage::trayId))check(boxHit(tray-Z*.07,{.32,.253,.08},o,d,best.distance),Species::Solid,int(breakage::trayId));
         if(!sim.breakage.broken(breakage::stumpId))check(boxHit(firewood-Z*.2,{.36,.36,.20},o,d,best.distance),Species::Solid,int(breakage::stumpId));
     }
+    for(const auto& f:sim.breakage.sections)
+        check(slice::ray(f,o,d,best.distance),Species::Solid,int(f.owner));
     // Growth magic and the sculpted rock demonstration spawn outside the
     // streamed catalogue. They must still intercept a blade or a spell.
     for(const auto& tree:sim.trees){
@@ -219,8 +222,14 @@ Hit Session::trace(V o,V dir,double limit,bool ignoreChest)const{
     for(size_t i=0;i<sim.blocks.size();i++){
         const auto& b=sim.blocks[i];
         Basis frame=b.basis();
-        V u=frame.local(o-b.position),v=frame.local(d);
+        V u=frame.local(o-b.position)/b.scale,v=frame.local(d)/b.scale;
         double t=boxHit({},b.half,u,v,best.distance);
+        if(b.solid && t<best.distance){
+            t=best.distance;
+            for(const auto& f:*b.solid)t=std::min(t,breakage::Face{f.a,f.b,f.c}.ray(u,v));
+            check(t,b.material==Material::Oak?Species::Wood:Species::Ruin,int(i));
+            continue;
+        }
         if(t<best.distance && dot(b.cut,u+v*t)>b.cutOffset+.0001){
             if(dot(v,b.cut)>=-.0001)continue;
             t=(b.cutOffset-dot(b.cut,u))/dot(v,b.cut);
@@ -250,6 +259,15 @@ bool Session::permitted(V p)const{
         if(std::abs(d.z)<1. && dot(flat(d),flat(d))<1.58*1.58 &&
            length(flat(d))<length(flat(player.foot-landmark.statue())))return false;
     }
+    for(const auto& part:sim.breakage.sections){
+        if(length(p+Z*.86-part.p)>part.radius+1.2)continue;
+        auto frame=slice::pose(part);
+        const auto from=frame.local(p+Z*.24),to=frame.local(p+Z*1.64);
+        for(const auto& t:*part.faces){
+            const auto q=closest((t.a+t.b+t.c)/3.,from,to);
+            if(length(breakage::Face{t.a,t.b,t.c}.nearest(q)-q)<bodyRadius)return false;
+        }
+    }
     for(const auto& tree:sim.trees){
         if(tree.severed || tree.rootPos.z>p.z+bodyHeight || tree.rootPos.z+flora::treeHeightOf(tree.genome)<p.z)continue;
         const double clearance=flora::trunkBaseRadius(tree.genome)+bodyRadius;
@@ -276,10 +294,11 @@ bool Session::permitted(V p)const{
        (!sim.breakage.broken(breakage::stumpId) && near(firewood,.609))||
        (chestSolid() && near(kept.chest.p,.791)))return false;
     for(const auto& b:sim.blocks){
-        if(b.position.z+b.half.z<p.z+.21 || b.position.z-b.half.z>p.z+bodyHeight)continue;
+        V h=b.extent();
+        if(b.position.z+h.z<p.z+.21 || b.position.z-h.z>p.z+bodyHeight)continue;
         V q=b.basis().local(p+Z*std::clamp(b.position.z-p.z,.21,1.7)-b.position);
-        if(std::abs(q.x)<b.half.x+.3 && std::abs(q.y)<b.half.y+.3 &&
-           std::abs(q.z)<b.half.z+.30 && dot(q,b.cut)<b.cutOffset+.3)return false;
+        if(std::abs(q.x)<h.x+.3 && std::abs(q.y)<h.y+.3 &&
+           std::abs(q.z)<h.z+.30 && dot(q,b.cut)<b.cutOffset*b.scale+.3)return false;
     }
     return true;
 }

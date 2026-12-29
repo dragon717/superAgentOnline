@@ -50,7 +50,7 @@ struct Face {
         if(!sides)sides=corners[int(e)];
         int ink=white?Flare:color(e);
         auto start=[](int z){return -circle*(.5+.27*z);};
-        auto amount=[&](int z){return sat(write*4.6-z);};
+        auto amount=[&](int z){return sat(write*(rim?2.:4.6)-z);};
         auto show=[&](int z,double a){return wrap((a-start(z))/circle)<amount(z);};
         auto ring=[&](int z,double d,double w){
             arc(d,w,ink,start(z),amount(z));
@@ -106,7 +106,7 @@ inline void beam(Model& g,V from,V to,Element e,double t,bool descending=false){
     bool bloom=e==Element::Bloom,meteor=e==Element::Meteor;
     double lift=bloom?7*span*span/(15*15*8.):0;
     double w0=descending?.26:meteor?.05:bloom||e==Element::Frost?.02:.012;
-    double w1=descending?.13:meteor?.1:bloom?.36:e==Element::Frost?.5:e==Element::Vortex?.28:.35;
+    double w1=descending?.13:meteor?.1:bloom?.36:e==Element::Frost?.5:e==Element::Vortex?.095:.35;
     for(int j=0;j<7;j++){
         auto point=[&](double q){
             double a=j*2.4+t*5+q*8;
@@ -135,8 +135,8 @@ inline Lens waterShot(const Bolt& b){
     return {boltAt(b,b.age),.069+.14*sat(b.power)};
 }
 inline Lens horizon(const Attack& a){
-    double t=a.charge;
-    return {a.target+Z*6.3,field*2.7*(.3+.7*(1-std::exp(-t*.5)))*(1-std::pow(1-sat(t/.6),3))};
+    const auto well=a.well();
+    return {well.center,well.radius()};
 }
 inline void orb(Model& g,V p,double r,double t,bool flying,V eye){
 #if defined(AINCRAD_WATER_REFRACTION) && AINCRAD_WATER_REFRACTION
@@ -290,31 +290,6 @@ inline void charge(Model& g,const Session& session){
 }
 #include "Aether.h"
 namespace ain::play::legacySpell {
-inline void hole(Model& g,Lens lens,V eye,double t,bool closing=false){
-    V p=lens.center;
-    double r=lens.radius;
-    if(r<.001)return;
-    V view=unit(p-eye),u=normal(view),up=unit(cross(u,view));
-    V horizontal=unit(flat(view));
-    double lean=std::clamp(.13-std::atan2(view.z,length(flat(view))),-.6,0.);
-    V v=horizontal*std::cos(lean)-Z*std::sin(lean);
-    g.ball(p,{r,r,r},shade(Carbon,.064),32,18);
-    Face horizon{g,p,u,up,r};
-    horizon.arc(1.07,.038,Flare);horizon.arc(1.15,.024,Indigo);
-    Face disc{g,p,u,v,r};
-    // The disc's edge sits at 4.4 gravitational radii.
-    Face{g,p,u,v,r*4.4/.69}.seal(Element::Vortex,t*.22,sat(t/1.3),7,true);
-    for(int j=0;j<38;j++){
-        double d=1.13+3.16*noise(37*j+92),a=j*2.4+t*5/std::pow(d,1.5);
-        disc.arc(d,.016+.055*noise(j+84),j%7?Indigo:j%2?Flare:Foam,a,.22+noise(j+77)*.4);
-    }
-    if(closing)return;
-    for(int j=0;j<280;j++){
-        double q=wrap(noise(j+73)+t/(2.4+noise(j+888))),angle=j*2.4+q*q*7;
-        V d=radial(angle),c=p+(d*(8+22*noise(j+12))+Z*(-12.7+16*std::pow(noise(j+52),2)))*(field*(1-q));
-        grain(g,c,unit(cross(d,Z)-d*.41)*.118,.023,j%4?Indigo:j%8?Pink:Flare);
-    }
-}
 inline void funnel(Model& g,V p,double t,bool fire,double fade=1){
     double down=smooth((t-1.15)/.3),passed=sat((t-1.45)/.8),grow=sat(t/1.15);
     V lean=V{2*std::sin(t*.73),1.4*std::cos(t*.55),0}*(field*down);
@@ -404,7 +379,7 @@ inline void cast(Model& g,const Session& s){
         Lens lens=waterHeld(a);
         orb(g,lens.center,lens.radius,t,false,s.head());return;
     }
-    if(e==Element::Vortex)q=a.target+Z*6.3;
+    if(e==Element::Vortex)q=a.well().center;
     if(e==Element::Tornado)q=flat(a.current)+Z*2.4;
     if(e==Element::Meteor)q=a.target;
     V n=unit(q-p),u=normal(n),v=unit(cross(u,n));
@@ -422,13 +397,25 @@ inline void cast(Model& g,const Session& s){
         }
         return;
     }
-    if(e!=Element::Fire)Face{g,p,u,v,.045+.09*sat(t/.8)}.seal(e,t,sat(4*t));
+    if(e!=Element::Fire && e!=Element::Vortex)Face{g,p,u,v,.045+.09*sat(t/.8)}.seal(e,t,sat(4*t));
     if(e==Element::Fire){
         double r=1.5+3.4*f;
         Face{g,q+Z*.08,X,Y,r}.seal(e,t*.5,sat(t*3));
     }
     if(e==Element::Meteor){charge(g,s);return;}
-    if(e==Element::Vortex){aether::disc(g,horizon(a),s.head(),t);return;}
+    if(e==Element::Vortex){
+        const V core=p+n*.018;
+        const double r=.036*smooth(t/.32);
+        Face{g,p,u,v,.043+.057*smooth(t/.74)}.seal(e,t*.45,sat(t/1.3));
+        g.ball(core,{r,r,r},shade(Pupil,.063),16,10);
+        Face source{g,core,u,v,r};
+        source.arc(1.09,.068,Flare);
+        source.arc(1.4,.031,Indigo);
+        const V approach=unit(core-q+u*(length(q-core)*.52));
+        beam(g,core,q+approach*a.well().radius(),e,t);
+        aether::disc(g,a.well(),s.head());
+        return;
+    }
     if(e==Element::Tornado){
         bool hot=false;
         for(int i=0;i<24;i++)if(s.sim.at(q+radial(i*2.4)*(i*.17))==Surface::Flame)hot=true;
@@ -589,31 +576,16 @@ inline bool impact(Model& g,const Event& event,double age,const Session* session
     bool nova=novaEvent(event);
     bool fire=e==Element::Fire&&cue==Sound::Ignition;
     bool water=e==Element::Water&&cue==Sound::Splash;
-    bool holeBurst=e==Element::Vortex&&cue==Sound::Wind&&event.level>.5;
     bool gust=e==Element::Gust&&cue==Sound::Wind;
-    if(holeBurst){
-        if(age<.55){
-            Attack last;last.target=p-Z*6.3;last.charge=heldSeconds(session,event);
-            Lens lens=horizon(last);
-            lens.radius*=std::max(.03,std::pow(1-age/.55,2.2));
-            aether::disc(g,lens,session?session->head():V{},last.charge+age);
-            return true;
-        }
-        age-=.55;
-        if(age<1.1){
-            double radius=(3+62*age)*field,width=.21*std::pow(1-age/1.1,2);
-            g.band(p,X,Y,radius,width,shade(Indigo),96);
-            g.band(p,X,Y,radius+width,width*.29,shade(Foam),96);
-        }
-        if(age<1.4)for(int i=0;i<34;i++){
-            double a=i*2.4,life=.8+.6*noise(73*i+39);
-            if(age>=life)continue;
-            V d=radial(a),c=p+(d*(10+26*noise(i+42))+Z*(3*std::sin(a)))*(field*(1-std::exp(-age)));
-            Face{g,c,cross(d,Z),Z,field}.rune(pi/2,0,.5*(1-age/life),i,Indigo);
-        }
+    // Compatibility with old standalone event previews. Live play is driven
+    // by Sim::wells, independent of sound dispatch and event list capacity.
+    if(e==Element::Vortex && cue==Sound::Wind && event.level>.5){
+        aether::released(g,{p,Z,heldSeconds(session,event),age,event.serial},session?session->head():V{});
+        return true;
     }
     if(e==Element::Cleave&&cue==Sound::Arc&&event.id==8){
-        aether::cut(g,p,event.dir,session?session->head():V{},age);
+        V eye=session?session->head():V{};
+        aether::strike(g,{p,event.dir,unit(cross(p-eye,event.dir)),0.,length(p-eye)*.71,true},eye,age,0.);
         return true;
     }
     if(e==Element::Tornado&&cue==Sound::Wind&&event.level>.5){
@@ -656,7 +628,7 @@ inline bool impact(Model& g,const Event& event,double age,const Session* session
         }
         return true;
     }
-    if(!nova&&!fire&&!holeBurst)return false;
+    if(!nova&&!fire)return false;
     if(fire&&p.z<.4&&inPond(p)){
         for(int i=0;i<32;i++){
             double life=.55+1.02*noise(i+33);
@@ -680,19 +652,18 @@ inline bool impact(Model& g,const Event& event,double age,const Session* session
     }
     if(nova&&age<5&&!g.volumetric)cloud(g,p,age,scale,unsigned(event.serial)*127);
     if(age>4.3)return true;
-    int count=nova?320:holeBurst?420:int(40+90*power);
+    int count=nova?320:int(40+90*power);
     for(int i=0;i<count;i++){
         double a=i*2.39996,b=noise(i*137+event.serial),k=noise(i*31+49);
-        double life=nova?1.5+2.8*b:holeBurst?.8+1.6*b:.8+1.2*b;
+        double life=nova?1.5+2.8*b:.8+1.2*b;
         if(age>=life)continue;
         V d=radial(a),vel;
         double grav=0,drag=0;
-        if(holeBurst){vel=(d*(14+50*b)+Z*(10*k-5))*field;grav=-3*field;drag=.6;}
-        else if(nova){vel=(d*(12+46*b)+Z*(8+38*k))*scale;grav=-14*scale;drag=.35;}
+        if(nova){vel=(d*(12+46*b)+Z*(8+38*k))*scale;grav=-14*scale;drag=.35;}
         else{vel=d*(4+12*b)+Z*(3+9*k);grav=-9;drag=.6;}
         V c=p+vel*(drag>0?(1-std::exp(-drag*age))/drag:age)+Z*(grav*age*age*.5);
         double fade=1-age/life;
-        grain(g,c,unit(vel+Z*(grav*age))*(.14)*fade,.021*fade,holeBurst?i%4?Indigo:Flare:Ember);
+        grain(g,c,unit(vel+Z*(grav*age))*(.14)*fade,.021*fade,Ember);
     }
     if((nova||fire)&&age<1.2){
         for(int i=0;i<(nova?48:31+56*power);i++){

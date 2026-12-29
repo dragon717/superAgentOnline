@@ -14,6 +14,8 @@ V aimStart(const Session& s,const Command& c){
 V castSource(const Session& s,const Command& intent){
     const auto& hand=s.hand[s.dominant];
     if(intent.physical && intent.gripped)return intent.muzzle;
+    if(s.magic==5 && hand.valid && !hand.hasJoints && !hand.controller)
+        return desktopStaffGrip(hand.grasp,s.dominant,s.attack.charge)+desktopStaffAxis(hand.grasp.r,s.dominant)*.436;
     if(s.magic==9){
         if(hand.valid)return hand.grasp.p+Z*.115;
         return s.head()+axes(s.player.yaw,s.player.pitch).world({.172,.51,-.112});
@@ -194,9 +196,83 @@ void Session::stepAttack(double dt){
     }
     if(attack.age>=spec.duration)attack={};
 }
+void Session::clearSpellMotion(){
+    cutPause=0;
+    auto clear=[](Sim& world){world.wells.clear();world.heldWell={};world.cleave={};};
+    clear(sim);
+    // A tracking interruption must not re-arm a delayed impulse on rewind.
+    for(auto& frame:history)clear(frame.world);
+}
+void Session::attract(const Singularity& well,double dt){
+    const double closing=sat(well.age/Singularity::collapse);
+    const double radius=well.radius();
+    const auto pull=[&](V p,V& velocity,V& spin,double mass){
+        const V toward=well.center-p;
+        const double dist=length(toward);
+        if(dist>=10.6)return false;
+        const V inward=unit(toward);
+        // Spiral down to a finite orbit instead of bouncing through the centre
+        // on every step. Collapse removes the orbit before the outward kick.
+        const V round=unit(cross(inward,Z));
+        const double orbit=radius*(1.04+.24*mass);
+        const double radialSpeed=std::clamp((dist-orbit)*3.8,-3.,11.);
+        const double speed=(1.-closing)*(1.3+2.4*smooth(well.held/.7));
+        const V desired=inward*radialSpeed+round*speed;
+        const double response=(2.4+closing*7.)*(1.-.76*dist/10.6)/std::max(.55,mass);
+        velocity=clampLength(velocity+(desired-velocity)*(1.-std::exp(-dt*response))+Z*(9.81*dt),15.);
+        spin=unit(cross(velocity,X)+Z*.44)*(1.2+1.5*closing);
+        return true;
+    };
+    for(auto& b:sim.blocks){
+        if(!b.free){
+            double strength=1.-length(b.position-well.center)/10.6;
+            if(strength<=0 || closing>0)continue;
+            b.integrity-=dt*strength*3.5/std::max(.38,b.mass);
+            if(b.integrity>0.)continue;
+            b.free=true;
+        }
+        if(pull(b.position,b.velocity,b.spin,b.mass)){
+            b.resting=false;
+            // Compress captured matter continuously as it approaches the
+            // shadow. The same size drives drawing, contact and picking.
+            const double d=length(b.position-well.center)/std::max(.08,well.fullRadius());
+            b.scale=std::min(b.scale,.07+.93*smooth((d-.87)/1.32));
+        }
+    }
+    for(auto& f:sim.breakage.pieces)if(pull(f.p,f.v,f.spin,.58))f.still=false;
+    for(auto& f:sim.breakage.sections)if(pull(f.p,f.v,f.spin,std::clamp(f.radius,.48,2.)))f.resting=false;
+    for(auto& f:sim.debris)if(pull(f.pos,f.vel,f.spin,f.mass))f.resting=false;
+}
+void Session::stepWells(double dt){
+    for(auto& well:sim.wells){
+        const double old=well.age;
+        well.age+=dt;
+        if(old>=Singularity::collapse)continue;
+        if(well.age+1.e-9<Singularity::collapse){attract(well,dt);continue;}
+        well.age=std::max(well.age,Singularity::collapse);
+        // Physics is reversible. Audio is emitted once, even across a rewind.
+        if(well.id>lastBurst){
+            lastBurst=well.id;
+            emit(Sound::Rumble,well.center,.83,5,Element::Vortex);
+        }
+        area(Element::Vortex,well.center,10.,well.power(),Z,5);
+        auto kick=[&](V p,V& velocity,bool& still){
+            const V out=p-well.center;
+            const double d=length(out);
+            if(d>10.)return;
+            velocity=velocity*.18+unit(out+Z*.28)*((7.+5.*well.power())*(1.-.067*d));
+            still=false;
+        };
+        for(auto& f:sim.breakage.pieces)kick(f.p,f.v,f.still);
+        for(auto& f:sim.breakage.sections)kick(f.p,f.v,f.resting);
+        for(auto& f:sim.debris)kick(f.pos,f.vel,f.resting);
+    }
+    sim.wells.erase(std::remove_if(sim.wells.begin(),sim.wells.end(),[](const Singularity& well){
+        return well.age>=Singularity::collapse+Singularity::embers;
+    }),sim.wells.end());
+}
 void Session::stepTools(const Command& cmd,double dt,bool edges){
-    const bool reversingNow=attack.casting && attack.tool==Tool::Spell && attack.index==7 && attack.charge>=.32;
-    if(mode==Entry::Field && !stopped && !reversingNow)stepWorldMagic(dt);
+    if(mode==Entry::Field && !stopped && !reversingTime() && cutPause<=0)stepWorldMagic(dt);
     V direction=aimDirection(*this,cmd),p=aimStart(*this,cmd);
     if(edges && cmd.cancel){cancel();return;}
     if(edges && cmd.choose>=0){
@@ -208,17 +284,18 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
     }
     if(!canPlay() || equipped==Tool::Palm || kept.fruit.hand==dominant || waitingRelease)return;
     bool rayCut=(equipped==Tool::Sword && technique==8) || (equipped==Tool::Spell && magic==8);
-    if(rayCut && cmd.physical){
+    if(rayCut && (cmd.physical || cmd.source==InputType::Desktop)){
         // One actual sweep defines a cutting plane through the selected ray.
         // No first press, second press, draw state or artificial time stop.
-        if(edges && cmd.oneCut && cmd.gripped && cooldown<=0 && !stopped){
-            V edge=cmd.cutAlong-direction*dot(cmd.cutAlong,direction);
+        const bool direct=cmd.physical?cmd.oneCut && cmd.gripped:cmd.press;
+        if(edges && direct && cooldown<=0 && !stopped){
+            const auto sweep=cmd.physical?cmd.cutAlong:axes(player.yaw,player.pitch).world({dominant==right?.36:-.36,0,-.094});
+            V edge=sweep-direction*dot(sweep,direction);
             if(length(edge)>.015 && std::isfinite(dot(edge,edge))){
                 const double width=std::clamp(.48+length(edge)*.75,.50,.91);
                 edge=unit(edge);
                 split(p,unit(direction-edge*width),unit(direction+edge*width));
-                cleaveTreesAndRocks(p,unit(direction-edge*width),unit(direction+edge*width));
-                emit(Sound::Swipe,cmd.muzzle,.65,-8,Element::Cleave,edge);
+                emit(Sound::Swipe,cmd.physical?cmd.muzzle:castSource(*this,cmd),.65,-8,Element::Cleave,edge);
                 cooldown=.38;
             }
         }
@@ -237,7 +314,6 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
         if(attack.drawing)attack.current=direction;
         if(edges && cmd.release && attack.drawing){
             split(attack.origin,attack.firstRay,attack.current);
-            cleaveTreesAndRocks(attack.origin,attack.firstRay,attack.current);
             stopped=wasStopped;attack={};
         }
         return;
@@ -276,12 +352,23 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
             attack.origin=castSource(*this,cmd);
             attack.target=cmd.worldPin?cmd.pinnedTarget:target(*this,p,direction,spell(magic).reach);
             attack.current=attack.target;
+            // Keep the anchor in the player's field of view at short range.
+            // The original 6.3 m lift is retained for distant casts.
+            if(magic==5){
+                const double range=length(flat(attack.target-p));
+                attack.lift=std::clamp(range*.14,.36,6.3);
+                attack.magnification=std::clamp(range*.196,.15,4.1);
+                // Establish a world plane once. Walking round or above the
+                // lens then reveals the other face, without turning the disk.
+                const double tilt=std::clamp(std::atan2(attack.target.z+attack.lift-p.z,range)+.106,-.68,.68);
+                attack.direction=unit(Z-attack.direction*std::tan(tilt)-cross(attack.direction,Z)*.109);
+            }
             emit(Sound::Charge,attack.target,.53,magic,spell(magic).element);
         }
     }
     if(attack.index<0 || !attack.casting)return;
-    if(attack.tool==Tool::Spell)attack.origin=castSource(*this,cmd);
     attack.charge+=dt;
+    if(attack.tool==Tool::Spell)attack.origin=castSource(*this,cmd);
     if(attack.tool==Tool::Sword){
         if(edges && cmd.release){
             attack.casting=false;
@@ -313,7 +400,7 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
     double power=sat(attack.charge/1.25);
     attack.cursor=direction;
     V latest=cmd.worldPin?cmd.pinnedTarget:target(*this,p,direction,skill.reach);
-    if(cmd.worldPin && (e==Element::Meteor || e==Element::Vortex)){
+    if(cmd.worldPin && e==Element::Meteor){
         attack.target=attack.current=latest;
         if(length(flat(direction))>.04)attack.direction=unit(flat(direction));
     }
@@ -352,16 +439,17 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
     if(e==Element::Tornado)attack.current=attack.current+(latest-attack.current)*(1-std::exp(-dt*4.));
     else if(e!=Element::Meteor && e!=Element::Vortex)attack.current=latest;
     if(e==Element::Vortex || e==Element::Tornado){
-        V focus=e==Element::Vortex?attack.target+Z*6.3:flat(attack.current);
-        double radius=e==Element::Vortex?10.6:4.9+5.7*smooth(attack.charge/.85);
+        V focus=e==Element::Vortex?attack.well().center:flat(attack.current);
+        double radius=4.9+5.7*smooth(attack.charge/.85);
         if(attack.charge>.35 && attack.charge<1.08 && sim.boar.phase==Phase::Graze)
             startleBoar(flat(focus),e==Element::Vortex?9.3:7.8);
-        for(auto& b:sim.blocks){
+        if(e==Element::Vortex)attract(attack.well(),dt);
+        else for(auto& b:sim.blocks){
             V toward=focus-b.position;
-            if(e==Element::Tornado)toward.z=0;
+            toward.z=0;
             double dist=length(toward);
             if(dist>radius)continue;
-            double pull=(1-dist/radius)*(e==Element::Vortex?24.1:19.9)/std::max(b.mass,.38);
+            double pull=(1-dist/radius)*19.9/std::max(b.mass,.38);
             if(!b.free){
                 b.integrity-=dt*pull*.145;
                 if(b.integrity<0)b.free=true;
@@ -369,7 +457,7 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
             if(b.free){
                 b.resting=false;
                 V desired=unit(toward)*pull;
-                if(e==Element::Tornado)desired=desired+unit(cross(toward,Z))*pull*1.9+Z*pull;
+                desired=desired+unit(cross(toward,Z))*pull*1.9+Z*pull;
                 b.velocity=clampLength(b.velocity+(desired+Z*8.)*dt,14.);
                 b.spin=unit(cross(b.velocity,X))*(.66+.14*pull);
             }
@@ -378,7 +466,10 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
         if(attack.untilBrush<=0){
             attack.untilBrush+=.10;
             wound(1.7,flat(focus),6.);
-            if((attack.nextBeat++)%5==0)emit(Sound::Wind,focus,.45,magic,e);
+            if((attack.nextBeat++)%5==0){
+                const double gain=e==Element::Vortex?.17+.21*smooth(attack.charge/1.9):.45;
+                emit(Sound::Wind,focus,gain,magic,e);
+            }
         }
     }
     if(e==Element::Frost || e==Element::Bloom || (e==Element::Fire && attack.channel)){
@@ -428,7 +519,11 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
             emit(Sound::Swipe,attack.target,.83,4,e);
         }
     }
-    if(e==Element::Vortex)area(e,attack.target+Z*6.3,10.,power,Z,5);
+    if(e==Element::Vortex){
+        auto well=attack.well();
+        well.id=serial;
+        sim.wells.push_back(well);
+    }
     if(e==Element::Tornado)emit(Sound::Wind,attack.current,.7,6,e);
     attack={};cooldown=.171;
 }

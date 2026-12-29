@@ -73,7 +73,7 @@
 #include "People/ActionTake.h"
 #include "Play/Plants.h"
 #include "UObject/StrongObjectPtr.h"
-#if !UE_BUILD_SHIPPING && PLATFORM_MAC
+#if PLATFORM_MAC || AINCRAD_VISIONOS
 #include "SpatialLens.h"
 #endif
 #include "Play/StageInput.h"
@@ -125,6 +125,9 @@ struct FFieldRuntime
     bool GoToCreek=false;
 #if !AINCRAD_VISIONOS
     TSharedPtr<FDesktopFloor> Floor;
+#if PLATFORM_MAC
+    TSharedPtr<SAOOptics::ILayer> SpellLens;
+#endif
 #endif
     ain::World Base;
     field::Session Game;
@@ -173,6 +176,44 @@ struct FFieldRuntime
 };
 namespace {
 FVector FieldCM(ain::V p){return FVector(p.y*100.,p.x*100.,p.z*100.);}
+#if PLATFORM_MAC || AINCRAD_VISIONOS
+void SpellPanes(TArray<SAOOptics::FPane>& panes,const field::Session& s){
+    if(!s.hasTracking || s.mode!=field::Entry::Field)return;
+    auto add=[&](const field::Singularity& well){
+        const auto r=well.radius();
+        if(r<.002)return;
+        // Submit one world radius. Each eye expands it in its own image plane.
+        panes.Add({FieldCM(well.center),FieldCM(field::X*r),FieldCM(well.axis*r),
+                   SAOOptics::EKind::Singularity,1,0,float(well.eclipse()),float(well.held+well.age)});
+    };
+    for(const auto& well:s.sim.wells)add(well);
+    if(auto active=s.activeWell();active.held>0.)add(active);
+    const auto& cut=s.sim.cleave;
+    const double fade=1.-field::smooth((s.sim.now-cut.born)/.16);
+    if(cut.hit && fade>0.){
+        const double radius=std::clamp(ain::length(cut.at-s.head())*.96,.4,18.);
+        panes.Add({FieldCM(cut.at),FieldCM(field::X*radius),FieldCM(cut.normal),
+                   SAOOptics::EKind::Cleave,1,0,float(fade),float(s.cutPause/field::CleaveStroke::pause)});
+    }
+}
+#endif
+#if PLATFORM_MAC && !AINCRAD_VISIONOS
+void SubmitSpellLens(FFieldRuntime& L){
+    if(!L.SpellLens)return;
+    TArray<SAOOptics::FPane> shapes;
+    SpellPanes(shapes,L.Game);
+    // Desktop glass is already in the scene colour but does not write depth.
+    // Exclude its real screen footprint from both ends of the deflected ray.
+    if(!shapes.IsEmpty())for(int i=0;i<L.UI.count;++i){
+        const auto& panel=L.UI.panels[i];
+        if(panel.opacity<.02 || panel.w<=0. || panel.h<=0.)continue;
+        auto at=[&](double dx,double dy){return L.UI.position(panel.id,panel.x+dx,panel.y+dy);};
+        shapes.Add({FieldCM(at(0.,0.)),FieldCM((at(panel.w*.5,0.)-at(-panel.w*.5,0.))*.5),
+                    FieldCM((at(0.,-panel.h*.5)-at(0.,panel.h*.5))*.5),SAOOptics::EKind::InkMask});
+    }
+    L.SpellLens->Submit(MoveTemp(shapes));
+}
+#endif
 ain::V LocalMetres(FVector P){return {P.Y*.01,P.X*.01,P.Z*.01};}
 template<typename T>
 T* Fixture(AActor* Owner){
@@ -380,6 +421,9 @@ void AFieldPawn::BeginPlay(){
     Super::BeginPlay();
     State=MakeShared<FFieldRuntime>();
     auto& L=*State;
+#if PLATFORM_MAC && !AINCRAD_VISIONOS
+    if(!FParse::Param(FCommandLine::Get(),TEXT("SAONoOptics")))L.SpellLens=SAOOptics::Create();
+#endif
 #if !AINCRAD_VISIONOS
     if(!FParse::Param(FCommandLine::Get(),TEXT("SAOStreamCapture"))){
         FString Take;
@@ -1007,7 +1051,12 @@ void AFieldPawn::Tick(float DeltaSeconds){
     if(L.Floor && L.Game.hasTracking && !L.Floor->Update(L,Dt))
         UE_LOG(LogTemp,Warning,TEXT("SAO_PLAYER_FLOOR page read failed"));
     Stage->SetActorHiddenInGame(!L.Game.hasTracking);
-    if(!L.Game.hasTracking)return;
+    if(!L.Game.hasTracking){
+#if PLATFORM_MAC
+        SubmitSpellLens(L);
+#endif
+        return;
+    }
 #endif
     if(AINCRAD_VISIONOS || PreviousMenu!=L.Game.page)L.UI.systemReduce=field::systemReducesMotion();
 #if !SAO_SPATIAL_UI
@@ -1056,6 +1105,9 @@ void AFieldPawn::Compose(){
         if(S.mode==field::Entry::Field)L.Dressing->Flame.Draw(S,S.head(),false);
         else L.Dressing->Flame.Hide();
     }
+#if PLATFORM_MAC
+    mesh.sceneLens=L.SpellLens && L.SpellLens->HasSpellDepth();
+#endif
     field::encounter(mesh,S);
     // DesktopFloor updates the streamed world. The compact map also
     // populates the same cast on entry, before any GM has been opened.
@@ -1091,6 +1143,9 @@ void AFieldPawn::Compose(){
             ReplaceInk(Panel,ui,S,area);
         });
     }
+#if PLATFORM_MAC
+    SubmitSpellLens(L);
+#endif
     if(L.DreamLight && L.DreamLight->IsDreamActive()){
         // 桌面互动模式下每帧更新动态路灯吸附与天光重捕获状态
         L.DreamLight->ApplyMood(L.DreamLight->CurrentMood,S.elapsed,S.head()+field::origin,L.Dressing.Get());
@@ -1136,7 +1191,7 @@ void AFieldPawn::Compose(){
         if(ImpactLibrary.IsValidIndex(old)&&ImpactLibrary[old]){
             float pitch=old==0?float(.86+.38*event.level):float(.961+.079*field::noise(unsigned(event.serial)*677u));
             UGameplayStatics::PlaySoundAtLocation(this,ImpactLibrary[old],FieldCM(event.pos),
-                float(event.level*.71),pitch);
+                float(event.level*.71),field::audio::spellPitch(event,pitch));
             continue;
         }
 #endif
@@ -1147,8 +1202,8 @@ void AFieldPawn::Compose(){
             UGameplayStatics::PlaySound2D(this,Library[I],float(event.level*.72));
         else {
             const float gain=event.cue==field::Sound::Hit ? .97f : .61f;
-            const float pitch=event.cue==field::Sound::Alert ?
-                float(.94+.12*field::noise(unsigned(event.serial)*349u)) : 1.f;
+            const float pitch=field::audio::spellPitch(event,event.cue==field::Sound::Alert ?
+                float(.94+.12*field::noise(unsigned(event.serial)*349u)) : 1.f);
 #if PLATFORM_MAC && !UE_BUILD_SHIPPING && !SAO_SPATIAL_UI
             // The proof runner may render screenshots slower than real time.
             // Record the chosen take and its listener-relative mix at dispatch.
@@ -1222,6 +1277,9 @@ void AFieldPawn::Suspend(){
     L.Vision.RestoreFacing=true;
 #endif
     L.Game.rest();L.HasPose=false;L.Neutral=true;L.Paused=true;
+#if PLATFORM_MAC && !AINCRAD_VISIONOS
+    SubmitSpellLens(L);
+#endif
     L.AttackButton[0]=L.AttackButton[1]=L.MouseAttack={};
     L.Pad[0]=L.Pad[1]={};L.Tracking.reset();
     L.PendingTap=0;L.bListening=false;L.bDeskHold=false;L.bBitePose=false;

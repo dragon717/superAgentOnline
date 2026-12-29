@@ -27,8 +27,9 @@ double floorFor(const Session& s,V p,FruitSupport* support=nullptr){
     if(!s.sim.breakage.broken(breakage::stumpId) && length(flat(p-firewood))<.295)above(firewood.z,FruitSupport::Stump);
     for(const auto& b:s.sim.blocks){
         V v=p-b.position;
-        if(std::abs(v.x)<b.half.x && std::abs(v.y)<b.half.y && v.z>0)
-            above(b.position.z+b.half.z,FruitSupport::Block);
+        const auto half=b.extent();
+        if(std::abs(v.x)<half.x && std::abs(v.y)<half.y && v.z>0)
+            above(b.position.z+half.z,FruitSupport::Block);
     }
     if(support)*support=source;
     return h+appleRadius;
@@ -39,8 +40,9 @@ bool obstructed(const Session& s,V p){
     if(!s.sim.breakage.broken(breakage::trayId) && length(flat(p-tray))<.139 && p.z<tray.z)return true;
     for(const auto& b:s.sim.blocks){
         V q=b.basis().local(p-b.position);
-        V d{std::max(0.,std::abs(q.x)-b.half.x),std::max(0.,std::abs(q.y)-b.half.y),std::max(0.,std::abs(q.z)-b.half.z)};
-        if(dot(d,d)<appleRadius*appleRadius && dot(q,b.cut)<b.cutOffset+appleRadius)return true;
+        const auto h=b.extent();
+        V d{std::max(0.,std::abs(q.x)-h.x),std::max(0.,std::abs(q.y)-h.y),std::max(0.,std::abs(q.z)-h.z)};
+        if(dot(d,d)<appleRadius*appleRadius && dot(q,b.cut)<b.cutOffset*b.scale+appleRadius)return true;
     }
     return false;
 }

@@ -27,6 +27,13 @@ inline constexpr const char* legacy[]={
 };
 // Physical creek impacts share the regular bank on both platforms.
 inline constexpr int creekFoley=-7241;
+inline float spellPitch(const Event& e,float base){
+    if(e.element==Element::Vortex && e.cue==Sound::Wind)return float(.51+.55*e.level);
+    if(e.element==Element::Vortex && e.cue==Sound::Rumble)return .82f;
+    if(e.element==Element::Physical && (e.cue==Sound::Stone || e.cue==Sound::Timber))
+        return float(.88+.13*std::sin(e.serial*3.743));
+    return base;
+}
 inline int legacyIndex(const Event& e) {
     if(e.id==creekFoley)return -1;
     switch(e.cue) {

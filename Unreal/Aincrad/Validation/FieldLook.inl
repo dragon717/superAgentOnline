@@ -44,6 +44,54 @@ struct FFieldLook {
         if(frame==0)c.order=field::Order::Enter;
         if(frame<48)return;
         const int n=frame-48;
+        // Exercise the live first-floor camera and ordinary command edges.
+        // Unlike the offline reel this also runs streaming, HUD and depth.
+        if(mode==TEXT("singularity") || mode==TEXT("cleave") || mode==TEXT("cleaveworld") ||
+           mode==TEXT("wellshort") || mode==TEXT("wellside")){
+            const bool streamed=mode==TEXT("cleaveworld"),cut=mode==TEXT("cleave") || streamed;
+            const bool brief=mode==TEXT("wellshort"),side=mode==TEXT("wellside");
+            const bool film=FParse::Param(FCommandLine::Get(),TEXT("FieldFilm"));
+            dt=1.f/30.f;
+            c.source=field::InputType::Desktop;c.look=true;
+            c.yaw=streamed?1.028:.17;c.pitch=streamed?.081:cut?.048:-.012;
+            if(side)c.yaw-=.32*field::smooth((n-19.)/56.);
+            if(brief)c.yaw=.792;
+            c.strafe=side && n>=19 && n<75?.75:!cut && !brief && n>=52 && n<67?.66:0.;
+            const auto basis=field::axes(c.yaw,c.pitch);
+            for(int j:{0,1}){
+                auto& hand=c.palms[j];hand.valid=true;
+                hand.grasp={s.head()+basis.world({j?.203:-.203,.436,-.187}),basis};
+                hand.tip=hand.grasp.p+basis.y*.086;
+            }
+            if(n==1){c.choose=cut?8:5;c.book=field::Tool::Spell;}
+            c.press=n==8;c.release=n==(cut?10:brief?14:99);
+            const int finalFrame=cut?70:brief?106:191;
+            auto take=[&](){Capture(FString::Printf(TEXT("%s-%03d"),*mode,n),L);};
+            if(film && n<=finalFrame)take();
+            const auto shot=[&](int k){
+                if(n!=k)return;
+                if(!film)take();
+                UE_LOG(LogTemp,Display,TEXT("SPELL_FRAME n=%d now=%.4f hold=%.4f pause=%.4f wells=%d blocks=%d sections=%d"),
+                    n,s.sim.now,s.attack.charge,s.cutPause,int(s.sim.wells.size()),int(s.sim.blocks.size()),int(s.sim.breakage.sections.size()));
+            };
+            shot(6);shot(9);shot(12);shot(16);shot(26);shot(47);
+            if(cut){
+                shot(14);shot(19);shot(38);shot(70);
+                if(n==11)good&=s.cutPause>0. && s.sim.cleave.hit && !s.stopped;
+                if(streamed && n==11)good&=!s.sim.breakage.sections.empty();
+                if(n==finalFrame+1){good&=s.cutPause<=0. && !s.stopped;Complete();}
+            }else if(brief){
+                shot(31);shot(35);shot(75);shot(106);
+                if(n==16)good&=!s.attack.casting && s.sim.wells.size()==1;
+                if(n==finalFrame+1){good&=s.sim.wells.empty() && !s.attack.casting;Complete();}
+            }else{
+                for(int k:{68,98,100,106,114,116,120,129,148,191})shot(k);
+                if(n==47)good&=s.attack.casting && s.attack.index==5;
+                if(n==106)good&=!s.sim.wells.empty() && s.sim.wells.back().radius()>0.;
+                if(n==finalFrame+1){good&=s.sim.wells.empty() && !s.attack.casting;Complete();}
+            }
+            return;
+        }
 #include "PortraitLook.inl"
 #include "AFRenderProof.inl"
 #include "AFShow.inl"

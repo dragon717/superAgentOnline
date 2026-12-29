@@ -9,7 +9,7 @@ struct Lobe{
 };
 struct Radiance{
     V center{};double energy=0,radius=0;
-    bool lightning=false;
+    bool lightning=false,accretion=false;
 };
 struct Combustion{
     std::vector<Lobe> cloud;
@@ -17,10 +17,18 @@ struct Combustion{
     void update(const Session& s,V viewer,bool full){
         cloud.clear();light={};double best=0;
         const double t=s.sim.now;
-        auto ignite=[&](V p,double power,double reach,bool arc=false){
+        auto ignite=[&](V p,double power,double reach,bool arc=false,bool accretion=false){
             double rank=power/(.6+dot(p-viewer,p-viewer));
-            if(rank>best){light={p,power,reach,arc};best=rank;}
+            if(rank>best){light={p,power,reach,arc,accretion};best=rank;}
         };
+        auto glow=[&](const Singularity& well){
+            const double after=well.age-Singularity::collapse;
+            const double radiance=after<0.?well.radius()*well.radius()*1190.:
+                (after<.42?24000.*std::exp(-after*12.)*(1.-smooth(after/.42)):0.);
+            if(radiance>.01)ignite(well.center,radiance,16.,false,true);
+        };
+        if(auto field=s.activeWell();field.held>0.)glow(field);
+        for(const auto& well:s.sim.wells)glow(well);
         auto gas=[&](V p,double radius,double height,double phase,double gain,double yaw,bool explosion,bool dust=false){
             if(std::abs(gain)<.004||radius<.014||height<.012)return;
             V v=viewer-p;

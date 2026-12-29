@@ -101,7 +101,7 @@ void ComposeVision(FFieldRuntime& L,UProceduralMeshComponent* Held){
         for(const auto& Log:S.sim.logs)if(Log.falling&&!Log.settled)dynamic=true;
         dynamic|=(S.chestReady()&&(S.kept.chest.closing>=0 || S.kept.worldTime-S.kept.chest.opened<.85 ||
                   S.kept.worldTime-S.kept.chest.stoneAt<.5 || S.kept.worldTime-S.kept.chest.coinsAt<.62));
-        if(V.PropsRevision!=S.kept.revision || S.elapsed>=V.PropAt){
+        if(V.PropsRevision!=S.kept.revision || S.elapsed>=V.PropAt || S.cutPause>0.){
             field::Model props;objects(props,S,false,&eye);UpdateModel(V.Props,props);
             V.PropsRevision=S.kept.revision;
             V.PropAt=S.elapsed+(dynamic?.026:S.attack.index>=0||!S.sim.bolts.empty()?.067:.29);
@@ -175,6 +175,7 @@ void ComposeVision(FFieldRuntime& L,UProceduralMeshComponent* Held){
     }
     if(InGame){
         field::Model Gear;Gear.volumetric=L.Dressing && L.Dressing->Flame.Ready();
+        Gear.sceneLens=V.Optics && V.Optics->HasSpellDepth();
         auto& kit=V.Kit;
         if(kit.bodyVisible && S.bodyMove && S.bodySpan>.0){
             V.HideRigid();
@@ -271,7 +272,7 @@ void ComposeVision(FFieldRuntime& L,UProceduralMeshComponent* Held){
                 }
             }
         }
-        if(S.attack.index>=0 || !S.sim.bolts.empty() || S.sim.weather.active ||
+        if(S.attack.index>=0 || !S.sim.bolts.empty() || !S.sim.wells.empty() || !S.sim.breakage.sections.empty() || S.sim.weather.active ||
            (!S.events.empty()&&S.elapsed-S.events.back().time<10.) || S.sim.spreads>0){
             drawArts(Gear,S,GroundPass::Animated);drawWeather(Gear,S);
         }

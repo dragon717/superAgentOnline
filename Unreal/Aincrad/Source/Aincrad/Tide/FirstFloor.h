@@ -144,7 +144,7 @@ struct Visit {
         marks.erase(std::remove_if(marks.begin(),marks.end(),[](const auto& c){
             return (c.seed>>24)==0x74 && gap(c.center,creekOffset)<85. && c.scorch==.16;
         }),marks.end());
-        game.sim.breakage.restoreCreek();game.nearbySwell={};
+        game.sim.breakage.restoreCreek();game.nearbySwell={};game.clearSpellMotion();
         // The encounter and the player must start one new rewind history.
         // A snapshot from an earlier visit can contain a different bridge.
         game.history.clear();game.historyClock=game.rewindClock=0.;

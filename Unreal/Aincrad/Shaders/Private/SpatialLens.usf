@@ -1,9 +1,13 @@
 // Scene colour is copied per eye, after the opaque world and the UI lettering.
 // Only the projected glass bodies and dynamic effects are rasterised.
-#include "/Engine/Public/Platform.ush"
+#include "/Engine/Private/Common.ush"
+#include "Accretion.ush"
 StructuredBuffer<float4> SAOGeometry;
 float4 SAORect;
 Texture2D SAOImage;
+Texture2D SAODepth;
+float4 SAOEye;
+int2 SAOMaskRange;
 SamplerState SAOLinear;
 float4 SAOCrop;
 struct FOpticVarying {
@@ -12,7 +16,7 @@ struct FOpticVarying {
     nointerpolation float2 Radius : TEXCOORD1;
     nointerpolation float4 Plane : TEXCOORD2;
     nointerpolation float4 Effect : TEXCOORD3;
-    nointerpolation float Time : TEXCOORD4;
+    nointerpolation float4 ClockAndAxis : TEXCOORD4;
 };
 void LensVS(uint VertexID:SV_VertexID,out FOpticVarying Output){
     uint ix=VertexID/6,tri=VertexID%6;
@@ -25,18 +29,33 @@ void LensVS(uint VertexID:SV_VertexID,out FOpticVarying Output){
     Output.Radius=anchor.zw;
     Output.Plane=axes/anchor.zzww;
     Output.Effect=SAOGeometry[ix*4+2];
-    Output.Time=SAOGeometry[ix*4+3].x;
+    Output.ClockAndAxis=SAOGeometry[ix*4+3];
 }
 float3 FetchBackdrop(float2 p){
     float2 uv=(p-SAOCrop.xy)*SAOCrop.zw;
     float2 guard=.5*SAOCrop.zw;
     return SAOImage.SampleLevel(SAOLinear,clamp(uv,guard,1.-guard),0).rgb;
 }
+float FieldDepth(float2 screen){
+    float2 uv=saturate((screen-SAOEye.xy)*SAOEye.zw);
+    int2 texel=int2(View.ViewRectMin.xy+min(uv*View.ViewSizeAndInvSize.xy,View.ViewSizeAndInvSize.xy-1.));
+    return ConvertFromDeviceZ(SAODepth.Load(int3(texel,0)).r);
+}
+float OutsideInk(float2 screen){
+    float dist=64.;
+    [loop] for(int i=SAOMaskRange.x;i<SAOMaskRange.y;++i){
+        float4 rect=SAOGeometry[i];
+        float corner=min(18.,min(rect.z,rect.w)*.84);
+        float2 offset=abs(screen-rect.xy)-rect.zw+corner;
+        dist=min(dist,length(max(offset,0.))+min(max(offset.x,offset.y),0.)-corner);
+    }
+    return smoothstep(-1.,16.,dist);
+}
 void LensPS(FOpticVarying Input, out float4 OutColor : SV_Target0){
     float2 p=Input.XY,radius=Input.Radius;
     float2 screen=Input.Position.xy;
     float2 U=Input.Plane.xy,V=Input.Plane.zw;
-    float kind=Input.Effect.x,phase=Input.Time,focus=saturate(Input.Effect.z),strength=saturate(Input.Effect.w);
+    float kind=Input.Effect.x,phase=Input.ClockAndAxis.x,focus=saturate(Input.Effect.z),strength=saturate(Input.Effect.w);
     float3 color=float3(0.,0.,0.);
     if(kind<.5){
         // Continuous refraction across a rounded crown. There is no perimeter
@@ -87,13 +106,40 @@ void LensPS(FOpticVarying Input, out float4 OutColor : SV_Target0){
             float hot=pow(saturate(dot(float3(p,h),normalize(float3(-.42,-.64,.77)))),38.);
             color=lerp(color*float3(.75,.98,1.05),float3(.14,.63,.99),.15+.65*fresnel)+hot*.84;
         }else{
-            float alpha=pow(1.-r,1.6);
-            float a=sin(phase*1.3+.45*r)*alpha;
-            float2 twist=float2(-axis.y,axis.x)*a;
-            color=FetchBackdrop(screen+(axis*alpha*2.2+twist)*min(radius.x,115.));
-            color*=smoothstep(.11,.26,r);
-            color+=float3(.31,.13,.7)*exp(-1300.*(r-.24)*(r-.24));
+            float d=9.6*r,z=Input.Effect.y,R=Input.Effect.z;
+            float depth=FieldDepth(screen);
+            float3 scene=FetchBackdrop(screen);
+            // Both endpoints must be in the background. A hand between the
+            // caster and the disk remains a single sharp, solid silhouette.
+            float bend=2.56/max(1.38,d*d)*(1.-smoothstep(2.4,9.6,d));
+            float2 at=screen-p*radius*bend;
+            float sampleDepth=FieldDepth(at);
+            float fade=smoothstep(1.02,1.54,d)*(1.-smoothstep(6.4,9.6,d));
+            fade*=smoothstep(z,z+.25*R,min(depth,sampleDepth));
+            float3 source=scene;
+            scene=lerp(scene,FetchBackdrop(at),fade*OutsideInk(at));
+            float pixel=9.6/min(radius.x,radius.y);
+            float2 pos=float2(p.x,-p.y)*9.6;
+            float2 ndc=(screen-SAOEye.xy)*SAOEye.zw*float2(2.,-2.)+float2(-1.,1.);
+            scene=Eclipse(pos,ndc,scene,depth,z,R,strength);
+            color=d>5.2?scene:Accretion(pos,Input.ClockAndAxis.yzw,phase,pixel,scene,depth,z,R);
+            color=lerp(source*(1.-.22*strength),color,OutsideInk(screen));
         }
+    }else if(kind>5.5){
+        // A brief, local change of palette on the actual contact plane.
+        // Neither eye, the camera, nor the hand in front of it is frozen.
+        float influence=1.-smoothstep(.47,1.,length(p));
+        clip(influence-.001);
+        clip(FieldDepth(screen)-min(Input.Effect.y*.42,140.));
+        float3 base=FetchBackdrop(screen);
+        float luma=dot(base,float3(.2126,.7152,.0722));
+        float3 washed=lerp(float3(.021,.012,.053),float3(.34,.235,.55),saturate(luma*1.52));
+        washed=lerp(washed,float3(1.,.88,.62),smoothstep(.50,1.,luma));
+        float2 plane=Input.ClockAndAxis.yz;
+        float across=abs(dot(float2(p.x,-p.y),plane))*rsqrt(max(.0001,dot(plane,plane)));
+        float edge=exp2(-across*49.)*(.26+.42*phase);
+        float3 glow=float3(1.,.76,.38)*(edge+.085*phase);
+        color=lerp(base,washed+glow,influence*strength*.91*OutsideInk(screen));
     }else{
         // A pressure wake displaces only the swept volume. No camera shake.
         float envelope=saturate(1.-dot(p,p));clip(envelope-.001);

@@ -168,7 +168,8 @@ int Session::cleaveTreesAndRocks(V start,V r0,V r1){
             const V disp=rk.center+Z*rk.halfSize.z*.5-start;
             const double d=std::abs(dot(disp,axis));
             const double span=std::max({rk.halfSize.x,rk.halfSize.y,rk.halfSize.z});
-            if(d<span*1.15 && length(disp)<36. && dot(r0+r1,disp)>0.){
+            if(!rk.sliced && rk.damage<1. && d<span*1.15 && length(disp)<36. && dot(r0+r1,disp)>0. &&
+               dot(cross(r0,disp),axis)>-span && dot(cross(disp,r1),axis)>-span){
                 rk.sliced=true;
                 rk.sliceNormal=axis.z<0.?-axis:axis;
                 rk.damage=std::clamp(rk.damage+.45,0.,1.);
@@ -305,6 +306,12 @@ void drawArts(Model& g,const Session& s,GroundPass pass){
     double time=s.sim.now;
     drawBladeBrush(g,s);
     legacySpell::cast(g,s);
+    if(s.reversingTime() && s.sim.heldWell.held>0.)
+        legacySpell::aether::disc(g,s.sim.heldWell,s.head());
+    drawSections(g,s);
+    const auto& stroke=s.sim.cleave;
+    if(stroke.born>=0.)legacySpell::aether::strike(g,stroke,s.head(),time-stroke.born,s.cutPause);
+    for(const auto& well:s.sim.wells)legacySpell::aether::released(g,well,s.head());
     if(s.attack.drawing&&s.attack.tool==Tool::Sword){
         const auto& a=s.attack;
         V p=a.origin+a.firstRay*2.71,q=a.origin+a.current*2.71;
@@ -319,6 +326,7 @@ void drawArts(Model& g,const Session& s,GroundPass pass){
         double age=s.elapsed-event.time;
         if(age>10)break;
         if(age<0)continue;
+        if(event.element==Element::Vortex || (event.cue==Sound::Arc && event.element==Element::Cleave))continue;
         brush.touch(event,age);
         if(legacySpell::novaEvent(event)&&++blasts>6)continue;
         if(legacySpell::impact(g,event,age,&s)||age>2.81)continue;
@@ -338,9 +346,6 @@ void drawArts(Model& g,const Session& s,GroundPass pass){
                 g.band(flat(p)+Z*.066,X,Y,.27+age*1.82,.057*(1-age*.84),shade(Foam),48);
                 if(event.id>=100 || int(event.serial)%3==0)spray(g,p,Z,Glacier,age,.71,38);
             }
-        }else if(event.cue==Sound::Arc && event.element==Element::Cleave && age<.31){
-            g.line(p-event.dir*16,p+event.dir*16,.092*(1-age/.31),shade(Flare,.86));
-            spray(g,p,Z,Flare,age,1.1,63);
         }else if(event.cue==Sound::Stone||event.cue==Sound::Split||event.cue==Sound::Timber){
             spray(g,p,Z,event.cue==Sound::Stone?Rough:Grain,age,.48,11);
         }else if(event.cue==Sound::Hit)spray(g,p,length(event.dir)>.01?event.dir:Z,Flare,age,.21,13);

@@ -9,6 +9,7 @@
 #include "RenderResource.h"
 #include "SceneView.h"
 #include "SceneViewExtension.h"
+#include "SceneRenderTargetParameters.h"
 #include "PipelineStateCache.h"
 #include "RHIStaticStates.h"
 #include "CommonRenderResources.h"
@@ -41,6 +42,11 @@ public:
     SHADER_USE_PARAMETER_STRUCT(FPanePS,FGlobalShader);
     BEGIN_SHADER_PARAMETER_STRUCT(FParameters,)
         SHADER_PARAMETER_RDG_TEXTURE(Texture2D, SAOImage)
+        SHADER_PARAMETER_RDG_TEXTURE(Texture2D, SAODepth)
+        SHADER_PARAMETER_RDG_BUFFER_SRV(StructuredBuffer<float4>, SAOGeometry)
+        SHADER_PARAMETER(FIntPoint, SAOMaskRange)
+        SHADER_PARAMETER_STRUCT_REF(FViewUniformShaderParameters, View)
+        SHADER_PARAMETER(FVector4f, SAOEye)
         SHADER_PARAMETER_SAMPLER(SamplerState, SAOLinear)
         SHADER_PARAMETER(FVector4f, SAOCrop)
     END_SHADER_PARAMETER_STRUCT()
@@ -62,6 +68,7 @@ public:
     FObserver(const FAutoRegister& Token):FSceneViewExtensionBase(Token){}
     TArray<FPane> Published,EyePanes;
     FPresentation Pending,Current;
+    TAtomic<bool> ReadableDepth{false};
     uint32 LastFrame=~uint32(0);
     FCriticalSection Guard;
     virtual void PostRenderView_RenderThread(FRDGBuilder& Graph,FSceneView& View) override {
@@ -80,14 +87,29 @@ public:
         FRDGTextureRef Target=View.Family->RenderTarget->GetRenderTargetTexture(Graph);
         if(!Target || Target->Desc.Dimension!=ETextureDimension::Texture2D || Target->Desc.NumSamples!=1 ||
            EnumHasAnyFlags(Target->Desc.Flags,TexCreate_Memoryless) ||
-           !EnumHasAnyFlags(Target->Desc.Flags,TexCreate_RenderTargetable))return;
+           !EnumHasAnyFlags(Target->Desc.Flags,TexCreate_RenderTargetable)){
+            ReadableDepth.Store(false);return;
+        }
         const FLensRegion Texture{0,0,Target->Desc.Extent.X,Target->Desc.Extent.Y};
         const FIntRect& ViewRect=View.UnscaledViewRect;
         const auto Visible=Texture.Crop(ViewRect.Min.X,ViewRect.Min.Y,ViewRect.Max.X,ViewRect.Max.Y);
         if(!Texture.Contains(Visible))return;
         const FIntRect Eye(Visible.Left,Visible.Top,Visible.Right,Visible.Bottom);
-        TArray<FVector4f> Data;
+        TArray<FVector4f> Data,Masks;
         FLensRegion Crop;
+        FRDGTextureRef SceneDepth=nullptr;
+        if(View.bIsViewInfo && Panes.ContainsByPredicate([](const FPane& p){return p.Kind==EKind::Singularity || p.Kind==EKind::Cleave;})){
+            const auto Textures=GetSceneTextureShaderParameters(View);
+            if(const auto* scene=Textures.SceneTextures.GetUniformBuffer())SceneDepth=(*scene)->SceneDepthTexture;
+            else if(const auto* mobile=Textures.MobileSceneTextures.GetUniformBuffer())SceneDepth=(*mobile)->SceneDepthTexture;
+            // A memoryless, multisampled or array-only depth target cannot
+            // safely be read here. Retain the depth-tested world geometry.
+            if(SceneDepth && (SceneDepth->Desc.Dimension!=ETextureDimension::Texture2D ||
+               SceneDepth->Desc.NumSamples!=1 || !SceneDepth->HasBeenProduced() ||
+               SceneDepth->Desc.Extent.X<2 || EnumHasAnyFlags(SceneDepth->Desc.Flags,TexCreate_Memoryless) ||
+               !EnumHasAnyFlags(SceneDepth->Desc.Flags,TexCreate_ShaderResource)))SceneDepth=nullptr;
+            ReadableDepth.Store(SceneDepth!=nullptr);
+        }
         const auto project=[&](const FVector& p,FVector2D& result){
             auto clip=View.WorldToScreen(p);
             return clip.W>3.f && View.ScreenToPixel(clip,result) && !result.ContainsNaN();
@@ -99,6 +121,28 @@ public:
 #endif
         for(const FPane& pane:Panes){
             FVector2D center,right,left,high,low;
+            if(pane.Kind==EKind::Singularity || pane.Kind==EKind::Cleave){
+                if(!SceneDepth || !project(pane.Position,center))continue;
+                const double z=View.WorldToScreen(pane.Position).W;
+                const double r=pane.HalfWidth.Size();
+                if(!(z>.01 && r>.01) || (pane.Kind==EKind::Singularity && z<=r))continue;
+                const auto& P=View.ViewMatrices.GetViewToClip();
+                const double scale=(pane.Kind==EKind::Singularity?4.8:.5)*r/z;
+                const double w=scale*Eye.Width()*FMath::Abs(P.M[0][0]);
+                const double h=scale*Eye.Height()*FMath::Abs(P.M[1][1]);
+                if(!(w>4. && h>4.))continue;
+                const auto bounds=Visible.Crop(center.X-w,center.Y-h,center.X+w,center.Y+h);
+                if(!Visible.Contains(bounds))continue;
+                Crop.Include(bounds);
+                Data.Add(FVector4f(center.X,center.Y,w,h));
+                Data.Add(FVector4f(w,0,0,h));
+                Data.Add(FVector4f(float(pane.Kind),float(z),float(r),pane.Strength));
+                const auto normal=pane.HalfHeight.GetSafeNormal();
+                const auto toEye=(View.ViewMatrices.GetViewOrigin()-pane.Position).GetSafeNormal();
+                Data.Add(FVector4f(pane.Phase,FVector::DotProduct(normal,View.GetViewRight()),
+                    FVector::DotProduct(normal,View.GetViewUp()),FVector::DotProduct(normal,toEye)));
+                continue;
+            }
             if(!project(pane.Position,center)||!project(pane.Position+pane.HalfWidth,right)||
                !project(pane.Position-pane.HalfWidth,left)||!project(pane.Position+pane.HalfHeight,high)||
                !project(pane.Position-pane.HalfHeight,low))continue;
@@ -107,6 +151,10 @@ public:
             double w=a.Size(),h=b.Size();
             if(w<1.8||h<1.8||!FMath::IsFinite(w+h))continue;
             const FVector2D extent(FMath::Abs(a.X)+FMath::Abs(b.X),FMath::Abs(a.Y)+FMath::Abs(b.Y));
+            if(pane.Kind==EKind::InkMask){
+                Masks.Add(FVector4f(center.X,center.Y,extent.X+3.,extent.Y+3.));
+                continue;
+            }
             const FVector2D horizontal=(left+right)*.5-center,vertical=(high+low)*.5-center;
             const bool bPanel=pane.Kind==EKind::Panel;
             if(!Visible.LensFits(center.X,center.Y,extent.X,extent.Y,
@@ -180,6 +228,7 @@ public:
         }
 #endif
         const int Num=Data.Num()/4;
+        Data.Append(Masks);
         FRDGBufferRef Buffer=CreateStructuredBuffer(Graph,TEXT("SAO.OpticalShapes"),Data);
         auto SourceDesc=FRDGTextureDesc::Create2D(Box.Size(),Target->Desc.Format,FClearValueBinding::None,
             TexCreate_ShaderResource | (Target->Desc.Flags & TexCreate_SRGB));
@@ -190,8 +239,13 @@ public:
         AddCopyTexturePass(Graph,Target,Backdrop,Copy);
         auto* Params=Graph.AllocParameters<FLensPass>();
         Params->VS.SAOGeometry=Graph.CreateSRV(Buffer);
+        Params->PS.SAOGeometry=Params->VS.SAOGeometry;
+        Params->PS.SAOMaskRange=FIntPoint(Num*4,Data.Num());
         Params->VS.SAORect=FVector4f(Eye.Min.X,Eye.Min.Y,2.f/Eye.Width(),-2.f/Eye.Height());
         Params->PS.SAOImage=Backdrop;
+        Params->PS.SAODepth=SceneDepth?SceneDepth:Backdrop;
+        Params->PS.View=View.ViewUniformBuffer;
+        Params->PS.SAOEye=FVector4f(Eye.Min.X,Eye.Min.Y,1.f/Eye.Width(),1.f/Eye.Height());
         Params->PS.SAOLinear=TStaticSamplerState<SF_Bilinear,AM_Clamp,AM_Clamp,AM_Clamp>::GetRHI();
         Params->PS.SAOCrop=FVector4f(Box.Min.X,Box.Min.Y,1.f/Box.Width(),1.f/Box.Height());
         Params->RenderTargets[0]=FRenderTargetBinding(Target,ERenderTargetLoadAction::ELoad);
@@ -221,6 +275,7 @@ class FLayer final : public ILayer {
 public:
     TSharedPtr<FObserver,ESPMode::ThreadSafe> Observer;
     FLayer():Observer(FSceneViewExtensions::NewExtension<FObserver>()){}
+    bool HasSpellDepth()const override{return Observer->ReadableDepth.Load();}
     bool CompositesGlass() const override {
 #if defined(SAO_SYSTEM_HOVER)
         return true;

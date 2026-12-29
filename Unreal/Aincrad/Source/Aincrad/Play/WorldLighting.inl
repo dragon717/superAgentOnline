@@ -323,7 +323,9 @@ struct FWorldLighting {
 #endif
         }
         const float weather=float(1.-.74*game.sim.weather.shade());
-        const float key=float(field::environment::keyFactor(p))*weather;
+        double eclipse=game.activeWell().eclipse();
+        for(const auto& well:game.sim.wells)eclipse=std::max(eclipse,well.eclipse());
+        const float key=float(field::environment::keyFactor(p))*weather*float(1.-.79*eclipse);
         const float target=SunStrength*key;
         PaneLighting(L,key);
         if(!FMath::IsNearlyEqual(Sun->Intensity,target,.002f))Sun->SetIntensity(target);

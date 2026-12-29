@@ -37,6 +37,15 @@ void heldEquipment(Model& g,const Session& s){
             }
         }
         if(!weapon)continue;
+        if(!live && s.equipped==Tool::Spell && s.magic==5)
+            center=desktopStaffGrip(hand.grasp,j,s.attack.charge);
+        if(!live && s.sim.cleave.born>=0. && ((s.equipped==Tool::Sword?s.technique:s.magic)==8)){
+            const double age=s.sim.now-s.sim.cleave.born;
+            const double f=1.-smooth(age/.4);
+            const double sweep=(1.-s.cutPause/CleaveStroke::pause)*f;
+            center=center+r.x*(side*(.08*f-.34*sweep))+r.z*(.055*f-.12*sweep)+r.y*(.079*f);
+            r=r.combine(axes(side*(.25*f-.94*sweep),-.32*sweep,side*.68*sweep));
+        }
         V dir=live && length(hand.bladeEnd-center)>.21?unit(hand.bladeEnd-center):r.y;
         V across=unit(cross(dir,r.z));
         if(length(across)<.01)across=r.x;
@@ -58,7 +67,7 @@ void heldEquipment(Model& g,const Session& s){
             g.ball(base+up*.021,{.017,.016,.018},shade(Inlay,.81),8,5);
             g.ball(center-dir*.161,{.031,.038,.026},shade(DarkGold,.73),9,6);
         }else{
-            if(!live)dir=unit(r.z*.82+r.y*.84-r.x*(side*.206));
+            if(!live)dir=desktopStaffAxis(r,j);
             V head=center+dir*.436;
             g.line(center-dir*.52,head,.019,.021,shade(BarkFace,.701),10);
             for(int k=0;k<3;k++)g.line(head-dir*(k*.031),head-dir*(k*.031+.011),.029,.03,shade(DarkGold,.8),12);

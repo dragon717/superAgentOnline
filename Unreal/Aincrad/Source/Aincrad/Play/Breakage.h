@@ -53,11 +53,23 @@ struct Trunk {
     Id id=0;
     bool creek=false,landed=false,cut=false;
 };
+// Each half keeps the actual local triangles after its streaming page leaves.
+// Only pose and momentum change per frame, so history shares the immutable mesh.
+struct Section {
+    static constexpr size_t limit=256,faceLimit=4096,faceBudget=120000;
+    std::shared_ptr<const std::vector<Tri>> faces;
+    V p{},v{},spin{},angle{};
+    double radius=0,born=0;
+    Id owner=0;
+    Kind kind=Kind::Stone;
+    bool creek=false,resting=false;
+};
 struct WaveHit {V at{},dir{};double radius=0.,power=0.;};
 using Damage=std::unordered_map<Id,Stress>;
 struct State {
     std::shared_ptr<Damage> loss;
     std::vector<Fragment> pieces;
+    std::vector<Section> sections;
     std::vector<WaveHit> blows;
     std::vector<Trunk> logs;
     double lastFracture=-20.,lastSplash=-20.;
@@ -83,11 +95,13 @@ struct State {
         spans=0;blows.clear();lastFracture=lastSplash=-20.;
         logs.erase(std::remove_if(logs.begin(),logs.end(),[](const Trunk& tree){return tree.creek;}),logs.end());
         pieces.erase(std::remove_if(pieces.begin(),pieces.end(),[](const Fragment& f){return f.creek;}),pieces.end());
+        sections.erase(std::remove_if(sections.begin(),sections.end(),[](const Section& f){return f.creek;}),sections.end());
     }
 };
 struct Face {
     V a,b,c;
     int page=-1;
+    float tone=0;
     double ray(V o,V d)const;
     V nearest(V p)const;
 };
