@@ -1,0 +1,68 @@
+{
+  "ground": {
+    "Editor/Landscape/T_Relief.png": "267e68a56a52bbf9565b29382738c2af6e77a0551b61c9f31910d46003e20383",
+    "Editor/Landscape/T_Stone.png": "b5d61f8c51eff329b5f0d4d049c41f3c52d12cec31979359938c74002cf60865",
+    "Editor/Landscape/T_Surface.png": "abc2834a2cf52507ecd1a401c0ef388eb909d4f4a63774af03d4c90407415efb"
+  },
+  "leaves": {
+    "Editor/Landscape/T_R8_BarkNormal.png": "17ca6a10ee2f898f7c99194939b27bf99544988442bf92b1ea319dee72d88a79",
+    "Editor/Landscape/T_R8_BarkStem.png": "89cc59109dc53fb8ec2387e03df271e8cea190c8414c45c5aa92871530b3dcf1",
+    "Editor/Landscape/T_R8_LeafNormal.png": "aa6cdd0b547996aec40374d76d2da777c2c01033ef2b1ade169fb5da44b55cb1",
+    "Editor/Landscape/T_R8_LeafThickness.png": "0940e58e123c1e394af6e7c1313f5e394913489e3cb5eb5068a9a55e5fea6b13",
+    "Editor/Landscape/T_R9_RockDetail.png": "720b224739246eb1819999b550b313881f691443c17edc35f2e568d6debb7196",
+    "Editor/Landscape/T_R9_RockNormal.png": "64fd77b98f590465ccf6c51950dbf3956728315b2c90698f89595caf4ada3f69"
+  },
+  "trees": {
+    "Art/People/RealTrees_R8/SM_R8_Conifer_Leaves.bin": "1d9a4b66042dd126737d53e883d3a2114c53576f433b79d254f83b8c8bef508d",
+    "Art/People/RealTrees_R8/SM_R8_Conifer_Trunk.bin": "5174b0a2a1e0b5eb2385e71525905a1efc35d3f6072b3da7a004c2d49688a97f",
+    "Art/People/RealTrees_R8/SM_R8_Ginkgo_Leaves.bin": "0bcdc004a5aa2b332985fbcc2167a17c16ec35581b208d97785fa6f612aeec04",
+    "Art/People/RealTrees_R8/SM_R8_Ginkgo_Trunk.bin": "e258307f91d1a40b04b41ba227d5d4e94310388671ede948069cd02370d5073b",
+    "Art/People/RealTrees_R8/SM_R8_Golden_Leaves.bin": "0bdc81ec96beafdb47fb185d15daf7040d93f60e251c7e56acee70b12ce0a0bb",
+    "Art/People/RealTrees_R8/SM_R8_Golden_Trunk.bin": "d91ca39f3e402ad06272eaad4b70d2adec2beb05d2b75cd575d4355903f9c717",
+    "Art/People/RealTrees_R8/SM_R8_Maple_Leaves.bin": "d36d4446d15c0c9eae86749b25518eeae1f149256d3d631e2a4bb6924ea025d4",
+    "Art/People/RealTrees_R8/SM_R8_Maple_Trunk.bin": "0a82100f6846ad8e26cbe2a95a5f96b53ae0e5f78fe8403714e881f8c3bad067",
+    "Art/People/RealTrees_R8/SM_R8_Shrub_Trunk.bin": "deee67eb612f7b0cb5da387620ec7085ac5f2b79b90e6700ff6151f813b3d6d9"
+  },
+  "vines": {
+    "Art/People/Vines_R8/SM_R8_Vine_L1Lamp_Leaves.bin": "e643fba39978d731f858d4fa471b2704280d5776697fd328639afd25ebb30d5a",
+    "Art/People/Vines_R8/SM_R8_Vine_L1Lamp_Stem.bin": "a1a5e791ebd8e7dd4fe6333927497959661c7900a84fccfd50b519ae4c47a175",
+    "Art/People/Vines_R8/SM_R8_Vine_L2Bridge_Flowers.bin": "21ae5d3761ca021a223f7c68e82aaca2013427ef9faccb616cf39355b9d3435c",
+    "Art/People/Vines_R8/SM_R8_Vine_L2Bridge_Leaves.bin": "56d0791bc59c01dc87c7b478eb3caa2065d549f97df190a6a9ac1659f67ab042",
+    "Art/People/Vines_R8/SM_R8_Vine_L2Bridge_Stem.bin": "62d10853ea0c7bc6cdd3ca7c06b3d282633d2ce83d2172948689ce097586665c",
+    "Art/People/Vines_R8/SM_R8_Vine_L3Falls_Leaves.bin": "0dfb4b09608a349a83373e38e5486f1a237b5ac0c62f4ea5bd40731c4f993936",
+    "Art/People/Vines_R8/SM_R8_Vine_L3Falls_Stem.bin": "4481df223e043909134f8f6ad1d6b35d4f3ff3e437653759ecf6c3c7ef53f6cc",
+    "Art/People/Vines_R8/SM_R8_Vine_L5Arch_Leaves.bin": "d579a172b401e23f9df094c10078e6263b5e31292bb00eeefca205f23a2f39d3",
+    "Art/People/Vines_R8/SM_R8_Vine_L5Arch_Stem.bin": "e0333fdb2e3527539cd3f9b3b0ea99e6f30cae7a0f2eec91e7f46e24f3ebb4f1",
+    "Art/People/Vines_R8/SM_R8_Vine_L6Island_Leaves.bin": "059a60572b4cf1ff8430f38e036bfdd3961ecc258a22f0a9240e17a1093b4d0d",
+    "Art/People/Vines_R8/SM_R8_Vine_L6Island_Stem.bin": "35472d0637791edd5eaa93b123d2a438fe9559bd311913ec57dc8957b44fb563",
+    "Art/People/Vines_R8/StoneProxy_L1Lamp.bin": "fd3977e8d82d0344d8b1e1bb8c662e49a36e3c2b8814f60b297058e6bb01fb0f"
+  },
+  "flora": {
+    "Art/People/Flora_R9/SM_R9_GlowFlora.bin": "a882347fd27c4a34310e9be6153b3252f9f623b98b5035025e690d7611d7fd91",
+    "Art/People/Flora_R9/SM_R9_GrassClump.bin": "e23eb98e352655c8b60909c294853f2630a239cf617d90aeaa01be20dc4eee9f",
+    "Art/People/Flora_R9/SM_R9_WaterLily.bin": "a548572a25345b51764822568c86fd4238ae32e61b582be003d9a9c4161733e7",
+    "Art/People/Flora_R9/SM_R9_Wildflower.bin": "8fbf69381e332f52ab44a44dcb817b92f247ca06a053bc20bac901c088c3b279"
+  },
+  "canopy": {
+    "Art/People/RealTrees.bin": "3605d6c306e6453d8cbef9b3891c7ae5be8b40b5cda8a18b28e9e75effa21b16"
+  },
+  "controls": {
+    "ScaleGM/RenderLab.wasm": "6b027318d4b540afe8c6d48a053d55d326b66d182a1f68cc7fe8c7e39d708839",
+    "ScaleGM/ResidentDesk.wasm": "8477d7a80a8a2e008260f2d2bd3426c1a1793d14a67adb1ee549f7f6ced32a80"
+  },
+  "boar": {
+    "ScaleGM/wildlife/Boar.glb": "788ce36c483ff10308b424ad5073cb9f38b8d301e18610c8a4244e4e3a006b46"
+  },
+  "fluid": {
+    "Editor/Volumetrics/T_Gas.png": {
+      "file": "47a2f8ed2e0f7b4816d453257c3b427231b17024dd73589491031d6f56d97491",
+      "rgba": "549d92f68db8436cf8a29f00bbe416c1e227b5be7469b0519bd3efcead48aa4b",
+      "baked": "9af82951f558d14cbba97df4bf50deed76c5ec5122316fdd2c9b9095fb0b3d22"
+    },
+    "Editor/Volumetrics/T_Expansion.png": {
+      "file": "d3db52a232265cc0223a0488e0d12278a2577499b8d306ff9df3e8e23b9e7006",
+      "rgba": "e06c5add92aa802a4cd0e5a6098e178cc65ccf9e3316f4b61175bd89bb1eef5f",
+      "baked": "f86db365857ae9df82a3663e450168cf2af9cab053ef349070d138df1652f341"
+    }
+  }
+}

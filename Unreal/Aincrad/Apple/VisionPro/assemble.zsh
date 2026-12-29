@@ -11,11 +11,11 @@ if [[ ! -f "$root/Aincrad.uproject" || ! -f "$engine/Binaries/VisionOS/UnrealGam
 fi
 cd "$root"
 export PATH="/Library/Frameworks/Python.framework/Versions/3.13/bin:/opt/homebrew/bin:$PATH"
-# Edits to Play.h invalidate the resident cache. Its generators run on the
-# build Mac, even when Xcode is compiling the game for a headset.
-env -u XROS_DEPLOYMENT_TARGET -u IPHONEOS_DEPLOYMENT_TARGET SDKROOT="$(xcrun --sdk macosx --show-sdk-path)" \
-    python3.13 -B "$root/Plugins/AetherForge/Tools/Residents/cache.py"
-python3.13 -B "$root/Plugins/AetherForge/Tools/wayfinder_cache.py"
+# Normal builds run the project pre-build step. Reusing cooked content
+# bypasses UBT but still needs the current external character and tree data.
+if [[ "${SAO_USE_STAGED:-0}" == 1 ]];then
+  UE_ENGINE_DIR="$engine" zsh "$root/Editor/prepare_assets.zsh"
+fi
 dest="${CONFIGURATION_BUILD_DIR:?}/${CONTENTS_FOLDER_PATH:?}"
 exe="${CONFIGURATION_BUILD_DIR:?}/${EXECUTABLE_PATH:?}"
 stage="$root/Saved/StagedBuilds/VisionOS"

@@ -17,6 +17,8 @@ R9 核心升级（全面推向 9.0+/10 电影级地表与悬崖质感）：
    Glow=(base,'A') 独立自发光引脚与全息网格叠加零破坏。
 """
 from pathlib import Path
+import runpy
+runpy.run_path(str(Path(__file__).resolve().parents[1]/'derived_assets.py'))['editor_inputs']('ground')
 import sys
 
 here = Path(__file__).resolve().parent

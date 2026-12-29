@@ -14,11 +14,9 @@ frames="${2:-2160}"; width="${3:-1440}"
 for f in LocalProof/Stream/{Field.regions,Plants.bin};do [[ -s "$f" ]] || { print -u2 "Missing $f";exit 3; };done
 root="$dest/Aincrad"
 mkdir -p "$root/LocalProof" "$root/Apple/VisionPro"
-for name in Aincrad.uproject Shaders Art Source Config Content;do cp -cR "$name" "$root/";done
+for name in Aincrad.uproject Shaders Art Source Config Content Design Editor Plugins Validation;do cp -cR "$name" "$root/";done
 cp -cR Apple/VisionPro/Resources "$root/Apple/VisionPro/"
 cp -cR LocalProof/Stream "$root/LocalProof/"
-mkdir -p "$root/Validation"
-cp Validation/{record_reel.zsh,record_spatial_ui.zsh} "$root/Validation/"
 cd "$root"
 "$engine/Build/BatchFiles/Mac/Build.sh" AincradEditor Mac Development -Project="$root/Aincrad.uproject" \
     -WaitMutex -MaxParallelActions=4 -Define:SAO_UI_REHEARSAL=1 > "$dest/build.log" 2>&1 ||

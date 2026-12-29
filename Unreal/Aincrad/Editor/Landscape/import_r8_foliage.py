@@ -9,6 +9,8 @@
 import json
 import os
 import pathlib
+import runpy
+runpy.run_path(str(pathlib.Path(__file__).resolve().parents[1]/'derived_assets.py'))['editor_inputs']('trees')
 import unreal as u
 
 SRC_DIR = pathlib.Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())) / "Art/People/RealTrees_R8"

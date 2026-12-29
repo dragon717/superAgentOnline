@@ -1,0 +1,177 @@
+{
+  "Content/Desktop/PlayerTrees/SM_R8_Broadleaf_Leaves.uasset": {
+    "meta": "aafa80e13f44ddbfee10112c4184bbdece7e34b017b0d41d80f9dc31b59ae315",
+    "sha256": "c9cdcafba848877168152edcb33e904b500a1c4550c2b83dbded6c6e7c9d7246",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Broadleaf_Leaves.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Broadleaf_Trunk.uasset": {
+    "meta": "5c9e740728503a487b74e88244fcabdbe9bb4c6d85ea582922a7f5a1c6d23ba0",
+    "sha256": "56cdcd08e5dea0f0e6097aaaf6f67ee0aebb40499a55c589de629d05ae0b1626",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Broadleaf_Trunk.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Conifer_Leaves.uasset": {
+    "meta": "8dc930b3c98451efad69778793d5c34f6921cf6b42473b4e0d38bbbaf2c5508d",
+    "sha256": "3294f653331535f49c7c7869dfe24c55084ecd629910763e9d556984588b459b",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Conifer_Leaves.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Conifer_Trunk.uasset": {
+    "meta": "883ab981d7cdc9549b08263e1fa13df9770dfa4f4172cf11bedf210694000f79",
+    "sha256": "89358b34602400bf078972a63d5ea64adce420236fecbe198cead9610572f058",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Conifer_Trunk.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Ginkgo_Leaves.uasset": {
+    "meta": "9ba9973654d89cfc3936ac93c526d88a6a8601f4a452a527893b43d629abeb9f",
+    "sha256": "0f23274a7230db8df2a005aee711ba02e0608eba09b7fb3cc6230db5d164651a",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Ginkgo_Leaves.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Ginkgo_Trunk.uasset": {
+    "meta": "752bc263e441ee77d12c2e83ad4698f8c522334a380eebde7ff994f629bc0ed1",
+    "sha256": "01562874d272326f2a6f88ba627cee4efece18ffe414d0ae2b6e9cc7ce5d6172",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Ginkgo_Trunk.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Golden_Leaves.uasset": {
+    "meta": "1e5a25b05a379b194dc4423352b1c015723fd9f3a79f3a57fc22ffada78cabd2",
+    "sha256": "719548e4d31f229000ef4455a0c2315079b21bb79fc69f20eca3186a645d3693",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Golden_Leaves.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Golden_Trunk.uasset": {
+    "meta": "7267d15b6a287f240c91dd259e44ca78164940db54de1d5512fc08b742be8457",
+    "sha256": "b84bfaf1c8cd94cb442b92b0aeb3e4f5a62bf0516d8087eefb2847caa6fdf7ad",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Golden_Trunk.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Maple_Leaves.uasset": {
+    "meta": "37a6f23bea39edd7866db21a6fc5bceaa1e72912609ff531f22716664f2607af",
+    "sha256": "c1e34944d334b76b380154cf36baa4e81129dd495275d9816a47aeda79b70fbf",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Maple_Leaves.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Maple_Trunk.uasset": {
+    "meta": "e993077f68603656a8de835dcf4e739d46ad7ba0cdc9a26ee2b6b8f8162cc9cc",
+    "sha256": "6e3ab5ad38cc353167f5dc2f3054898971966127bb443f2667011a10fc9133b3",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Maple_Trunk.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Sakura_Leaves.uasset": {
+    "meta": "c272a6a9f50ddb9d5f5916354b4ee70fd9f5f4893407cdcdef840a4333ee7639",
+    "sha256": "52f897eeb635086268c8f714a2c42a0301aa51c84e9edec0584f5cefc00fe358",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Sakura_Leaves.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Sakura_Trunk.uasset": {
+    "meta": "81a63c444b8665598014c83b8423482386ee2a38883cc9bc620f13c5b7b0fe99",
+    "sha256": "4a0a1591009a3c1dbbeb4c217dd4cd0c5d9cdf08a781b5300b79bfd0a4ac594c",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Sakura_Trunk.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Shrub_Leaves.uasset": {
+    "meta": "ffb64da7e3f91156fa154434f95aeffdb51297210af3987a1f1f5148672f16f5",
+    "sha256": "8fc42c099c6387157854cefc65edda491332a1523cfe5a5e2b7a7865f2d7fae5",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Shrub_Leaves.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R8_Shrub_Trunk.uasset": {
+    "meta": "4c7a2673992b48b47edc7e8964aaf6b7ef1e7d38bf4b0017aaf1af00aeaf0485",
+    "sha256": "bc648419b16539b2b25c3a95ca871c23e19a19cee72ed6cb294cd9f10b126e01",
+    "source": "Content/Runtime/FoliageR8/SM_R8_Shrub_Trunk.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R9_GrassClump.uasset": {
+    "meta": "94d4eea792617dd36d02c09131fb3378238c24d19e4880163803c2ae60f327ac",
+    "sha256": "138a4f75344eafc9ffba4d259ce479258c3276a314285c66042a96d19973729e",
+    "source": "Content/Runtime/FloraR9/SM_R9_GrassClump.uasset"
+  },
+  "Content/Desktop/PlayerTrees/SM_R9_Wildflower.uasset": {
+    "meta": "8fa05d3e2a061db28381c129ddc331fd69b4197d49040963a2a2510a926182e7",
+    "sha256": "67062fe76d2547763e28208ee7bb1019db9caa236252815297fb3dfa2da92cce",
+    "source": "Content/Runtime/FloraR9/SM_R9_Wildflower.uasset"
+  },
+  "Content/Runtime/FloraR9/T_R9_RockDetail.uasset": {
+    "meta": "23e0d8a17fb998bee96d92419ff441326a6453d761049e2e4e4ea3ef46ebc9e9",
+    "sha256": "8eb29b0024c2441cbc660896b1ef8ea232989f8504c87bed6a58584f41ace7da",
+    "source": "Editor/Landscape/T_R9_RockDetail.png"
+  },
+  "Content/Runtime/FloraR9/T_R9_RockNormal.uasset": {
+    "meta": "fcd548abca6276f00ec10e57c5b037e11d9c8fe3c423a9677f08c628c557b7d5",
+    "sha256": "d3fc2e5d430133cbb0d7c5183cb882b9e8bbd7b446155bc841467b40380ef5b6",
+    "source": "Editor/Landscape/T_R9_RockNormal.png"
+  },
+  "Content/Runtime/FoliageR8/T_R8_BarkNormal.uasset": {
+    "meta": "3703fae84728ceb3ba7b638aa331ee35ab57760a1029677bd6bbf83bc5360006",
+    "sha256": "adf559b2d5efd78cee5648f012fbf05796bd1c5cfc3c5e89bf4822c15974cdc6",
+    "source": "Editor/Landscape/T_R8_BarkNormal.png"
+  },
+  "Content/Runtime/FoliageR8/T_R8_BarkStem.uasset": {
+    "meta": "84b007638268c0992b6ac5e31486062147cdcb233450f2765993d9e9493340d1",
+    "sha256": "0dbbf3877669a7ac387a266b4b03b2ccfd3e295a55919e42f71dc61542a8e01e",
+    "source": "Editor/Landscape/T_R8_BarkStem.png"
+  },
+  "Content/Runtime/FoliageR8/T_R8_LeafNormal.uasset": {
+    "meta": "92038774582a9edd1f85bf6febbb096cea8b996a9bc0a01341dbb25324fe98c9",
+    "sha256": "78ab5f840726603f6db4cb678828c26c88234ca05bd100b08bd08bb991913a9e",
+    "source": "Editor/Landscape/T_R8_LeafNormal.png"
+  },
+  "Content/Runtime/FoliageR8/T_R8_LeafThickness.uasset": {
+    "meta": "f329f4dcc843d4e46e80bac2c1edfb534101cb3dd7fa1ced7ffef7306b302654",
+    "sha256": "2ac70e425fe2d563b420b662f98cff10a3d0d18178b45f4391e5e526739e4309",
+    "source": "Editor/Landscape/T_R8_LeafThickness.png"
+  },
+  "Content/Runtime/Landscape/T_Grove.uasset": {
+    "meta": "1c35ab9a63bf20d988bb7e9fb3f414390868eb190c483a71a7f7f053d65f4036",
+    "sha256": "11dd004c65dc25ea3a8dfb017d8b7a4582aa71764186d12613c1a838a0c95078",
+    "source": "Editor/Landscape/T_Grove.png"
+  },
+  "Content/Runtime/Landscape/T_RealCanopy.uasset": {
+    "meta": "2eb5b454d5c0886f4d81015ad525ed21aca9166ca2b5c81601e8ff338afcbed8",
+    "sha256": "7c566b970ad824c4c269c489b6c0eed539e3ed28b73e11bb840edfb3884228ed",
+    "source": "Editor/Landscape/T_RealCanopy.png"
+  },
+  "Content/Runtime/Landscape/T_Relief.uasset": {
+    "meta": "b6618e9d2881248360e21ee4d35179c00477af5d0e3a2c9be85806b4aff64e7f",
+    "sha256": "ba58f922abfd8c988c11c66df50808d9baeae001fceee72b442adff7271209f8",
+    "source": "Editor/Landscape/T_Relief.png"
+  },
+  "Content/Runtime/Landscape/T_Stone.uasset": {
+    "meta": "d6492dd17b366b645e0b6906f1dd1e04e2b9b841c7802062f0a4d60597613e5a",
+    "sha256": "9868997f4f1e660d39c72ea3ab3041ce0d202b803c6ac055fce2252555105ec6",
+    "source": "Editor/Landscape/T_Stone.png"
+  },
+  "Content/Runtime/Landscape/T_Surface.uasset": {
+    "meta": "8a88d760422a2b93ab9ff9b962292f32f8cbe890ac058739eb66ceec861154e7",
+    "sha256": "5aa534e67ef0019fbe937927d1349cb6ca16093b882cca22b2b49f6041f847bc",
+    "source": "Editor/Landscape/T_Surface.png"
+  },
+  "Content/Runtime/Magic/T_Expansion.uasset": {
+    "meta": "064c1f0134a7be681a361075c60ecab39bad4739a8e3154bcceadc5fda8a682f",
+    "sha256": "380a686ce77100189af324bc7f84dcea4fe40accb722a731d536f9675967205a",
+    "source": "Editor/Volumetrics/T_Expansion.png"
+  },
+  "Content/Runtime/Magic/T_Gas.uasset": {
+    "meta": "0a04b3ec135fdff07b1302db55e6155e75ff47450d013a62a877a01f2d211f45",
+    "sha256": "4e7553af69bd9780bf841315cc33c6c6786e15b54cd8a4c4a7af11e92d4e6aeb",
+    "source": "Editor/Volumetrics/T_Gas.png"
+  },
+  "Content/Runtime/People/T_Ada_Dermis.uasset": {
+    "meta": "cf8908dcfef4d54a41ec17505be6b4ac1a8d7b5f7757f57012a897761fe5c208",
+    "sha256": "2cfc14ec5ca34824dd394268a30580d2c8e59ba8dea8c53dbe95f30718c8b55a",
+    "source": "Design/MetaHuman/Forge/Ada_Normal.png"
+  },
+  "Content/Runtime/People/T_Ada_Skin.uasset": {
+    "meta": "f652e38f2df2173a0e46a9dd198277032bf6451e338fcb4440622fad01555ab0",
+    "sha256": "e32612992d6f15e8c4bdb81d676b73e2d81ec524dfcde3977a4e1f1105d8a568",
+    "source": "Design/MetaHuman/Forge/Ada_Basecolor.png"
+  },
+  "Content/Runtime/T_FieldGrain.uasset": {
+    "meta": "2c1c2aaa87fe3259a7335656dd3bba62191165b84a08e5afeaf56f15ce3c7ea3",
+    "sha256": "929cf13bf196cfba76bc17648819d9df975d22fc7486d9cfddb451d0dda79b7e",
+    "source": "Editor/FieldMobile/T_FieldGrain.png"
+  },
+  "Content/Runtime/T_FieldMasonry.uasset": {
+    "meta": "e68f3687658aeeeed281918466ef672d4180050c7f9adcb5082645e81383527b",
+    "sha256": "646856c905570f736c269458d55c1f81ebddae96590a1cd1209d38009eb2fb1c",
+    "source": "Editor/FieldMobile/T_FieldMasonry.png"
+  },
+  "Content/Runtime/T_StormBank.uasset": {
+    "meta": "954d11c2e3c8a44de5acdd7c423565f04d807905d53b8461c6774335bc0b260b",
+    "sha256": "02900d1fefba0746a0c4517708b55c9d0f711739e66ff1225bfe7413bea511a8",
+    "source": "Editor/StormSky/T_StormBank.png"
+  },
+  "Content/Runtime/T_WaterNoise.uasset": {
+    "meta": "c991d5b13216ec21ac3f5fee276f1f66160e09b5b1e3505625b1aab0eccab538",
+    "sha256": "d53bacbb4250689174c98fc7fe62dae20a43c699fca005d4ea61605d08366903",
+    "source": "Editor/Water/T_WaterNoise.png"
+  }
+}

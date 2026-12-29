@@ -23,6 +23,8 @@
   - B: 根部锁死的风场柔性权重 (0..1)
 """
 from pathlib import Path
+import runpy
+runpy.run_path(str(Path(__file__).resolve().parents[1]/'derived_assets.py'))['editor_inputs']('leaves')
 import sys
 import unreal as u
 

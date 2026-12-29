@@ -16,6 +16,7 @@ if [[ "$(identity)" == 'aincrad-character-room-v1' ]];then
 fi
 if [[ "$gm" == "$PWD/ScaleGM" ]]; then
     python3.13 -B "$PWD/Plugins/AetherForge/Tools/Residents/cache.py"
+    python3.13 -B "$PWD/Editor/derived_assets.py" controls
 fi
 if [[ ! -f "$gm/cloth/A02.rig" ]];then
     print -u2 "未找到 AF 服装绑定。用 AINCRAD_SCALE_ROOT 指向当前尺度 GM 目录。";exit 1

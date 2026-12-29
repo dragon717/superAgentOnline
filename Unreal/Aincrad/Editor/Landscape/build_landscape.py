@@ -1,4 +1,6 @@
 from pathlib import Path
+import runpy
+runpy.run_path(str(Path(__file__).resolve().parents[1]/'derived_assets.py'))['editor_inputs']('ground')
 import sys
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parent/'People'))

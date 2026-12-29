@@ -1,6 +1,9 @@
 {
     "FileVersion": 3,
     "EngineAssociation": "5.9",
+    "PreBuildSteps": {
+        "Mac": ["UE_ENGINE_DIR=\"$(EngineDir)\" /bin/zsh \"$(ProjectDir)/Editor/prepare_assets.zsh\""]
+    },
     "Modules": [
         { "Name": "AincradOptics", "Type": "Runtime", "LoadingPhase": "PostConfigInit", "PlatformAllowList": ["Mac","VisionOS"] },
         { "Name": "Aincrad", "Type": "Runtime", "LoadingPhase": "Default" }
