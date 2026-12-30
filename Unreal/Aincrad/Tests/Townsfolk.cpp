@@ -148,10 +148,141 @@ struct FittingChecks {
     }
 };
 
+// Remove each solved displacement in turn on a duplicate fitting. A solver
+// counter alone cannot prove that a visible vertex ever read its result.
+static void checkPanels(const Cast& cast,const town::ResidentHeads& heads){
+    using wear::Piece;
+    size_t panels=0,used=0;
+    for(int i=0;i<8;++i){
+        const auto id=town::Local(i);const auto& head=heads.models[i];
+        Person actor;
+        auto b=cast.clips.sample(Motion::Idle,.24,{},0.,town::height(id),false);
+        town::stature(b,id,0.,.27);
+        town::Life work(cast,actor,head,id,b,.27,true);
+        work.act(Motion::Idle);
+        auto outfit=[&](wear::Panels& fit,wear::CourierMantle& cape,double now,V wind){
+            Mesh garment;
+            town::Costume c(garment,work.b,id,now,true);
+            c.cut.motion=&fit;
+            c.cut.planted=true;
+            if(id==town::Local::Bard)c.cut.soundboard=&work.lute;
+            fit.begin(i,now,wind,.36);
+            c.make(&cape,wind,.36,&head);
+            return garment;
+        };
+        const V wind{2.1,-3.8,.31};
+        auto& state=actor.panels;
+        for(int k=0;k<24;++k)outfit(state,actor.mantle,k/30.,wind);
+        auto actual=outfit(state,actor.mantle,.8,wind);
+        auto same=outfit(state,actor.mantle,.8,wind);
+        assert(same.vertices.size()==actual.vertices.size());
+        auto diff=[&](const Mesh& other){
+            assert(other.indices==actual.indices&&other.vertices.size()==actual.vertices.size());
+            double peak=0;
+            for(auto index:actual.indices){
+                const double d=length(other.vertices[index].position-actual.vertices[index].position);
+                assert(std::isfinite(d));peak=std::max(peak,d);
+            }
+            return peak;
+        };
+        assert(diff(same)<1.e-9);
+        auto required=[&](Piece key){
+            switch(key){
+            case Piece::Bodice:case Piece::LeftLeg:case Piece::RightLeg:
+            case Piece::LeftArm:case Piece::RightArm:case Piece::Skirt:return true;
+            case Piece::LeftDrop:case Piece::RightDrop:return id==town::Local::Herbalist;
+            case Piece::Cape:return id==town::Local::Warden||id==town::Local::Scout;
+            case Piece::Back:return id==town::Local::Warden;
+            case Piece::Apron:return id==town::Local::Smith||id==town::Local::Potter;
+            case Piece::LeftTie:case Piece::RightTie:return id==town::Local::Potter||id==town::Local::Bard;
+            default:return false;
+            }
+        };
+        for(size_t k=0;k<state.cuts.size();++k){
+            const auto& sheet=state.cuts[k];
+            assert(!sheet.field.empty()==required(Piece(k)));
+            if(sheet.field.empty())continue;
+            assert(sheet.steps==49);
+            assert(sheet.neural.accepted>0&&sheet.neural.energySaved>0.);
+            for(size_t a=0;a<sheet.field.size();++a){
+                const auto& q=sheet.field[a];
+                if(!sheet.pattern.vertices[a].mobile)assert(length(q.displacement)<1.e-9);
+                assert(length(q.displacement)<=sheet.fit.play+1.e-9);
+            }
+            auto muted=state;
+            for(auto& point:muted.cuts[k].field)point.displacement={};
+            auto cape=actor.mantle;
+            const double travel=diff(outfit(muted,cape,.8,wind));
+            std::cout<<"Panel "<<i<<"/"<<k<<" accepted "<<sheet.neural.accepted<<"/"<<sheet.neural.trials
+                     <<" visible mm "<<travel*1000.<<std::endl;
+            assert(travel>.00001);
+            ++panels;used+=sheet.neural.accepted;
+        }
+        // A time reversal or disappearance is a new fitting. Keep no
+        // velocity from the pose on the other side of the discontinuity.
+        auto stopped=state;
+        auto cape=actor.mantle;
+        auto reset=outfit(stopped,cape,.1,{});
+        wear::Panels empty;wear::CourierMantle clean;
+        actual=outfit(empty,clean,.1,{});
+        assert(diff(reset)<1.e-9);
+        auto resumed=outfit(state,actor.mantle,2.,{});
+        assert(diff(resumed)<1.e-9);
+        assert(state.cuts[size_t(Piece::Bodice)].steps==1);
+    }
+    std::cout<<"PASS "<<panels<<" moving cuts, "<<used<<" accepted NeDO steps, stationary eyes and rewind\n";
+}
+
+// Stream the indexed game meshes directly to the independent triangle test.
+// One actor per LOD, with history retained across samples of the work cycle.
+static void contactMeshes(const Cast& cast,const town::ResidentHeads& heads,int samples){
+    assert(samples>=2&&samples<=600);
+    for(unsigned i=0;i<8;++i)for(unsigned detailed:{1u,0u}){
+        const auto id=town::Local(i);
+        Person actor;
+        for(int k=0;k<samples;++k){
+            actor.clear();
+            const double at=.13+9.13*k/(samples-1);
+            const auto move=k<samples/2?Motion::Idle:Motion::Talk;
+            auto b=cast.clips.sample(move,std::fmod(at/cast.clips.duration(move),1.),{},0.,town::height(id),false);
+            town::stature(b,id,0.,at);
+            actor.hairFrame.wind={3.1*std::sin(at*2.4),-1.72,.16};
+            actor.hairFrame.rain=.44*smooth((at-2.1)/2.6);
+            town::Life work(cast,actor,heads.models[i],id,b,at,detailed);
+            work.act(move);
+            auto& m=actor.parts[Fabric];
+            auto write=[](const void* data,size_t bytes){
+                std::cout.write(static_cast<const char*>(data),std::streamsize(bytes));
+            };
+            const uint32_t label[]={i,detailed,uint32_t(k),
+                unsigned(work.touch[0].type!=town::PropContact::Free),
+                unsigned(work.touch[1].type!=town::PropContact::Free)};
+            write(label,sizeof(label));
+            auto part=[&]{
+                const uint32_t count[]={uint32_t(m.vertices.size()),uint32_t(m.indices.size())};
+                write(count,sizeof(count));
+                for(const auto& vertex:m.vertices){
+                    const V p=vertex.position*1000.;
+                    const float mm[]={float(p.x),float(p.y),float(p.z)};
+                    write(mm,sizeof(mm));
+                }
+                write(m.indices.data(),m.indices.size()*sizeof(uint32_t));
+                m.clear();
+            };
+            work.dress();part();
+            work.handMesh(0);part();work.handMesh(1);part();
+            work.props(move);part();
+            assert(std::cout.good());
+        }
+    }
+}
+
 int main(int argc,char** argv){
     Cast cast;
     assert(cast.load([](const char* name,auto& asset){return openModel(name,asset);}));
     town::ResidentHeads heads;assert(openModel("ResidentHeads",heads));
+    if(argc==3&&std::string(argv[1])=="--contacts"){contactMeshes(cast,heads,std::stoi(argv[2]));return 0;}
+    if(argc==2&&std::string(argv[1])=="--panels")checkPanels(cast,heads);
     if(argc==2&&std::string(argv[1])=="--fittings")FittingChecks{}.run(cast,heads);
     if(argc==2&&std::string(argv[1])=="--levels")checkMovingLevels(cast,heads);
     World world;build(world);

@@ -53,6 +53,7 @@ struct Person {
     HairFrame hairFrame;
     TravelerHair fall;
     wear::CourierMantle mantle;
+    wear::Panels panels;
     std::array<Mesh,PartCount> parts;
     BodyPose pose;
     Finger fingers[2];
@@ -133,8 +134,9 @@ struct Cast {
         }
         return valid;
     }
-    void palmMesh(Mesh& out,int hand,const handrig::Joints& points,V elbow,double twist=0.,int role=0,bool exposed=false)const{
-        const auto& arm=handRig(role,hand);
+    void palmMesh(Mesh& out,int hand,const handrig::Joints& points,V elbow,double twist=0.,int role=0,
+                  bool exposed=false,bool distant=false)const{
+        const auto& arm=distant?forearmSeam(role,hand).reduced:handRig(role,hand);
         std::vector<handrig::Vertex> deform;
         if(!arm.skin(points,source(elbow),deform,float(twist)))return;
         uint32_t base=uint32_t(out.vertices.size());

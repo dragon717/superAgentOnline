@@ -1,5 +1,6 @@
 #pragma once
 #include "People/Resident.h"
+#include "People/PropContact.h"
 #include "People/TownDress.h"
 #include "Play/ResidentMarks.h"
 namespace ain::people::town {
@@ -25,6 +26,11 @@ struct Life {
     float bend[2]{.26f,.26f};
     V eyepiece{},telescope{},stock{},headOfHammer{},strum{};
     Basis aim{},bench{};
+    PropContact touch[2]{};
+    double moveSkin[2]{};
+    V ceramicBase{},appleCentre{},bottleBase{},bouquet{},hammerGrip{},tongsGrip{},swordGrip{},swordDir{};
+    Pose paper{},lute{};
+    double luteReach=0.;
     static constexpr double dieHeight=.133;
     bool working=false;
     const ResidentBody* reaction=nullptr;
@@ -46,7 +52,7 @@ struct Life {
         auto& h=actor.fingers[j];
         return (h.joints[4]+h.joints[8])*.5;
     }
-    void reach(int j,V goal,V fingers,V palmNormal,Form form,float curl){
+    void reach(int j,V goal,V fingers,V palmNormal,Form form,float curl,bool grip=false){
         // The prop can follow the solved wrist. Never extend the two bones
         // to force a wrist to a target outside the elbow's reachable annulus.
         auto a=b.shoulder[j],aa=b.elbow[j],end=b.wrist[j];
@@ -55,9 +61,29 @@ struct Life {
         const double length0=std::clamp(length(goal-a),std::abs(upper-fore)+.025,upper+fore-.004);
         double along=(upper*upper-fore*fore+length0*length0)/(2*length0);
         V pole=rightward*(j?.6:-.6)-up-front*.35;
+        if(id==Local::Bard&&j==1&&grip)
+            pole=lute.r.x*.61+.94*lute.r.y-.68*lute.r.z;
         auto transverse=unit(pole-dir*dot(pole,dir));
         if(length(transverse)<.7)transverse=unit(cross(dir,front));
-        b.elbow[j]=a+dir*along+transverse*std::sqrt(std::max(0.,upper*upper-along*along));
+        const double radius=std::sqrt(std::max(0.,upper*upper-along*along));
+        // The elbow may swivel around the shoulder-to-wrist chord. Use
+        // that remaining degree of freedom before bending the wrist away
+        // from the contact tangent.
+        if(grip&&radius>.002){
+            const V requested=unit(fingers);
+            const V crosswise=requested-dir*dot(dir,requested);
+            const double y=length(crosswise);
+            if(y>1.e-5){
+                const V radial=crosswise/y;
+                const double accepted=std::clamp(((length0-along)*dot(dir,requested)-fore*std::cos(1.033))/(y*radius),-1.,1.);
+                if(dot(transverse,radial)>accepted){
+                    const V tangent=cross(dir,radial);
+                    const double sign=dot(transverse,tangent)<0.?-1.:1.;
+                    transverse=radial*accepted+tangent*(sign*std::sqrt(1.-accepted*accepted));
+                }
+            }
+        }
+        b.elbow[j]=a+dir*along+transverse*radius;
         b.wrist[j]=a+dir*length0;
         auto strain=unit(b.wrist[j]-b.elbow[j]);
         const V requested=unit(fingers);
@@ -150,6 +176,103 @@ struct Life {
         ShoulderFrame(b,id).aim(b);
         root=b.neck;rightward=b.chest.x;front=b.chest.y;up=b.chest.z;
     }
+    // Position the wrist from the measured palm or pinch. IK still
+    // preserves both arm lengths. The hand rig remains the original rig.
+    void palmTarget(int j,V goal,V forward,V normal,Form form,float amount,bool tips=false){
+        const double size=lady(id)?1.13:1.10;
+        V target=goal-unit(forward)*(tips?.098:.045);
+        for(int step=0;step<3;++step){
+            reach(j,target,forward,normal,form,amount,true);
+            const auto rig=cast.handRig(lady(id),j).script(form,Cast::source(b.wrist[j]),
+                Cast::source(b.fingers[j]),Cast::source(b.palm[j]),amount);
+            auto joint=[&](int i){return b.wrist[j]+(Cast::game(rig[i])-b.wrist[j])*size;};
+            const V point=tips?(joint(4)+joint(8))*.5:joint(0)*.16+(joint(5)+joint(17))*.42;
+            if(length(goal-point)<.0001)break;
+            target=target+(goal-point);
+        }
+    }
+    void graspBar(int j,V where,V axis,V inward,double radius,float curl=.83f){
+        axis=unit(axis);
+        inward=unit(inward-axis*dot(axis,inward));
+        const V along=unit(cross(axis,inward))*(j?-1.:1.);
+        palmTarget(j,where-inward*(radius*1.105+.0205),along,inward,Form::Staff,curl);
+        touch[j]={PropContact::Bar,{where,tailoring::orient(axis,inward)},radius,s};
+    }
+    void prepareProp(){
+        switch(id){
+        case Local::Potter:{
+            ceramicBase=offset(.0,.343+.073*pulse,-.247+.047*pulse);
+            const V side=ceramicBase-rightward*(.087*s+.015)+up*(.065*s)-front*.018;
+            palmTarget(0,side,front+up*.11,rightward,Form::Sword,.18f);
+            palmTarget(1,ceramicBase+rightward*.021-up*.015-front*.014,
+                       -rightward+front*.56,up,Form::Sword,.094f);
+            for(auto& c:touch)c={PropContact::Jar,{ceramicBase,b.chest},0.,s};
+            break;
+        }
+        case Local::Courier:{
+            paper.r=b.chest;
+            const V pinchPoint=offset(.076,.455+.051*pulse,-.132+.035*pulse);
+            paper.p=pinchPoint+paper.r.world({.046,0.,-.055})*s;
+            reach(1,pinchPoint-front*.083+up*.038,front-up*.06,-up,Form::Pinch,.94f,true);
+            touch[1]={PropContact::Card,paper,0.,s,{.095*s,.0027*s,.065*s}};
+            break;
+        }
+        case Local::Herbalist:{
+            bottleBase=offset(-.199,.276,.036+.067*pulse);
+            const V cap=bottleBase+up*(.019*s);
+            graspBar(0,cap,up,rightward+front*.1,.016*s,.67f);
+            bouquet=offset(.117,.272,-.179);
+            graspBar(1,bouquet,up,-rightward+front*.37,.0138*s,.82f);
+            break;
+        }
+        case Local::Scout:{
+            const V axis=aim.z;
+            graspBar(0,telescope+axis*(.066*s),-axis,aim.x+aim.y*.62,.0393*s);
+            graspBar(1,telescope-axis*(.039*s),-axis,-aim.x+aim.y*.49,.02995*s);
+            break;
+        }
+        case Local::Smith:{
+            const V axis=unit(bench.y*.724+Z*((pulse-.56)*.40)-bench.x*.658);
+            hammerGrip=headOfHammer-axis*.232;
+            graspBar(1,hammerGrip,axis,-bench.x+Z*.15,.015*s);
+            tongsGrip=stock-bench.x*.255-bench.y*.176+Z*(.165*s);
+            const auto pivot=stock-bench.x*.141-bench.y*.051+Z*(.144*s);
+            graspBar(0,tongsGrip,pivot-tongsGrip,bench.x-bench.y+Z*.14,.013*s);
+            break;
+        }
+        case Local::Orchard:{
+            appleCentre=offset(.058,.418+.08*pulse,-.142+.091*pulse);
+            palmTarget(1,appleCentre-up*(.043*s+.016)-front*.021,
+                       front+up*.085,up,Form::Sword,.213f);
+            touch[1]={PropContact::Apple,{appleCentre+up*(.002*s),b.chest},0.,s,
+                      {.0544*s,.0544*s,.052*s}};
+            break;
+        }
+        case Local::Warden:{
+            swordGrip=offset(-.044,.354,-.32);
+            swordDir=unit(-up+front*.169);
+            graspBar(0,swordGrip,-swordDir,rightward-front*.12,.0155);
+            palmTarget(1,swordGrip-swordDir*.165+rightward*.037+front*.021,-rightward+front*.16,
+                       -up,Form::Sword,.152f);
+            touch[1]={PropContact::Pommel,{swordGrip,Basis{rightward,-swordDir,cross(rightward,-swordDir)}},.1577,1.};
+            break;
+        }
+        case Local::Bard:{
+            lute.p=offset(.065,.265,-.309);
+            const V end=offset(-.291,.306,-.109);
+            luteReach=length(end-lute.p);
+            lute.r=tailoring::orient(unit(end-lute.p),up);
+            if(dot(lute.r.y,front)<0){lute.r.x=-lute.r.x;lute.r.y=-lute.r.y;}
+            const V grip=lute.at({0,.048,luteReach-.052});
+            graspBar(0,grip,lute.r.z,lute.r.x-lute.r.y*.12,.037,.78f);
+            touch[0]={PropContact::Fingerboard,{grip,lute.r},.037,1.};
+            palmTarget(1,lute.at({.070,.126,-.006})+strum,
+                      lute.r.z*.38-lute.r.x*1.09-lute.r.y*.895,-lute.r.y,Form::Sword,.127f);
+            touch[1]={PropContact::Strings,lute,.0864,1.,{0.,0.,luteReach}};
+            break;
+        }
+        }
+    }
     void act(Motion move){
         if(reaction && move==Motion::Ready){
             working=true;mood=0.;
@@ -175,6 +298,11 @@ struct Life {
             reach(0,offset(.064,.165,-.21),rightward+up*.38,-front,Form::Staff,.72f);
             reach(1,offset(.225+.292*flight,.31-.19*flight,-.25+.36*flight),
                   rightward+front*.22,-up,id==Local::Courier?Form::Pinch:Form::Sword,id==Local::Courier?1.f:.18f);
+            if(id==Local::Courier){
+                paper.r=axes(std::atan2(front.x,front.y),-.16);
+                paper.p=b.wrist[1]+b.fingers[1]*.112+paper.r.world({.078,0.,-.049})*s;
+                touch[1]={PropContact::Card,paper,0.,s,{.095*s,.0067*s,.065*s}};
+            }
             return;
         }
         const double tau=2.*pi;
@@ -184,17 +312,9 @@ struct Life {
         mood=.22+.21*pulse;
         if(working)return;
         balance();
-        const auto center=offset(.0,.34+.073*pulse,-.258+.047*pulse);
         switch(id){
-        case Local::Potter:
-            for(int j:{0,1}){
-                const double sign=j?1.:-1.;
-                reach(j,center+rightward*((j?.075:.099)*sign)-front*.069+up*(j?-.011:.048),
-                      unit(front-rightward*(sign*.51)),(j?up:up*.25)-rightward*(sign*.71),Form::Sword,j?.17f:.28f);
-            }
-            break;
+        case Local::Potter:case Local::Herbalist:break;
         case Local::Courier:{
-            reach(1,offset(.068,.393+.071*pulse,-.17+.041*pulse),front-up*.27,-rightward+up*.51,Form::Pinch,1.);
             // Catch the satchel strap under the cape hem with the free
             // hand. Placing this wrist at the upper chest puts the cuff and
             // the curled fingers on opposite sides of the same panel.
@@ -203,99 +323,66 @@ struct Life {
             mood=.53+.47*pulse;
             break;
         }
-        case Local::Herbalist:
-            reach(0,offset(-.201,.228,.015+.067*pulse),up+front*.55,rightward,Form::Pinch,1.);
-            reach(1,offset(.12,.237,-.219),front+up*.6,-rightward,Form::Staff,.78f);
-            break;
         case Local::Scout:{
             V lowered=unit(front+rightward*.42-up*.41);
             aim=tailoring::orient(unit(tailoring::between(lowered,b.skull.y,observation)),b.skull.x);
             V lens=b.eyes+b.skull.x*(.034*faceScale(b))+b.skull.y*.016;
-            eyepiece=tailoring::between(offset(.018,.174,-.064),lens,observation);
+            eyepiece=tailoring::between(offset(.023,.251,-.056),lens,observation);
             telescope=eyepiece+aim.z*(.111*s);
-            reach(1,telescope+rightward*.048-up*.092,up+.28*front,-rightward,Form::Staff,.79f);
-            reach(0,telescope+aim.z*.063-rightward*.066-up*.067,rightward+up*.22,up,Form::Sword,.48f);
             break;
         }
         case Local::Orchard:
-            reach(1,offset(.067,.361+.08*pulse,-.203+.091*pulse),front+up*.21,up,Form::Sword,.235f);
             reach(0,offset(-.167,.123,-.292),-up+rightward*.44,-front,Form::Sword,.19f);
             mood=.61+.35*pulse;
             break;
         case Local::Smith:
             headOfHammer=stock+Z*((dieHeight+.079)*s+.293*smooth(pulse))-
                 bench.y*(.067*pulse)+bench.x*(.057*pulse);
-            reach(1,headOfHammer+bench.x*.048-bench.y*.242-Z*.022,
-                bench.y+Z*.17,-bench.x,Form::Staff,.87f);
-            reach(0,stock-bench.x*.268-bench.y*.17+Z*.191,
-                bench.y+bench.x*.73,Z,Form::Staff,.81f);
             break;
         case Local::Warden:
-            reach(0,offset(-.096,.198,-.293),front+rightward*.22,rightward,Form::Staff,.83f);
-            reach(1,offset(.151,.143,-.221),-rightward+.32*up,-front,Form::Sword,.41f);
             mood=.06;
             break;
         case Local::Bard:
-            reach(0,offset(-.293-.039*pulse,.208,-.113+.014*pulse),front+up*.68,rightward,Form::Staff,.80f);
-            strum=up*(s*.039*std::sin(time*5.84));
-            reach(1,offset(.129,.292,-.244)+strum,front-rightward-up*.42,-front,Form::Pinch,.91f);
+            strum=up*(s*.024*std::sin(time*5.84));
             mood=.21;
             break;
         }
+        prepareProp();
     }
-    void hands(){
+    void hands(){for(int j:{0,1})handMesh(j);}
+    void handMesh(int j){
         auto& dest=actor.parts[Fabric];
-        for(int j:{0,1}){
-            const int role=lady(id)?1:0;
-            const double scale0=role?1.13:1.10;
-            auto joints=cast.handRig(role,j).script(forms[j],Cast::source(b.wrist[j]),Cast::source(b.fingers[j]),
-                                            Cast::source(b.palm[j]),bend[j]);
-            auto scalePoint=[&](V a){return b.wrist[j]+(a-b.wrist[j])*scale0;};
-            auto& finger=actor.fingers[j];finger={};finger.valid=finger.hasJoints=true;
-            for(int k=0;k<21;++k)finger.joints[k]=scalePoint(Cast::game(joints[k]));
-            finger.grasp.p=pinch(j);finger.tip=finger.joints[8];
-            const auto& pattern=*afedit::workwear[int(id)];
-            const bool rolled=pattern.rolled();
-            const auto& seam=cast.forearmSeam(role,j);
-            const double reach=std::min(1.,1.-pattern.roll+.135);
-            if(!fine){
-                // At the distant tier the prop still follows all 21 samples,
-                // but the dense skin is replaced by the articulated silhouette.
-                auto& bones=finger.joints;
-                const auto finish=Finish{style(id).skin,.64f};
-                auto breadth=unit(bones[5]-bones[17]);
-                Basis hand=tailoring::orient(b.fingers[j],breadth);
-                tool.pad(palm(j)-b.fingers[j]*.020,hand,.039,.019,.054,finish,.67,9);
-                if(!rolled)tool.rod(bones[0],b.wrist[j]+(b.elbow[j]-b.wrist[j])*.136,.017,finish);
-                if(rolled){
-                    const auto begin=uint32_t(dest.vertices.size());
-                    std::vector<handrig::Vertex> ring;
-                    if(seam.rim.skin(joints,Cast::source(b.elbow[j]),ring)){
-                        for(const auto& v:ring)
-                            dest.add({scalePoint(Cast::game(v.position)),Cast::game(v.normal),0.,0.,
-                                      style(id).skin,.57f,0.,SurfaceGroup::Skin});
-                        seam.extend(dest,begin,b.wrist[j],b.elbow[j],s,reach,true);
-                    }
-                }
-                for(int k:{1,5,9,13,17})for(int digit=0;digit<3;++digit)
-                    tool.rod(bones[k+digit],bones[k+digit+1],k==1?.0092:.0081-.00082*digit,finish);
-                continue;
-            }
-            auto start=dest.vertices.size();
-            cast.palmMesh(dest,j,joints,b.elbow[j],0.,role,rolled);
-            for(size_t k=start;k<dest.vertices.size();++k){
-                auto& v=dest.vertices[k];
-                v.position=scalePoint(v.position);
-                // Resident hands retain the skinned finger normals and match
-                // their own painted complexion, including market shade.
-                v.color=style(id).skin;v.rough=.57f;v.u=v.v=0.;
-                if(rolled)v.surface=SurfaceGroup::Skin;
-            }
-            if(rolled&&dest.vertices.size()>start){
-                if(seam.edge.empty())
-                    tool.rod(b.wrist[j],tailoring::between(b.wrist[j],b.elbow[j],reach),.032,{style(id).skin,.57f});
-                else seam.extend(dest,uint32_t(start),b.wrist[j],b.elbow[j],s,reach);
-            }
+        const int role=lady(id)?1:0;
+        const double scale0=role?1.13:1.10;
+        auto joints=cast.handRig(role,j).script(forms[j],Cast::source(b.wrist[j]),Cast::source(b.fingers[j]),
+                                        Cast::source(b.palm[j]),bend[j]);
+        auto scalePoint=[&](V a){return b.wrist[j]+(a-b.wrist[j])*scale0;};
+        auto& finger=actor.fingers[j];finger={};finger.valid=finger.hasJoints=true;
+        for(int k=0;k<21;++k)finger.joints[k]=scalePoint(Cast::game(joints[k]));
+        finger.grasp.p=pinch(j);finger.tip=finger.joints[8];
+        const auto contactStart=dest.vertices.size(),indexStart=dest.indices.size();
+        touch[j].articulate(finger,j);
+        if(touch[j].type!=PropContact::Free)for(int k=1;k<21;++k)
+            joints[k]=Cast::source(b.wrist[j]+(finger.joints[k]-b.wrist[j])/scale0);
+        const auto& pattern=*afedit::workwear[int(id)];
+        const bool rolled=pattern.rolled();
+        const auto& seam=cast.forearmSeam(role,j);
+        const double reach=std::min(1.,1.-pattern.roll+.135);
+        const auto start=contactStart;
+        cast.palmMesh(dest,j,joints,b.elbow[j],0.,role,rolled,!fine);
+        for(size_t k=start;k<dest.vertices.size();++k){
+            auto& v=dest.vertices[k];
+            v.position=scalePoint(v.position);
+            // Resident hands retain the skinned finger normals and match
+            // their own painted complexion, including market shade.
+            v.color=style(id).skin;v.rough=.57f;v.u=v.v=0.;
+            v.surface=SurfaceGroup::Skin;
+        }
+        moveSkin[j]=touch[j].seat(dest,contactStart,indexStart);
+        if(rolled&&dest.vertices.size()>start){
+            if(seam.edge.empty())
+                tool.rod(b.wrist[j],tailoring::between(b.wrist[j],b.elbow[j],reach),.032,{style(id).skin,.57f});
+            else seam.extend(dest,uint32_t(start),b.wrist[j],b.elbow[j],s,reach,!fine);
         }
     }
     void lathe(V point,Basis basis,int count,std::initializer_list<std::array<double,2>> rings,Finish surface){
@@ -308,7 +395,7 @@ struct Life {
         }
     }
     void ceramic(){
-        const V c=palm(1)+front*.028-rightward*.035+up*.011;
+        const V c=ceramicBase;
         const Finish clay{0xcc8656,.49f},glaze{0x223b79,.237f,.1f};
         const int n=fine?40:20;
         lathe(c,b.chest,n,{{.001,.0},{.048,.0},{.052,.009},{.049,.014},{.076,.038},{.084,.067},
@@ -324,7 +411,7 @@ struct Life {
         }
     }
     void apple(){
-        const V c=palm(1)+front*.023+up*.051;
+        const V c=appleCentre;
         const auto skin=Finish{0xb52120,.32f};
         tool.cut(fine?30:16,fine?21:11,skin,[&](double u,double t){
             double a=2.*pi*u,phi=pi*(t-.5),x=std::cos(phi),z=std::sin(phi);
@@ -335,21 +422,21 @@ struct Life {
         tool.pad(c+up*.056+rightward*.011,b.chest,.022,.008,.005,{0x617e41},1.2);
     }
     void post(){
-        const Basis f=axes(std::atan2(front.x,front.y)+.035,-.221,.14*std::sin(time));
-        const V paper=pinch(1)+f.x*.063-f.z*.024;
-        tool.pad(paper,f,.095,.006,.065,{0xe8c797},.17,16);
-        for(double side:{1.,-1.})tool.rod(paper+f.world({side*.089,.0059,.052})*s,paper+f.y*.009-f.z*.013,.0018,{0x9a683d});
-        tool.pad(paper+f.y*.009-f.z*.012,f,.018,.006,.017,{0xb12521,.34f},.89,14);
-        tool.pad(paper+f.y*.015-f.z*.012,f,.009,.003,.009,gold,.54,8);
+        const Basis f=paper.r;
+        const V letter=paper.p;
+        tool.pad(letter,f,.095,.002,.065,{0xe8c797},.17,16);
+        for(double side:{1.,-1.})tool.rod(letter+f.world({side*.089,.0024,.052})*s,letter+f.y*.004-f.z*.013,.0018,{0x9a683d});
+        tool.pad(letter+f.y*.004-f.z*.012,f,.018,.006,.017,{0xb12521,.34f},.89,14);
+        tool.pad(letter+f.y*.010-f.z*.012,f,.009,.003,.009,gold,.54,8);
     }
     void herbs(){
-        const V bottle=pinch(0)-up*.025;
+        const V bottle=bottleBase;
         lathe(bottle,b.chest,16,{{.013,.009},{.014,-.015},{.031,-.031},{.037,-.046},{.033,-.069},
               {.022,-.076},{.003,-.077}},Finish{0x8bdac2,.29f,.16f});
         lathe(bottle,b.chest,16,{{.011,.024},{.013,.024},{.013,.012},{.017,.008}},wood);
         lathe(bottle,b.chest,16,{{.016,.009},{.017,.003}},gold);
         tool.pad(bottle+front*.032-up*.049,b.chest,.011,.005,.013,pale,.51);
-        V start=palm(1)-rightward*.017;
+        V start=bouquet;
         for(int j=-1;j<=1;++j){
             V end=start+up*(.213-.038*std::abs(j))+rightward*(.042*j);
             tool.rod(start-up*.039,end,.0021,{0x618148});
@@ -372,7 +459,7 @@ struct Life {
         lathe(tube,aim,20,{{.033,.121},{.02,.126},{.0001,.127}},{0x24465e,.26f,.48f});
     }
     void forge(){
-        const V grip=palm(1)-rightward*.021,handle=unit(headOfHammer-grip);
+        const V handle=unit(headOfHammer-hammerGrip);
         tool.rod(headOfHammer-handle*.341,headOfHammer,.015,wood);
         tool.pad(headOfHammer,bench,.042,.042,.076,black,.27,12);
         tool.pad(headOfHammer-Z*(.068*s),bench,.044,.041,.011,silver,.32);
@@ -382,7 +469,7 @@ struct Life {
         tool.pad(stock+Z*(.125*s),bench,.126,.031,.008,{0xde6b26,.35f,.44f},.42);
         auto hinge=stock-bench.x*.141-bench.y*.051+Z*(.144*s);
         for(int k:{-1,1}){
-            V start=palm(0)+Z*.017+bench.y*(k*.011);
+            V start=tongsGrip+unit(tongsGrip-hinge)*.063+Z*(k*.009);
             V q=stock+Z*(.125*s)-bench.x*.073-bench.y*(k*.031);
             tool.rod(start,hinge,.006,black);tool.rod(hinge,q,.005,black);
         }
@@ -398,13 +485,8 @@ struct Life {
         }
     }
     void instrument(){
-        const auto neckEnd=palm(0)-front*.042+rightward*.012;
-        // The lute is braced by the torso. The picking fingers cross its
-        // strings, rather than dragging the soundboard with every downbeat.
-        const auto body=pinch(1)-front*.053+rightward*.057-up*.021-strum;
-        const V axis=unit(neckEnd-body);
-        Basis base=tailoring::orient(axis,up);
-        if(dot(base.y,front)<0){base.x=-base.x;base.y=-base.y;}
+        const V body=lute.p;
+        const Basis base=lute.r;
         auto B=[&](double x,double y,double z){return body+base.world({x,y,z});};
         auto shell=[&](double a,double h,double air){
             double f=.94-.206*std::sin(a)+.102*std::cos(2.*a);
@@ -413,7 +495,7 @@ struct Life {
         int n=fine?48:24;
         tool.cut(n,11,{0x71341f,.54f},[&](double u,double v){
             V plate=shell(u*2*pi,.041,0.);
-            return tailoring::between(body-front*.088,plate,std::sin(v*pi*.5))+base.y*(.015*std::sin(v*2*pi));
+            return tailoring::between(body-base.y*.079,plate,std::sin(v*pi*.5))+base.y*(.015*std::sin(v*2*pi));
         });
         tool.cut(n,8,{0xc5924d,.58f},[&](double u,double v){
             double q=2*pi*u;V edge=shell(q,.066,0.);
@@ -422,7 +504,7 @@ struct Life {
         tool.cut(n,4,wood,[&](double u,double v){return shell(u*2*pi,.039+.028*v,.001);});
         for(int j=0;j<n;++j)tool.rod(shell(2*pi*j/n,.067,0.),shell(2*pi*(j+1)/n,.067,0.),.0026,gold);
         tool.pad(B(0,.074,.034),base,.04,.005,.04,dark,1.,14);
-        const double reach0=length(neckEnd-body);
+        const double reach0=luteReach;
         tool.pad(B(0,.036,.5*reach0+.102),base,.027,.019,.5*reach0-.013,wood,.22);
         tool.pad(B(0,.045,reach0+.126),base,.043,.026,.055,bronze,.45);
         tool.pad(B(0,.076,-.076),base,.058,.01,.013,dark,.27);
@@ -433,8 +515,8 @@ struct Life {
             tool.pad(B(sign*.042,.046,reach0+.092+k*.026),base,.013,.01,.008,gold,.48);
     }
     void command(){
-        const auto h=palm(0)+rightward*.021+front*.002;
-        const auto point=h+unit(-up+front*.22)*.78;
+        const auto h=swordGrip;
+        const auto point=h+swordDir*.78;
         Weapon sword;sword.tool=Tool::Sword;sword.side=0;sword.state=Weapon::State::Sheathed;
         sword.center=h;sword.axis=unit(point-h);sword.across=rightward;
         Model prop;drawWeapon(prop,sword);
@@ -449,13 +531,33 @@ struct Life {
             dest.tri(start,start+1,start+2);
         }
     }
+    void dress(){
+        auto& mesh=actor.parts[Fabric];
+        Costume costume(mesh,b,id,time,fine);
+        if(!working&&id==Local::Bard)costume.cut.soundboard=&lute;
+        actor.panels.begin(int(id),time,actor.hairFrame.wind,actor.hairFrame.rain);
+        costume.cut.motion=&actor.panels;
+        costume.cut.planted=!working;costume.cut.groundZ=floorZ;
+        costume.make(&actor.mantle,actor.hairFrame.wind,actor.hairFrame.rain,&face);
+    }
+    void props(Motion action){
+        if(working && reaction && id==Local::Courier && action==Motion::Ready)post();
+        if(!working)switch(id){
+        case Local::Potter:ceramic();break;
+        case Local::Courier:post();break;
+        case Local::Herbalist:herbs();break;
+        case Local::Scout:optics();break;
+        case Local::Smith:forge();break;
+        case Local::Orchard:apple();break;
+        case Local::Warden:command();break;
+        case Local::Bard:instrument();break;
+        }
+    }
     void play(Motion action,V look,const portrait::State* settings=nullptr){
         actor.clear();
         act(action);actor.pose=b;
         auto& mesh=actor.parts[Fabric];
-        Costume costume(mesh,b,id,time,fine);
-        costume.cut.planted=!working;costume.cut.groundZ=floorZ;
-        costume.make(&actor.mantle,actor.hairFrame.wind,actor.hairFrame.rain,&face);
+        dress();
         hands();
         if(!working){
             if(id==Local::Scout)look=tailoring::between(look,eyepiece+b.skull.y*9.,observation);
@@ -470,17 +572,7 @@ struct Life {
         const auto hairStart=mesh.vertices.size();
         coiffure(mesh,face,b,time,fine,settings,actor.hairFrame,id==Local::Courier?&actor.mantle:nullptr);
         const auto hairEnd=mesh.vertices.size();
-        if(working && reaction && id==Local::Courier && action==Motion::Ready)post();
-        if(!working)switch(id){
-        case Local::Potter:ceramic();break;
-        case Local::Courier:post();break;
-        case Local::Herbalist:herbs();break;
-        case Local::Scout:optics();break;
-        case Local::Smith:forge();break;
-        case Local::Orchard:apple();break;
-        case Local::Warden:command();break;
-        case Local::Bard:instrument();break;
-        }
+        props(action);
         if(settings)finishResident(mesh,b,*settings,headStart,hairStart,hairEnd);
     }
 };

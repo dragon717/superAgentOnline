@@ -7,7 +7,7 @@ namespace ain::people {
 // Recover its links once at load; the extension shares the original ring.
 struct CourierWrist {
     std::vector<std::pair<unsigned,unsigned>> edge,outline;
-    handrig::Rig rim;
+    handrig::Rig reduced;
     void read(const handrig::Rig& rig){
         const auto axis=handrig::unit(rig.restElbow-rig.rest[0]);
         auto arm=[&](unsigned i){return dot(rig.src[i].v.position-rig.rest[0],axis)>.022f;};
@@ -22,23 +22,42 @@ struct CourierWrist {
             if(end==i+1)edge.push_back(sides[i]);
             i=end;
         }
-        // Keep a compact skin of only the open wrist loop. At a distance
-        // it follows the same twist, scale and exact attachment coordinates
-        // as the dense hand, with no need to skin thousands of palm points.
-        rim={};rim.rest=rig.rest;rim.restElbow=rig.restElbow;rim.left=rig.left;
-        outline.clear();
+        // Collapse one adjacent ring at a time in rest space. The
+        // representative is an actual skinned vertex, retaining all its
+        // weights. Never fuse different digits just because they touch.
+        reduced={};reduced.rest=rig.rest;reduced.restElbow=rig.restElbow;reduced.left=rig.left;
         std::vector<unsigned> index(rig.src.size(),~0u);
         auto collect=[&](unsigned vertex){
             if(index[vertex]!=~0u)return index[vertex];
             auto point=rig.src[vertex];
             const auto first=rig.weights.begin()+point.start;
-            point.start=unsigned(rim.weights.size());
-            rim.weights.insert(rim.weights.end(),first,first+point.count);
-            index[vertex]=unsigned(rim.src.size());
-            rim.src.push_back(point);
+            point.start=unsigned(reduced.weights.size());
+            reduced.weights.insert(reduced.weights.end(),first,first+point.count);
+            index[vertex]=unsigned(reduced.src.size());
+            reduced.src.push_back(point);
             return index[vertex];
         };
+        outline.clear();
         for(auto [a,b]:edge)outline.push_back({collect(a),collect(b)});
+        std::vector<std::vector<unsigned>> neighbours(rig.src.size());
+        for(size_t i=0;i<rig.indices.size();i+=3)for(unsigned k=0;k<3;++k){
+            const auto a=rig.indices[i+k],b=rig.indices[i+(k+1)%3];
+            neighbours[a].push_back(b);neighbours[b].push_back(a);
+        }
+        for(auto vertex:rig.indices)if(index[vertex]==~0u){
+            const auto group=collect(vertex);
+            const auto& v=rig.src[vertex].v;
+            for(auto k:neighbours[vertex]){
+                if(index[k]!=~0u)continue;
+                const auto& q=rig.src[k].v;
+                const auto d=q.position-v.position;
+                if(dot(v.normal,q.normal)>.64f&&dot(d,d)<.0075f*.0075f)index[k]=group;
+            }
+        }
+        for(size_t i=0;i<rig.indices.size();i+=3){
+            auto a=index[rig.indices[i]],b=index[rig.indices[i+1]],c=index[rig.indices[i+2]];
+            if(a!=b&&b!=c&&a!=c)reduced.indices.insert(reduced.indices.end(),{a,b,c});
+        }
     }
     void extend(Mesh& mesh,unsigned base,V wrist,V elbow,double scale,double reach=.66,bool distant=false)const{
         const V axis=unit(elbow-wrist);
@@ -48,22 +67,6 @@ struct CourierWrist {
         for(auto [a,b]:boundary){
             auto previous=base+a,other=base+b;
             const auto start=mesh.vertices[previous],next=mesh.vertices[other];
-            if(distant){
-                // Return this same elliptical rim into the palm. A straight
-                // cylinder of constant radius projects through a bent wrist.
-                auto cuff=[&](Vertex v){
-                    const V d=v.position-wrist;
-                    const V radial=d-axis*dot(d,axis);
-                    const V out=unit(radial);
-                    v.position=wrist+out*std::min(.017*scale,length(radial)*.79)-axis*(.007*scale);
-                    v.normal=unit(v.normal+out);
-                    return mesh.add(v);
-                };
-                const auto x=cuff(start),y=cuff(next);
-                V normal=cross(next.position-start.position,mesh.vertices[x].position-start.position);
-                if(dot(normal,start.normal)>0.)mesh.quad(previous,other,y,x);
-                else mesh.quad(other,previous,x,y);
-            }
             auto along=[&](Vertex v,double t){
                 const V d=v.position-wrist;
                 const double h=dot(d,axis);

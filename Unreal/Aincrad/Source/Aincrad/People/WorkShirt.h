@@ -75,9 +75,14 @@ struct Bodice {
     }
     // Coordinates common to the shirt, its folded placket and a separate
     // sleeveless outer pattern. The break is the underarm station.
-    V part(double side,double face,double u,double v,double out=0.)const{
+    V flat(double side,double face,double u,double v,double out=0.)const{
         if(v<=.5)return waist(side,face,u,v*2.,out);
         return upper(side,face,u,v*2.-1.,out);
+    }
+    V part(double side,double face,double u,double v,double out=0.)const{
+        const V base=flat(side,face,u,v,out);
+        const double a=.25*side*(face>0.?u:2.-u);
+        return base+cut.travel(wear::Piece::Bodice,a,1.-v);
     }
     V around(double angle,double v,double extra=0.)const{
         const double x=std::sin(angle),y=std::cos(angle);
@@ -234,6 +239,12 @@ struct Bodice {
         }
     }
     void shirt(){
+        if(cut.motion)cut.motion->solve(wear::Piece::Bodice,{12,7,.004,true,true},
+            [&](double u,double v){
+                const double x=std::sin(u*2.*pi),y=std::cos(u*2.*pi);
+                const double column=std::atan2(std::abs(x),std::abs(y))/(pi*.5);
+                return flat(x>0.?1.:-1.,y>0.?1.:-1.,column,1.-v);
+            });
         cut.fittedWaist={waistX/cut.s,waistY/cut.s,0.};
         const int across=cut.fine&&!cut.openRobe?16:8,lower=cut.fine?8:6,cap=cut.fine?10:8;
         const int top=lower+cap,neck=int(throat*across);
@@ -252,8 +263,8 @@ struct Bodice {
                     uint32_t prior=0,acrossOld=0;
                     for(int column=0;column<=across;++column){
                         const double u=double(column)/across;
-                        const V location=row<=lower?waist(side,face,u,double(row)/lower,0.):
-                            upper(side,face,u,double(row-lower)/cap);
+                        const double t=row<=lower?.5*row/lower:.5+.5*(row-lower)/cap;
+                        const V location=this->part(side,face,u,t);
                         uint32_t index;
                         if(j&&column==0)index=centre[part][row];
                         else if(part&&column==across&&row<=lower)index=sideSeam[row];

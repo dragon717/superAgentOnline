@@ -64,20 +64,18 @@ struct Costume {
     }
     // Mount the shoulder panels on the actual shoulder and spine, leaving
     // the front of each arm free for a weapon or the telescope.
-    void mantle(V wind,const Bodice& block){
+    void mantle(const Bodice& block){
         const bool guard=id==Local::Warden;
         const Finish fabric{guard?0x243864u:0x253e30u,.83f};
         const Finish hem{guard?0x9f7b42u:0xb79760u,.43f,.37f};
-        const double air=std::clamp(dot(wind,p.pelvis.x)*.018,-.095,.095);
-        auto panel=[&](double u,double v,double extra){
+        auto cutBack=[&](double u,double v,double extra){
             const double k=2.*u-1.;
             const double wave=std::sin(17.*u+2.6*v)+.36*std::sin(39.*u-v);
             if(guard){
                 const V collar=upper({.06+.151*u,-.052-.037*std::sin(pi*u),.018-.035*u});
                 const V high=upper({.028+.291*u,-.184+.04*u+.017*wave,-.171+.026*u});
-                const double shift=std::sin(time*.89+.75*u)+.28*std::sin(2.74*time-u);
-                const V low=p.hip+p.pelvis.world({.016+.431*u+air+.021*shift,
-                    -.237+.074*u+.046*wave+.018*shift-extra,
+                const V low=p.hip+p.pelvis.world({.016+.431*u,
+                    -.237+.074*u+.046*wave-extra,
                     -.557+.317*u-.094*std::sin(pi*u)+.028*wave})*scale;
                 const double turn=1.-v;
                 const V shoulder=tailoring::between(collar,high,std::min(1.,v/.24));
@@ -92,11 +90,11 @@ struct Costume {
             const double rise=.037+.021*std::sin(pi*v)-(.119+.175*arch)*smooth(v);
             const double outside=std::pow(std::abs(k),4.);
             const double raised=smooth(dot(p.elbow[k<0?0:1]-p.shoulder[k<0?0:1],p.chest.y)/.234);
-            const double ripple=.012*wave*spread+.006*std::sin(2.*time+4.*k)*v;
+            const double ripple=.012*wave*spread;
             const double shift=outside*v*raised;
             // A short scalloped back, with armholes open in front. Scoop
             // out the inner edge when an upper arm comes up under it.
-            const V body=upper({width*lateral+air*.12*v,
+            const V body=upper({width*lateral,
                 -(.078+.118*spread+extra+.011*wave*spread)*rear-.044*shift,
                 rise+.009*outside*v+.038*shift+ripple+.38*extra});
             const double side=k>0.?1.:-1.;
@@ -110,6 +108,8 @@ struct Costume {
             const double lift=std::max(0.,support-q.z)*smooth(v/.106)*(1.-smooth((v-.38)/.265));
             return shoulder+bind.axes0.z*lift;
         };
+        auto panel=cut.draped(wear::Piece::Cape,guard?wear::PanelFit{11,13,.134}:
+            wear::PanelFit{13,8,.034},cutBack);
         const int n=fine||guard?40:22,m0=fine||guard?18:10;
         cut.cut(n,m0,fabric,[&](double u,double v){return panel(u,v,0.);},false);
         for(double a:{.885,.963})cut.cut(n,1,hem,[&](double u,double v){return panel(u,a+.019*v,.004);},false);
@@ -294,9 +294,17 @@ struct Costume {
                 cut.pad(strap(.5,.056,.003),p.chest,.008,.004,.008,trim,1.,8);
             }
             if(crossed){
-                const V ring=chart(pi,.468,.034);
-                cut.pad(ring,p.chest,.029,.009,.033,cut.dark,.4,8);
-                cut.pad(ring-p.chest.y*.009,p.chest,.009,.004,.009,trim,.7,8);
+                // Locate the keeper at the crossing of the two drawn
+                // straps. Follow the back slope when the wearer leans.
+                constexpr double along=.652/1.525,height=.037+.963*along;
+                const double top=.005+.002*(1.-along);
+                const V seat=chart(pi,height,top);
+                const V across=unit(chart(pi-.02,height,top)-chart(pi+.02,height,top));
+                const V vertical=unit(chart(pi,height+.012,top)-chart(pi,height-.012,top));
+                const Basis buckle=tailoring::orient(vertical,across);
+                const V ring=seat-buckle.y*(.0075*scale);
+                cut.pad(ring,buckle,.029,.009,.033,cut.dark,.4,8);
+                cut.pad(ring-buckle.y*(.009*scale),buckle,.009,.004,.009,trim,.7,8);
                 // Two forged tongs in the belt loop on the free hip.
                 auto hip=[&](V local){return p.waist+p.pelvis.world(local)*scale;};
                 cut.pad(hip({-.189,.037,-.051}),p.pelvis,.029,.052,.021,rawhide,.46,8);
@@ -308,10 +316,12 @@ struct Costume {
             }else{
                 const V centre=p.waist-p.pelvis.y*(.135*scale);
                 for(double side:{-1.,1.}){
-                    cut.cut(4,17,rawhide,[&](double u,double t){
-                        return centre+p.pelvis.world({side*(.014+.074*t+.029*(u-.5)),
-                            -.009-.075*std::sin(t*1.65)-.006*std::sin(11.*t),-.234*t-.02*t*side})*scale;
-                    },false);
+                    const auto end=cut.draped(side>0.?wear::Piece::RightTie:wear::Piece::LeftTie,
+                        {4,8,.034},[&](double u,double t,double){
+                            return centre+p.pelvis.world({side*(.014+.074*t+.029*(u-.5)),
+                                -.009-.075*std::sin(t*1.65)-.006*std::sin(11.*t),-.234*t-.02*t*side})*scale;
+                        });
+                    cut.cut(4,17,rawhide,[&](double u,double t){return end(u,t,0.);},false);
                     cut.pad(centre+p.pelvis.x*(.043*side),p.pelvis,.05,.016,.025,rawhide,.62,10);
                 }
                 cut.pad(centre-p.pelvis.y*.009,p.pelvis,.024,.024,.021,cut.dark,.51,8);
@@ -365,16 +375,16 @@ struct Costume {
         const Finish silk{0x872d3d,.73f};
         const V knot=p.waist+p.pelvis.world({-.125,.101,.001})*scale;
         for(int i=0;i<2;++i){
-            auto panel=[&](double u,double v,double lift){
+            auto bow=[&](double u,double v,double lift){
                 const double width=.063-.018*i;
                 const double fold=std::sin(u*pi)*(.007+.003*std::sin(v*11.));
                 const double side=-.132-.081*smooth(v*1.86)-.034*i*v+width*(u-.5);
-                const double drift=.008*std::sin(v*6.+time*.94);
                 const double drop=(.424-.166*i)*v+.027*(u-.5)*v;
-                const V end=p.waist+p.pelvis.world({side+drift,.135+.109*smooth(v*2.9)+fold+
+                const V end=p.waist+p.pelvis.world({side,.135+.109*smooth(v*2.9)+fold+
                     lift+.018*i-.014*std::sin(v*5.),-drop})*scale;
                 return tailoring::between(knot,end,smooth((v+.018)/.165));
             };
+            auto panel=cut.draped(i?wear::Piece::RightTie:wear::Piece::LeftTie,{5,9,.057},bow);
             cut.cut(4,fine?16:9,silk,[&](double u,double v){return panel(u,v,.0);},false);
             cut.cut(4,1,trim,[&](double u,double v){return panel(u,.942+.015*v,.002);},false);
         }
@@ -388,7 +398,7 @@ struct Costume {
             const double sign=j?1.:-1.;
             const V out=p.chest.x*sign;
             const V roll=unit(wrist-elbow);
-            auto point=[&](double u,double v,double face,double extra){
+            auto panel=[&](double u,double v,double face,double extra){
                 // Hang both sides from the curved underside of the forearm.
                 // The width falls under gravity as the hand turns the bottle.
                 const double station=.159+1.186*u;
@@ -397,12 +407,11 @@ struct Costume {
                 const double fold=.014*std::sin(18.*u+2.4*v)+.007*std::sin(37.*u-2.6*v);
                 const double taper=smooth(u);
                 const double height=.612-.37*taper+.088*std::sin(2.*pi*u-.52)+.019*std::sin(4.*pi*u+.67);
-                const double wave=std::sin(time*1.7+u*4.+v*1.94);
                 const double release=smooth(v/.28);
                 const double thickness=(.036-.0345*release)*face;
                 const double fan=std::sin(v*pi);
                 V cloth=origin+(out*(thickness+fold*(.31+.69*v)+.038*release+.029*fan+extra)+
-                    p.chest.y*((.097-u*.203)*v+.012*wave*v*v+.018*fold)-
+                    p.chest.y*((.097-u*.203)*v+.018*fold)-
                     Z*(.025+v*height+.018*fan))*scale;
                 const auto q=p.pelvis.local(cloth-p.waist)/scale;
                 const double h=smooth((.18-q.z)/.32);
@@ -411,6 +420,26 @@ struct Costume {
                 const double limit=side*std::sqrt(std::max(0.,1.-(q.y*q.y)/(depth*depth)));
                 const double push=std::max(0.,limit+.026-(q.x*sign-thickness-extra-fold))*smooth(v/.268);
                 return cloth+p.pelvis.x*(push*sign*scale)+roll*((.5-u)*.026*v*scale);
+            };
+            const auto piece=j?wear::Piece::RightDrop:wear::Piece::LeftDrop;
+            auto support=[&](double u){
+                const double station=.159+1.186*u;
+                return cut.travel(j?wear::Piece::RightArm:wear::Piece::LeftArm,
+                                  .75,1.-station/2.32);
+            };
+            if(cut.motion)cut.motion->solve(piece,{13,10,.079},[&](double u,double v){
+                return panel(u,v,0.,0.)+support(u);
+            });
+            auto point=[&](double u,double v,double face,double extra){
+                const V delta=cut.travel(piece,u,v);
+                const V base=panel(u,v,face,extra)+support(u);
+                // The inside ply may ride along the hip, never into it.
+                const V q=p.pelvis.local(base+delta-p.waist)/scale;
+                const double h=smooth((.18-q.z)/.32);
+                const double depth=.146+.104*h;
+                const double side=(.198+.128*h)*std::sqrt(std::max(0.,1.-q.y*q.y/(depth*depth)));
+                const double push=std::max(0.,side+.005-q.x*sign)*smooth(v/.268);
+                return base+delta+p.pelvis.x*(sign*push*scale);
             };
             for(double layer:{-1.,1.})
                 cut.cut(fine?26:14,fine?17:9,silk,[&](double u,double v){return point(u,v,layer,0);},false);
@@ -450,9 +479,9 @@ struct Costume {
             shirt.pointCollar({0xe4cecb,.8f},{0x94746f,.7f},trim,true);
             sash();return;
         case Local::Warden:
-            shirt.standing(outer,cut.dark,trim);breastplate(shirt);mantle(wind,shirt);return;
+            shirt.standing(outer,cut.dark,trim);breastplate(shirt);mantle(shirt);return;
         case Local::Scout:
-            carrier(shirt);shirt.standing(outer,{0x6e3025,.7f},trim);mantle(wind,shirt);return;
+            carrier(shirt);shirt.standing(outer,{0x6e3025,.7f},trim);mantle(shirt);return;
         case Local::Courier:
             carrier(shirt);break;
         }
