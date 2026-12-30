@@ -319,8 +319,8 @@ struct Life {
             // Catch the satchel strap under the cape hem with the free
             // hand. Placing this wrist at the upper chest puts the cuff and
             // the curled fingers on opposite sides of the same panel.
-            reach(0,offset(-.108,.174,-.279),up*.68+front*.18+rightward*.54,
-                  -front+rightward*.37,Form::Staff,.68f);
+            reach(0,offset(-.126,.203,-.246),up*.59+front*.34+rightward*.716,
+                  -front+rightward*.37,Form::Staff,.555f,true);
             mood=.53+.47*pulse;
             break;
         }
@@ -338,10 +338,17 @@ struct Life {
             telescope=eyepiece+aim.z*(.111*s);
             break;
         }
-        case Local::Orchard:
-            reach(0,offset(-.167,.123,-.292),-up+rightward*.44,-front,Form::Sword,.19f);
+        case Local::Orchard:{
+            // The free hand rests over the flap. Use its actual waist
+            // placement so turning to offer the fruit cannot move the
+            // torso-mounted wrist through the pelvis-mounted pouch.
+            const auto waist=Bodice::waistSize(afedit::residents[int(id)],*afedit::workwear[int(id)]);
+            const auto flap=tailoring::Cutter::pouchFrame(b,waist.x/s,waist.y/s,false);
+            palmTarget(0,flap.at({.012,.079*s,.027}),-flap.r.z+flap.r.x*.085,
+                       -flap.r.y,Form::Sword,.153f);
             mood=.61+.35*pulse;
             break;
+        }
         case Local::Smith:
             headOfHammer=stock+Z*((dieHeight+.079)*s+.293*smooth(pulse))-
                 bench.y*(.067*pulse)+bench.x*(.057*pulse);

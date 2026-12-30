@@ -66,7 +66,7 @@ struct Cutter {
     // Each open armscye is the ordered stitch line already emitted by the
     // two bodice panels. 0 is the underarm; the opposite index is the apex.
     struct Armscye {
-        std::array<uint32_t,24> stitches{};
+        std::array<uint32_t,24> stitches{},outer{};
         int n=0,first=0,direction=1;
         std::array<double,24> intake{};
         double length=0.,flatLength=0.;
@@ -152,6 +152,14 @@ struct Cutter {
                 return at((sweep+.03*std::sin(h*2.*pi)+(u-.5)*(.069*a+.006))*width,h);
             },false);
         }
+    }
+    static double pouchStation(bool post){return post?pi*.5+1.21:2.66;}
+    static Pose pouchFrame(const BodyPose& pose,double width,double depth,bool post){
+        const double a=pouchStation(post),volume=post?1.39:1.;
+        const Basis axes=pose.pelvis;
+        const V at=pose.waist+axes.world({std::cos(a)*(width+.017+.045*volume),
+            std::sin(a)*(depth+.022+.045*volume),-.051*.55+.006*std::cos(a)-.052*volume})*pose.scale;
+        return {at,{axes.x*std::sin(a)-axes.y*std::cos(a),axes.x*std::cos(a)+axes.y*std::sin(a),axes.z}};
     }
     void dress(){
         bool lady=role==1,smith=role==2,guard=!role;
@@ -652,37 +660,69 @@ struct Cutter {
             }
             }
         }
-        auto belt=[&](double a,double t,double off){
-            return W+P.world({cos(a)*(width+.017+off),sin(a)*(depth+.022+off),.051*(t-.55)+.006*cos(a)})*s;
+        // Tied sashes use two bias folds. The turned hem, cord and pin
+        // follow one surface between the sewn upper and lower waist edges.
+        const bool sash=workwear&&(gown||openRobe);
+        const Finish silk{openRobe?0x812d41u:0x596581u,.55f,0,Fibre::Satin};
+        const auto strap=sash?silk:dark;
+        auto waist=[&](double a,double t,double off){
+            const double wrap=sash?(.004*std::cos(3.*pi*t+.94*std::sin(a))+.005):0.;
+            const double widthZ=sash?(openRobe?.092:.082):.051;
+            const double slope=sash?.011*std::cos(a-.52):.006*std::cos(a);
+            return W+P.world({std::cos(a)*(width+.017+off+wrap),std::sin(a)*(depth+.022+off+wrap),
+                             widthZ*(t-.55)+slope})*s;
         };
-        // Turn the belt edges back into the garment. The lining closes the gap during a twist.
-        cut(N,3,dark,[&](double u,double t){return belt(u*2*pi,t,0);});
-        for(int edge=0;edge<2;++edge)cut(N,2,dark,[&](double u,double v){
+        if(sash&&motion)motion->solve(Piece::Sash,{12,5,.003,true,true},
+            [&](double u,double v){return waist(2.*pi*u,v,0.);});
+        auto belt=[&](double a,double t,double off){
+            const V at=waist(a,t,off);
+            return sash?at+travel(Piece::Sash,a/(2.*pi),t):at;
+        };
+        cut(N,sash?7:3,strap,[&](double u,double t){return belt(u*2*pi,t,0);});
+        for(int edge=0;edge<2;++edge)cut(N,2,strap,[&](double u,double v){
             double a=u*2*pi;
             V anchor=edge?body(a,.058,-.012):gown?hem(a,.963,-.012):unlined((a-pi*.5)/(2*pi),.83,-.01);
             return between(belt(a,edge,0),anchor,edge?v:1-v);
         });
-        for(double h:{.04,.91})cut(N,1,welt,[&](double u,double t){return belt(u*2*pi,h+.044*t,.001);});
-        if(fine){
-            for(double a:{.22,.85,2.25,3.53,5.18}){
-                cut(4,4,hide,[&](double u,double t){return belt(a+(u-.5)*.104,t*1.2-.1,.005+.002*sin(u*pi));},false);
-                pad(belt(a,.77,.008),P,.004,.004,.004,brass);
+        for(double h:{.04,.91})cut(N,1,welt,[&](double u,double t){return belt(u*2*pi,h+(sash?.021:.044)*t,.002);});
+        if(sash){
+            const Finish fold{tint(silk.rgb,.78),.65f,0,Fibre::Satin};
+            cut(N,2,fold,[&](double u,double v){
+                const double a=u*2*pi;
+                const double t=.483+.19*std::sin(a+.19)+v*.086;
+                return belt(a,t,.004+.001*std::sin(v*pi));
+            });
+            if(gown){
+                const V knot=belt(pi*.5,.5,.011);
+                for(int j=0;j<6;++j){
+                    const V petal=P.world({std::cos(pi*j/3.),0.,std::sin(pi*j/3.)});
+                    pad(knot+petal*(s*.018),orient(petal,P.x),.009,.009,.017,brass,.86,6);
+                }
+                pad(knot+P.y*(.008*s),P,.013,.012,.015,{0x6fae9c,.28f,.17f,Fibre::Glaze},.85,10);
             }
-            for(double a:{1.11,1.23,1.35})pad(belt(a,.48,.001),P,.004,.003,.004,Finish{0x17110e});
+        }else{
+            if(fine){
+                for(double a:{.22,.85,2.25,3.53,5.18}){
+                    cut(4,4,hide,[&](double u,double t){return belt(a+(u-.5)*.104,t*1.2-.1,.005+.002*sin(u*pi));},false);
+                    pad(belt(a,.77,.008),P,.004,.004,.004,brass);
+                }
+                for(double a:{1.11,1.23,1.35})pad(belt(a,.48,.001),P,.004,.003,.004,Finish{0x17110e});
+            }
+            V buckle=belt(pi*.5,.5,.003);
+            pad(buckle-P.y*(.004*s),P,.044,.007,.027,hide,.4);
+            for(double sign:{-1.,1.}){
+                V side=P.x*(.038*s),up=P.z*(.025*s);
+                rod(buckle+side*sign-up,buckle+side*sign+up,.004,brass);
+                rod(buckle+up*sign-side,buckle+up*sign+side,.004,brass);
+            }
+            rod(buckle-P.x*(s*.04),buckle+P.x*(s*.009),.003,brass);
         }
-        V buckle=belt(pi*.5,.5,.003);
-        pad(buckle-P.y*(.004*s),P,.044,.007,.027,hide,.4);
-        for(double sign:{-1.,1.}){
-            V side=P.x*(.038*s),up=P.z*(.025*s);
-            rod(buckle+side*sign-up,buckle+side*sign+up,.004,brass);
-            rod(buckle+up*sign-side,buckle+up*sign+side,.004,brass);
-        }
-        rod(buckle-P.x*(s*.04),buckle+P.x*(s*.009),.003,brass);
-        const double ba=courierSkin?pi*.5+1.21:2.66;
         if(withPouch){
-        Basis bagB{P.x*sin(ba)-P.y*cos(ba),P.x*cos(ba)+P.y*sin(ba),P.z};
+        const double ba=pouchStation(courierSkin!=0);
+        const Pose mount=pouchFrame(p,width,depth,courierSkin!=0);
+        const Basis bagB=mount.r;
         const double volume=courierSkin?1.39:1.;
-        V bag=belt(ba,0,.045*volume)-P.z*(.052*volume*s);
+        const V bag=mount.p;
         if(courierSkin){
             // Return two leather tabs over the belt. The upper end of the
             // shoulder strap passes under this same belt station.
@@ -862,12 +902,32 @@ struct Cutter {
             V axis=cross(upper,fore);
             V transported=arm.x+cross(axis,arm.x)+cross(axis,cross(axis,arm.x))/std::max(.0001,1+dot(upper,fore));
             Basis cuff=orient(fore,transported);
+            // At strong wrist flexion the radial lip can reach the base
+            // of the thumb. Cut that side back along the forearm, blending
+            // into the sleeve without moving the wrist or the fingers.
+            auto wristFacing=[&](V radial,double t){
+                if(!workwear||t>.63)return V{};
+                const V hand=unit(p.fingers[i]);
+                const double over=std::max(0.,dot(radial,hand)-.0014*s);
+                const double slide=over/std::max(.37,-dot(fore,hand));
+                return fore*(slide*smooth((.63-t)/.52));
+            };
             auto clothArm=[&](double a,double t,double off){
                 double q=smooth((t-.79)/.42);
                 double along=bespoke && t>1.88?1.88+.177*smooth((t-1.88)/.44):t;
                 V center=t<1?between(R,E,t):between(E,S,along-1);
                 double w=lady?.90:smith?1.02:.98;
-                if(openRobe)w+=.278*std::sin(pi*smooth((t-.04)/1.62));
+                if(openRobe){
+                    // A bishop sleeve releases into a full forearm, then
+                    // gathers into a fitted band. Round the line through the
+                    // elbow instead of intersecting two straight cylinders.
+                    w+=.242*std::sin(pi*smooth((t-.086)/1.35));
+                    w+=.116*std::exp(-33.*(t-.29)*(t-.29));
+                    const double bend=sat((t-.72)/.56);
+                    const V from=between(R,E,.72),to=between(E,S,.28);
+                    if(t>.72&&t<1.28)center=between(between(from,E,bend),between(E,to,bend),bend);
+                    center=center-Z*(.011*s*std::sin(pi*smooth((t-.15)/1.24)));
+                }
                 double r=t<1?.041+.021*sin(t*2.66):.052+.023*smooth((t-1)/.84);
                 r+=.006*exp(-42*(t-1.59)*(t-1.59))+.006*exp(-60*(t-.75)*(t-.75));
                 if(lady)r+=.013*exp(-18*(t-.51)*(t-.51))+.007*exp(-20*(t-1.83)*(t-1.83));
@@ -877,6 +937,17 @@ struct Cutter {
                     +.005*sin(5*a+t*7)*sin(3*t);
                 if(workwear)wrinkle*=.55;
                 r=(r+wrinkle*(t<1?.47:1))*w+off;
+                if(openRobe){
+                    const V away=unit(R+S-E*2.);
+                    const V ray=between(cuff.x,arm.x,q)*cos(a)+between(cuff.y,arm.y,q)*sin(a);
+                    const double inside=smooth((dot(away,ray)+.33)/1.2);
+                    const double bent=.5-.5*dot(upper,fore);
+                    const double pull=std::exp(-41.*(t-.358)*(t-.358))*smooth((t-.168)/.138);
+                    const double compression=std::exp(-26.*(t-.991)*(t-.991));
+                    r+=pull*(.0077*std::cos(8.*a+1.1*t)+.0041*std::sin(5.*a-3.*t));
+                    r+=compression*(.003+.017*inside*bent)*std::cos(37.*t+2.6*std::sin(a+.36));
+                    r-=.012*inside*bent*compression;
+                }
                 if(bespoke)r*=1.-(guard?.164:.266)*smooth((t-1.1)/.7);
                 if(t>1.94)r*=sqrt(std::max(.0001,1-pow((t-1.94)/.38,2)));
                 Basis curve=orient(unit(between(fore,upper,q)),between(cuff.x,arm.x,q));
@@ -900,7 +971,7 @@ struct Cutter {
                     const V sweep=between(between(start,control,v),between(control,seam,v),v);
                     return sweep+radial*(bell*.148)+side*(.0014*bell*std::sin(7.*a+3.*v));
                 }
-                return center+radial;
+                return center+radial+wristFacing(radial,t);
             };
             const auto armPiece=i?Piece::RightArm:Piece::LeftArm;
             if(motion)motion->solve(armPiece,{8,9,openRobe?.011:.006,true,true},
@@ -932,7 +1003,8 @@ struct Cutter {
                     auto guardFace=[&](double u,double v,double extra){
                         const double a=u*2.*pi,t=.046+.648*v;
                         const double r=.036+.019*v+.002*std::sin(pi*4.*v)+extra;
-                        return between(R,E,t)+cuff.world({r*std::cos(a),r*.97*std::sin(a),0})*s;
+                        const V radial=cuff.world({r*std::cos(a),r*.97*std::sin(a),0})*s;
+                        return between(R,E,t)+radial+wristFacing(radial,t);
                     };
                     cut(L,8,leather,[&](double u,double v){return guardFace(u,v,0.);});
                     for(double h:{.014,.831})cut(L,2,hide,[&](double u,double v){return guardFace(u,h+.112*v,.004);});
@@ -958,14 +1030,30 @@ struct Cutter {
                 },false);
             }
             if(openRobe){
-                cut(hole.n,fine?10:6,skirt,[&](double u,double v){
-                    const V base=sleeve(u*2*pi,1.36+.96*v,.006+.004*std::cos(v*pi));
-                    const V n=unit(base-between(E,S,.36+.64*v));
-                    const V top=clavicle.x*(i?-.028:.028)+clavicle.z*.008;
-                    return base+n*(.012*s)+top*smooth((v-.82)/.18);
+                // The dark oversleeve and its braid share a cut edge.
+                // Turn the facing back to the gathered white lining.
+                auto cap=[&](double u,double v,double extra){
+                    const double a=u*2.*pi;
+                    const double under=smooth((-dot(clavicle.z,arm.world({cos(a),sin(a),0.}))+.07)/.92);
+                    const double lo=1.328-.076*under;
+                    const double t=lo+(2.32-lo)*v;
+                    const V center=between(E,S,sat(t-1.));
+                    const V base=sleeve(a,t,.004+.002*std::cos(v*pi));
+                    const V n=unit(base-center);
+                    const V side=clavicle.x*(i?1.:-1.);
+                    const V top=side*(-.018+.039*under)+clavicle.z*.006;
+                    const double lift=.012+.017*under+.004*std::cos(v*pi);
+                    return base+n*((lift+extra)*s)+top*smooth((v-.78)/.22)+
+                        side*(.012*under*smooth((v-.62)/.31))-clavicle.z*(.009*under*v);
+                };
+                cut(hole.n,fine?10:7,skirt,[&](double u,double v){return cap(u,v,0.);});
+                const auto first=uint32_t(mesh.vertices.size())-hole.n-1;
+                for(int j=0;j<hole.n;++j)hole.outer[hole.slot(j)]=first+j;
+                for(double h:{.023,.135})cut(hole.n,1,welt,[&](double u,double v){
+                    return cap(u,h+.021*v,.0028);
                 });
-                for(double h:{1.385,1.526})cut(L,1,brass,[&](double u,double v){
-                    return sleeve(2.*pi*u,h+.028*v,.021);
+                cut(hole.n,2,skirt,[&](double u,double v){
+                    return cap(u,.014*(1.-v),-.029*v);
                 });
             }
             if(!lady&&!openRobe){
@@ -1014,7 +1102,19 @@ struct Cutter {
                         },false);
                     }
                     cut(L,4,k==2?steel:iron,[&](double u,double t){return plate(u,t,0);},false);
-                    cut(L,1,brass,[&](double u,double t){return plate(u,.058*t,.001);},false);
+                    cut(L,1,brass,[&](double u,double t){return plate(u,.074*t,.001);},false);
+                    if(workwear){
+                        // The three lames have turned edges. Where a lifted
+                        // arm exposes their underside, show the backing and
+                        // a continuous return to the articulated metal.
+                        cut(L,3,iron,[&](double u,double v){return plate(u,v,-.007);},false);
+                        cut(L,2,brass,[&](double u,double v){
+                            return plate(u,0.,.001-.008*v)-upper*(.0027*s*std::sin(v*pi));
+                        },false);
+                        for(double edge:{0.,1.})cut(1,4,steel,[&](double u,double v){
+                            return plate(edge,v,-.007*u);
+                        },false);
+                    }
                     if(fine)for(double u:{.17,.83})pad(plate(u,.35,.001),arm,.005,.005,.005,brass);
                 }
             }

@@ -15,12 +15,16 @@ struct Bodice {
     const afedit::ResidentCard& card;
     double waistX,waistY,chestX,chestY,armDepth;
     static constexpr double throat=.375;
+    static V waistSize(const afedit::ResidentCard& card,const af::garment::Workwear& paper){
+        const double air=.74*paper.radialEase();
+        return {card.fit.waist[0]*.0005+air,card.fit.waist[1]*.0005+air,0.};
+    }
     Bodice(Cutter& c,const ShoulderFrame& b,Local actor):
         cut(c),p(c.p),bind(b),paper(*c.workwear),card(afedit::residents[int(actor)]){
         const auto& fit=card.fit;
         const double air=paper.radialEase();
-        waistX=fit.waist[0]*.0005+air*.74;
-        waistY=fit.waist[1]*.0005+air*.74;
+        const V waist=waistSize(card,paper);
+        waistX=waist.x;waistY=waist.y;
         chestX=fit.ribs[0]*.0005+air;
         chestY=fit.ribs[1]*.0005+air;
         armDepth=paper.armscye*.001-bind.fit.outer;
@@ -131,14 +135,19 @@ struct Bodice {
                 const V start=fold(side,u,1.);
                 const double point=std::pow(1.-u,7.);
                 const double depth=size.neckY+.044;
-                const V end=bind.world({side*((size.neckX+.034)*x+.049*point),
+                const V fall=bind.world({side*((size.neckX+.034)*x+.049*point),
                     depth*y+.011+.024*point,bind.fit.inner-.007-(lace?.064:.048)*point+.004*x});
+                const double sweep=smooth(u/.245);
+                const V pointOnCloth=part(side,1.,.314+.286*sweep,
+                    (lace?.818:.846)+.121*sweep,.013+.003*sweep);
+                const V end=tailoring::between(pointOnCloth,fall,sweep);
                 const V bloom=bind.axes0.world({side*x,y,.51})*(.008*std::sin(v*pi)+extra);
                 return tailoring::between(start,end,v)+bloom;
             };
             cut.cut(count,6,linen,[&](double u,double v){return edge(u,v,0.);},false);
             cut.cut(count,1,shadow,[&](double u,double v){return edge(u,.948+.052*v,.001);},false);
             cut.cut(1,8,shadow,[&](double u,double v){return edge(.007*u,v,.0012);},false);
+            cut.cut(count,1,shadow,[&](double u,double v){return edge(u,1.,.001-.004*v);},false);
             auto facing=[&](double u,double v,double out){
                 const double base=lace?.616:.686;
                 return part(side,1.,.028+u*.054+.104*v*v,base+(.993-base)*v,.002+out);
@@ -172,10 +181,10 @@ struct Bodice {
             // tips below the fullest part of the chest.
             const double dart=std::exp(-std::pow((u-.56-.065*v)/.073,2.))*
                 (1.-smooth(v/.51))*.006;
-            const double under=smooth((v-.358)/.185);
-            const double end=1.-(.166-(cut.openRobe?.166:.038)*smooth((v-.8)/.2))*under;
+            const double under=smooth((v-.474)/.246);
+            const double end=cut.openRobe?1.:1.-(.166-.038*smooth((v-.8)/.2))*under;
             const double across=start+(end-start)*u;
-            const double h=v-.029*std::sin(v*pi)*u*u;
+            const double h=v-(cut.openRobe?.011:.029)*std::sin(v*pi)*u*u;
             const double edge=.0095+extra-dart;
             const V q=part(side,face,across,h,edge);
             const double overlap=face>0.?.009*(1.-smooth(angle/.34))*(1.-smooth(u/.23)):0.;
@@ -187,11 +196,24 @@ struct Bodice {
             const auto finish=face<0.?Finish{tailoring::tint(dye.rgb,.93),dye.rough,dye.metal,dye.fibre}:dye;
             cut.cut(n,m,finish,[&](double u,double v){return point(side,face,u,v,0.);},false);
             auto path=[&](double u,double v,double air){return point(side,face,u,v,air);};
+            if(cut.openRobe){
+                // Continue the facing to the actual outer sleeve rim,
+                // around the full armscye and under the lifted elbow.
+                const auto& opening=cut.opening[side>0.];
+                cut.cut(opening.n/2,3,dye,[&](double u,double v){
+                    const int k=int(u*opening.n*.5+.5);
+                    const auto slot=face<0.?(opening.n-k)%opening.n:k;
+                    const V sleeve=cut.mesh.vertices[opening.outer[slot]].position;
+                    const V away=bind.axes0.world({side*.012,face*.007*std::sin(u*pi),-.007*(1.-u)});
+                    const V fold=path(.96,.486+.514*u,.004);
+                    return tailoring::between(fold,sleeve,v)+away*std::sin(v*pi);
+                },false);
+            }
             // Front fold or centre-back seam and the shaped facing at the armhole.
             cut.cut(2,m,binding,[&](double u,double v){return path(.043*u,v,.0015);},false);
             if(face>0.)cut.cut(1,m,trim,[&](double u,double v){return path(.066+.009*u,v,.002);},false);
             cut.cut(2,12,binding,[&](double u,double v){return path(1.-.236*facing*u,.433+.567*v,.001);},false);
-            cut.cut(1,12,dye,[&](double u,double v){return path(1.,.433+.567*v,-paper.allowance*.001*u);},false);
+            cut.cut(1,12,dye,[&](double u,double v){return path(1.,.433+.567*v,-std::max(.012,paper.allowance*.001)*u);},false);
             if(cut.fine){
                 cut.cut(1,13,trim,[&](double u,double v){return path(.956+.007*u,.435+.565*v,.002);},false);
                 auto stem=[&](double u,double v){

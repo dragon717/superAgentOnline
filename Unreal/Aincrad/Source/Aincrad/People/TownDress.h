@@ -407,14 +407,18 @@ struct Costume {
                 const double station=.159+1.186*u;
                 const V origin=station<=1.?tailoring::between(wrist,elbow,station):
                     tailoring::between(elbow,shoulder,station-1.);
-                const double fold=.014*std::sin(18.*u+2.4*v)+.007*std::sin(37.*u-2.6*v);
+                const double fold=.021*std::sin(17.*u+1.6*v)+.0065*std::sin(34.*u-2.6*v);
+                const double cowl=.014*std::sin(pi*v)*std::sin(3.*pi*u+.4);
                 const double taper=smooth(u);
-                const double height=.612-.37*taper+.088*std::sin(2.*pi*u-.52)+.019*std::sin(4.*pi*u+.67);
+                const double height=.623-.38*taper+.098*std::sin(2.*pi*u-.52)+.022*std::sin(4.*pi*u+.67);
                 const double release=smooth(v/.28);
-                const double thickness=(.036-.0345*release)*face;
+                // A dropped sleeve retains an open mouth, a fold at the
+                // turned hem, and air between the shell and the lining.
                 const double fan=std::sin(v*pi);
+                const double mouth=.0046+.0033*(1.-smooth(u/.22))+.005*fan;
+                const double thickness=(.036+(mouth-.036)*release)*face;
                 V cloth=origin+(out*(thickness+fold*(.31+.69*v)+.038*release+.029*fan+extra)+
-                    p.chest.y*((.097-u*.203)*v+.018*fold)-
+                    p.chest.y*((.122-u*.242)*v+.018*fold+cowl)-
                     Z*(.025+v*height+.018*fan))*scale;
                 const auto q=p.pelvis.local(cloth-p.waist)/scale;
                 const double h=smooth((.18-q.z)/.32);
@@ -444,12 +448,16 @@ struct Costume {
                 const double push=std::max(0.,side+.005-q.x*sign)*smooth(v/.268);
                 return base+delta+p.pelvis.x*(sign*push*scale);
             };
-            for(double layer:{-1.,1.})
-                cut.cut(fine?26:14,fine?17:9,silk,[&](double u,double v){return point(u,v,layer,0);},false);
+            for(double layer:{-1.,1.}){
+                const auto dye=layer>0.?silk:Finish{0x9aafaf,.66f,0,Fibre::Satin};
+                cut.cut(fine?26:16,fine?17:11,dye,[&](double u,double v){return point(u,v,layer,0);},false);
+                cut.cut(22,2,facing,[&](double u,double v){return point(u,.968+.032*v,layer,.002*layer);},false);
+                cut.cut(22,1,trim,[&](double u,double v){return point(u,.967+.006*v,layer,.0028*layer);},false);
+            }
             for(double edge:{0.,1.})cut.cut(2,13,silk,[&](double u,double v){
-                return point(edge,v,2.*u-1.,0.);
+                return point(edge,v,2.*u-1.,-.003*std::sin(pi*u));
             },false);
-            cut.cut(22,2,facing,[&](double u,double v){return point(u,1.,2.*v-1.,0.);},false);
+            cut.cut(22,2,facing,[&](double u,double v){return point(u,1.,2.*v-1.,.002*(2.*v-1.))-Z*(.004*std::sin(v*pi));},false);
             for(double station:{.021,.761}){
                 auto border=[&](double u,double v,double over){return point(station+.154*u,v,1.,.003+over);};
                 cut.cut(5,fine?17:9,facing,[&](double u,double v){return border(u,v,.0);},false);

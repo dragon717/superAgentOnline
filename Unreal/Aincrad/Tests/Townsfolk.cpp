@@ -193,6 +193,7 @@ static void checkPanels(const Cast& cast,const town::ResidentHeads& heads){
             case Piece::LeftDrop:case Piece::RightDrop:return id==town::Local::Herbalist;
             case Piece::Cape:return id==town::Local::Warden||id==town::Local::Scout;
             case Piece::Back:return id==town::Local::Warden;
+            case Piece::Sash:return id==town::Local::Herbalist||id==town::Local::Bard;
             case Piece::Apron:return id==town::Local::Smith||id==town::Local::Potter;
             case Piece::LeftTie:case Piece::RightTie:return id==town::Local::Potter||id==town::Local::Bard;
             default:return false;
@@ -272,6 +273,11 @@ static void contactMeshes(const Cast& cast,const town::ResidentHeads& heads,int 
             work.dress();part();
             work.handMesh(0);part();work.handMesh(1);part();
             work.props(move);part();
+            for(const auto& hand:actor.fingers)for(int joint:{0,9}){
+                const V p=hand.joints[joint];
+                const double mm[]={1000.*p.x,1000.*p.y,1000.*p.z};
+                write(mm,sizeof(mm));
+            }
             assert(std::cout.good());
         }
     }

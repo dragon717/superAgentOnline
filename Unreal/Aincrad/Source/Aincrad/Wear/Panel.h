@@ -6,7 +6,7 @@ namespace ain::wear {
 // A turned edge, lining and embroidery all read the same displacement.
 enum class Piece : unsigned char {
     Bodice, LeftArm, RightArm, LeftLeg, RightLeg, Skirt, Apron, Cape,
-    LeftDrop, RightDrop, LeftTie, RightTie, Back, Count
+    LeftDrop, RightDrop, LeftTie, RightTie, Back, Sash, Count
 };
 struct PanelFit {
     int columns,rows;
