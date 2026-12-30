@@ -1,5 +1,6 @@
 #pragma once
 #include "People/Reconstruction.h"
+#include "People/ReturnStride.h"
 #include "People/TownLife.h"
 #include "Play/SpellWind.h"
 #include "People/ResidentForm.h"
@@ -16,9 +17,10 @@ struct Route {
     // Film can follow the stride past the hand-off. Integrate a constant
     // acceleration and then a constant speed without freezing a foot.
     V through(const Frame& f,double secondsPast,double duration)const{
-        const double u=std::max(0.,f.t-.757+secondsPast/duration);
-        const double travel=u<.08?u*u/.16:u-.04;
-        return from+(to-from)*(travel/.203);
+        const double elapsed=std::max(0.,(f.t-.757)*duration+secondsPast);
+        constexpr double launch=.228;
+        const double travel=elapsed<launch?elapsed*elapsed/(2.*launch):elapsed-.5*launch;
+        return from+(to-from)*(travel/.81);
     }
 };
 struct Return {
@@ -121,16 +123,22 @@ struct Performance {
         const double face=routeYaw+std::remainder(yaw-routeYaw,2.*pi)*ramp(f.t,.85,.935);
         const V at=runThrough?path.through(f,secondsPast,duration):path.position(f);
         const double travelled=length(flat(at-path.from));
-        const auto& jog=cast.clips.tracks[size_t(Motion::Jog)];
-        const double stride=std::max(.1,std::abs(jog.dy)*town::height(role));
-        const double phase=std::fmod(.075+travelled/stride,1.);
+        const Stride stride(at,face,travelled,town::height(role));
+        const double phase=std::fmod(stride.phase+.931,1.);
         auto stand=pose(Motion::Idle,std::fmod(time/cast.clips.duration(Motion::Idle),1.),at,face);
         town::Life standing(cast,person,head,role,stand,time,detailed,at,face);
         standing.plant();
         auto run=pose(Motion::Jog,phase,at,face);
+        if(phase>.86){
+            const auto next=pose(Motion::Jog,0.,at,face);
+            run=crossfade(run,next,smooth((phase-.86)/.14),role);
+        }
+        stride.fit(run);
         auto startPose=crossfade(standing.b,run,sprint,role);
         town::Life moving(cast,person,head,role,startPose,time,detailed,at,face);
         moving.weather=wind;moving.act(Motion::Walk);
+        moving.returnStride=true;
+        for(auto& bend:moving.bend)bend+=float(.31*sprint);
         auto dest=pose(action,std::fmod(stamp/cast.clips.duration(action),1.),at,yaw);
         town::Life working(cast,person,head,role,dest,time,detailed,at,yaw);
         working.weather=wind;
@@ -138,6 +146,39 @@ struct Performance {
             working.act(action);
             moving.b=crossfade(moving.b,working.b,landing,role);
             for(int j:{0,1})moving.bend[j]+=float((working.bend[j]-moving.bend[j])*landing);
+        }
+        if(landing<1.){
+            for(int j:{0,1}){
+                auto& b=moving.b;
+                const auto& other=landing>0.?working.b:standing.b;
+                const double weight=sprint*(1.-landing);
+                const V flatFoot=unit(flat(other.toe[j]-other.ankle[j]));
+                const V runFoot=unit(run.toe[j]-run.ankle[j]);
+                const V footY=unit(tailoring::between(flatFoot,runFoot,weight));
+                const double pitch=std::asin(std::clamp(footY.z,-1.,1.));
+                const double post=(other.ankle[j].z-at.z-.00045)/b.scale;
+                moving.soleAdjustment[j]=(post-.087)*(1.-weight);
+                const double low=(.087+moving.soleAdjustment[j])*std::cos(pitch)-(pitch<0.?.189:-.079)*std::sin(pitch);
+                const V target=tailoring::between(flat(other.ankle[j]),flat(run.ankle[j]),weight);
+                const double runPitch=std::asin(std::clamp(runFoot.z,-1.,1.));
+                const double sole=.087*std::cos(runPitch)-(runPitch<0.?.189:-.079)*std::sin(runPitch);
+                const double release=std::max(0.,run.ankle[j].z-at.z-.00045-sole*b.scale);
+                const V ankle=target+Z*(at.z+.00045+low*b.scale+weight*release);
+                const V hip=b.thigh[j],dir=unit(ankle-hip);
+                const double thigh=length(b.knee[j]-hip),shin=length(b.ankle[j]-b.knee[j]);
+                const double r=length(ankle-hip),h=(thigh*thigh-shin*shin+r*r)/(2.*r);
+                const V initial=b.knee[j]-hip;
+                const auto pole=unit(initial-dir*dot(initial,dir));
+                b.knee[j]=hip+dir*h+pole*std::sqrt(std::max(0.,thigh*thigh-h*h));
+                b.ankle[j]=ankle;b.toe[j]=ankle+footY*(.145*b.scale);
+                const V side=b.pelvis.x*(j?1.:-1.);
+                const V palm=b.wrist[j]+b.fingers[j]*.076;
+                const double close=smooth((b.waist.z+.13-palm.z)/.19);
+                const double shift=std::max(0.,.297*b.scale-dot(palm-b.waist,side))*close;
+                if(shift>.00001){
+                    moving.reach(j,b.wrist[j]+side*shift,b.fingers[j],b.palm[j],moving.forms[j],moving.bend[j]);
+                }
+            }
         }
         person.hairFrame.wind=wind?wind->air:V{};
         town::Life::Parts ranges;

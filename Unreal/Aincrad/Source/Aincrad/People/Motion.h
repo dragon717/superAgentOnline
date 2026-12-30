@@ -48,6 +48,25 @@ struct MotionLibrary {
         const double q=sat(t)*(keys.size()-1);
         const size_t i=std::min(size_t(q),keys.size()-2);
         const double alpha=q-i;
+        if(m==Motion::Walk||m==Motion::Carry||m==Motion::Jog||m==Motion::Run){
+            // Linear interpolation of two knee positions shortens the
+            // thigh at mid-swing. Interpolate link directions and lengths
+            // in parent space, preserving all measured key positions.
+            std::array<V,33> points;
+            for(int j=0;j<33;++j){
+                auto a=keys[i].joint[j].value(),b=keys[i+1].joint[j].value();
+                const int slot=j>=7&&j<31?(j-7)%12:-1;
+                if(slot<=0||slot==4||slot==5){
+                    points[j]=a+(b-a)*alpha;continue;
+                }
+                const int parent=slot>=8?j-slot+7:j-1;
+                a=a-keys[i].joint[parent].value();b=b-keys[i+1].joint[parent].value();
+                const auto aim=a+(b-a)*alpha;
+                const double span=length(a)*(1.-alpha)+length(b)*alpha;
+                points[j]=points[parent]+unit(length(aim)<1.e-8?(alpha<.5?a:b):aim)*span;
+            }
+            return decode([&](int id){return points[id];},m,t,foot,yaw,scale,mirror);
+        }
         return decode([&](int id){return keys[i].joint[id].value()*(1.-alpha)+keys[i+1].joint[id].value()*alpha;},m,t,foot,yaw,scale,mirror);
     }
     BodyPose roll(double phase,V foot,double yaw,double scale,bool mirror)const{

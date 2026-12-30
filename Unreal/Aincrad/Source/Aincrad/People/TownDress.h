@@ -363,9 +363,18 @@ struct Costume {
         for(double edge:{.04,.96})cut.rod(strap(edge,.365,.006),strap(edge,.503,.006),.0033,trim);
         for(double h:{.365,.503})cut.rod(strap(.04,h,.006),strap(.96,h,.006),.0033,trim);
         if(post){
-            const V centre=p.waist+p.pelvis.world({.124,.116,-.078})*scale;
-            const V right=p.pelvis.x,up=unit(p.pelvis.z+right*.214);
-            const Basis mount{unit(cross(p.pelvis.y,up)),p.pelvis.y,up};
+            const V centre=cut.mail.p;
+            const Basis mount=cut.mail.r;
+            // A keeper on the belt carries the letter, and flexes while
+            // the moving hem lifts it. Neither tab floats off the waist.
+            for(double sign:{-.046,.046}){
+                V base=centre+mount.world({sign,.002,.025})*scale;
+                V inside=base-mount.y*(dot(mount.y,base-p.waist)-.103*scale)+mount.z*(.014*scale);
+                cut.cut(1,4,cut.hide,[&](double u,double v){
+                    const auto bow=mount.z*(.012*std::sin(pi*v));
+                    return tailoring::between(inside,base,v)+bow+mount.x*((u-.5)*.017*scale);
+                },false);
+            }
             cut.pad(centre,mount,.067,.008,.044,{0xf1d9af,.84f},.28,10);
             for(double i:{-1.,1.})cut.rod(centre+mount.world({.061*i,.009,.038})*scale,
                 centre+mount.y*.009,.00143,{0xb39c72,.64f});

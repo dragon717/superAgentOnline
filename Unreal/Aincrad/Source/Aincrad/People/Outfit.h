@@ -36,8 +36,9 @@ struct Cutter {
     uint32_t courierSkin=0;
     const af::garment::Workwear* workwear=nullptr;
     bool vambraces=false;
-    bool openRobe=false,planted=false,drapedShoulder=false;
+    bool openRobe=false,planted=false,drapedShoulder=false,returnStride=false;
     double groundZ=0.,capHeight=0.;
+    double soleAdjustment[2]{};
     Basis clavicle{};
     const Pose* soundboard=nullptr;
     wear::Panels* motion=nullptr;
@@ -74,6 +75,7 @@ struct Cutter {
     };
     Armscye opening[2]{};
     V fittedWaist{};
+    Pose mail{};
     V underYoke(int side,V point)const{
         if(!courierSkin)return point;
         // Fit the shirt inside the same shoulder capsule that carries the
@@ -153,13 +155,17 @@ struct Cutter {
             },false);
         }
     }
-    static double pouchStation(bool post){return post?pi*.5+1.21:2.66;}
+    static double pouchStation(bool post){return post?pi+.814:2.66;}
     static Pose pouchFrame(const BodyPose& pose,double width,double depth,bool post){
         const double a=pouchStation(post),volume=post?1.39:1.;
         const Basis axes=pose.pelvis;
-        const V at=pose.waist+axes.world({std::cos(a)*(width+.017+.045*volume),
-            std::sin(a)*(depth+.022+.045*volume),-.051*.55+.006*std::cos(a)-.052*volume})*pose.scale;
-        return {at,{axes.x*std::sin(a)-axes.y*std::cos(a),axes.x*std::cos(a)+axes.y*std::sin(a),axes.z}};
+        const Basis local{axes.x*std::sin(a)-axes.y*std::cos(a),axes.x*std::cos(a)+axes.y*std::sin(a),axes.z};
+        // Measure the pouch from its inner face. The same stand-off is
+        // consumed by the gripping hand and the cut, including in a gale.
+        const V belt=pose.waist+axes.world({std::cos(a)*(width+.017),std::sin(a)*(depth+.022),
+                          -.051*.55+.006*std::cos(a)-(post?.037:.052)*volume})*pose.scale;
+        const double offset=(.038*volume+(post?.010:.024))*pose.scale;
+        return {belt+local.y*offset,local};
     }
     void dress(){
         bool lady=role==1,smith=role==2,guard=!role;
@@ -454,30 +460,36 @@ struct Cutter {
             const double r=tuck+(width-tuck)*smooth((lower+.052)/.145)-.021*seat;
             return r;
         };
-        // Probe the actual trouser section under a short coat. A waist
-        // ellipse alone misses the upper thigh beside the side seam.
+        // A short coat rises over the leading thigh before swinging out
+        // from the hip. Clear the whole tapered section, not just the
+        // perpendicular measured at the starting point of the cloth.
+        struct Support { V centre;double radius; };
+        std::array<Support,22> hemStops{};
+        if(workwear)for(int k:{0,1}){
+            const V leg=p.knee[k]-p.thigh[k];
+            const double cuff=cuffHeight(k);
+            for(int j=0;j<=10;++j){
+                const double t=.056*j;
+                const double radius=trouserRadius(0.,1.-t,cuff);
+                const double armour=guard?.108*smooth((.61-t)/.105):0.;
+                hemStops[k*11+j]={p.thigh[k]+leg*t,std::max(radius*1.079+.009,armour)+.017};
+            }
+        }
         auto overLegs=[&](V fabric,double angle,double air){
             const V outward=P.world({std::cos(angle),std::sin(angle),0.});
-            V result=fabric;
-            for(int k:{0,1}){
-                const V leg=p.knee[k]-p.thigh[k];
-                const double t=sat(dot(result-p.thigh[k],leg)/dot(leg,leg));
-                const V nearest=p.thigh[k]+leg*t;
-                const V delta=result-nearest;
-                const auto basis=orient(-leg,P.x);
-                const double a=std::atan2(dot(delta,basis.y)/1.079,dot(delta,basis.x));
-                const double radius=trouserRadius(a,1.-t,cuffHeight(k))*(1.+.079*std::sin(a)*std::sin(a));
-                // The thigh plates and their rolled edges sit outside the
-                // breeches. Allow for their height before fitting a coat.
-                const double armour=guard?.108*smooth((.61-t)/.105):0.;
-                const double gap=(std::max(radius,armour)+.011+air)*s;
-                const double square=dot(delta,delta);
-                if(square>=gap*gap)continue;
-                const double proj=dot(delta,outward);
-                const double push=std::sqrt(std::max(0.,proj*proj+gap*gap-square))-proj;
-                result=result+outward*push;
+            const double side=std::cos(angle);
+            const V leading=between(unit(p.knee[0]-p.thigh[0]),unit(p.knee[1]-p.thigh[1]),smooth(.5+side));
+            const double lift=smooth((dot(leading,outward)-.24)/.67)*smooth((dot(leading,P.z)+.95)/.82);
+            const V axis=unit(outward+P.z*(1.94*lift));
+            double reach=0.;
+            for(const auto& leg:hemStops){
+                const V delta=fabric-leg.centre;
+                const double along=dot(axis,delta);
+                const double r=(leg.radius+air)*s;
+                const double gap=r*r-dot(delta,delta)+along*along;
+                if(gap>0.)reach=std::max(reach,std::sqrt(gap)-along);
             }
-            return result;
+            return fabric+axis*reach;
         };
         // A hip-length arming doublet, with a separate hanging back panel.
         // The fronts terminate above hip flexion. The leg defences articulate with the thighs.
@@ -508,6 +520,7 @@ struct Cutter {
             const V cloth=centre+P.world({x*(radius+fold),y*(front+fold),f*(rise-.012+.007*sin(4*a))+notch})*s;
             return cloth;
         };
+        const size_t jacketBegin=mesh.vertices.size();
         if(!gown&&!openRobe){
             const auto skirtPanel=draped(Piece::Skirt,{13,6,.006},unlined,true);
             auto jacket=[&](double u,double v,double extra){
@@ -544,7 +557,19 @@ struct Cutter {
                     const double slit=openRobe?.045+.442*smooth((v-.12)/.86):0.;
                     const double a=pi*.5+slit+u*(2.*pi-2.*slit);
                     const double h=v-(openRobe?.056*v*v*std::pow(std::max(0.,std::sin(a)),3.):0.);
-                    return hem(a,1.-h,lift);
+                    const V free=hem(a,1.-h,lift);
+                    if(!planted&&!returnStride)return free;
+                    // During a stride the pelvis rolls faster than a long
+                    // hem can follow. Fan the surplus length out along the
+                    // ground before the panel is relaxed. Include the full
+                    // NeDO displacement budget below the turned edge.
+                    constexpr double play=.023;
+                    const double room=free.z-groundZ-play-.007*s;
+                    if(room>.093*s)return free;
+                    const double contact=.093*s;
+                    const double liftZ=room< -contact?-room:.25*(contact-room)*(contact-room)/contact;
+                    const auto out=unit(flat(P.world(radial(a))));
+                    return free+Z*liftZ+out*(liftZ*.62);
                 };
                 const auto loose=draped(Piece::Skirt,{16,10,.023,gown},shell);
                 auto panel=[&](double u,double v,double lift){
@@ -717,9 +742,48 @@ struct Cutter {
             }
             rod(buckle-P.x*(s*.04),buckle+P.x*(s*.009),.003,brass);
         }
+        if(courierSkin){
+            // The post flap is fixed to the outer belt. Read its actual
+            // support plane after draping, including the raised thigh.
+            const double bearing=.649;
+            const auto radial0=P.world({std::sin(bearing),std::cos(bearing),0.});
+            const auto across=unit(cross(radial0,P.z));
+            // The lower corner swings away on the two leather keepers.
+            // Lifting the fastener and the paper as one object prevents
+            // a rising knee from entering at the open edge of the coat.
+            const V leg=unit(p.knee[1]-p.thigh[1]);
+            const double lifted=smooth((dot(leg,P.z)+.66)/.73)*smooth(dot(leg,P.y)/.65);
+            const double turn=.82*lifted;
+            const auto n=radial0*std::cos(turn)+P.z*std::sin(turn);
+            const auto up=unit(cross(across,n)+across*.176);
+            mail.r={unit(cross(n,up)),n,up};
+            mail.p=W+radial0*(.141*s)-up*(.035*s)+P.z*(lifted*.034*s);
+            double offset=.004*s;
+            for(size_t j=jacketBegin;j<mesh.vertices.size();++j){
+                const auto q=mail.local(mesh.vertices[j].position);
+                if(std::abs(q.x)<.082*s&&std::abs(q.z)<.061*s)offset=std::max(offset,q.y);
+            }
+            for(const auto& stop:hemStops){
+                const auto q=mail.local(stop.centre);
+                const double dx=std::max(0.,std::abs(q.x)-.067*s);
+                const double dz=std::max(0.,std::abs(q.z)-.044*s);
+                const double r=(stop.radius-.008)*s,clear=r*r-dx*dx-dz*dz;
+                if(clear>0.)offset=std::max(offset,q.y+std::sqrt(clear));
+            }
+            mail.p=mail.p+n*(offset+.011*s);
+        }
         if(withPouch){
         const double ba=pouchStation(courierSkin!=0);
-        const Pose mount=pouchFrame(p,width,depth,courierSkin!=0);
+        Pose mount=pouchFrame(p,width,depth,courierSkin!=0);
+        if(courierSkin){
+            double support=0.;
+            for(size_t j=jacketBegin;j<mesh.vertices.size();++j){
+                const auto q=mount.local(mesh.vertices[j].position);
+                if(std::abs(q.x)<.123*s&&std::abs(q.z)<.100*s)
+                    support=std::max(support,q.y+.057*s);
+            }
+            mount.p=mount.p+mount.r.y*support;
+        }
         const Basis bagB=mount.r;
         const double volume=courierSkin?1.39:1.;
         const V bag=mount.p;
@@ -734,6 +798,7 @@ struct Cutter {
                     return between(top,bottom,t)+bagB.y*(.012*s*std::sin(pi*t));
                 };
                 cut(4,7,hide,tab,false);
+                cut(4,7,dark,[&](double u,double t){return tab(1.-u,t)-P.z*(.004*s);},false);
                 for(double u:{0.,1.})for(int j=0;j<5;++j)
                     rod(tab(u,j*.2),tab(u,(j+1)*.2),.0021,dark);
                 for(double v:{.12,.85})pad(tab(.5,v)+bagB.y*(.0015*s),bagB,.0041,.0023,.0041,welt,.98,8);
@@ -757,10 +822,13 @@ struct Cutter {
             Basis foot;
             foot.y=unit(p.toe[i]-A+calf.z*(.076*s));
             foot.x=unit(cross(foot.y,calf.z));foot.z=cross(foot.x,foot.y);
+            if(returnStride){
+                foot.y=unit(p.toe[i]-A);foot.x=unit(cross(foot.y,Z));foot.z=cross(foot.x,foot.y);
+            }
             if(planted){
                 foot.y=unit(flat(p.toe[i]-A));foot.x=unit(cross(foot.y,Z));foot.z=Z;
             }
-            const double soleDepth=planted?(A.z-groundZ-.00045)/s:.087;
+            const double soleDepth=planted?(A.z-groundZ-.00045)/s:.087+soleAdjustment[i];
             // A continuous folded knee insert keeps the boot mouth closed at full flexion.
             if(!gown&&!workwear)pad(K,orient(calf.z+thigh.z,calf.x),.067,.072,.076,Finish{0x413a33},.88,fine?14:8);
             // Last narrows at the arch and widens across the metatarsals.
@@ -769,7 +837,7 @@ struct Cutter {
                 double h=(sole?.024*t:.022+.095*t*(.7-.46*b));
                 double round=sole?1.:1-.13*t*t-.81*pow(t,6);
                 double y=.055+.134*b*round-.057*pow(t,3)*(!sole);
-                const double crown=planted?(soleDepth-.087)*t*(!sole):0.;
+                const double crown=planted||returnStride?(soleDepth-.087)*t*(!sole):0.;
                 return A+foot.world({x*(.058+.009*b-.009*cos(5*b))*round,y,h-soleDepth+crown})*s;
             };
             cut(L,2,Finish{0x251e19},[&](double u,double t){return shoe(u,t,true);});

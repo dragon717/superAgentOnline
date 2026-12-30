@@ -32,7 +32,8 @@ struct Life {
     Pose paper{},lute{};
     double luteReach=0.;
     static constexpr double dieHeight=.133,tongRadius=.006,tongSpread=.009;
-    bool working=false;
+    bool working=false,returnStride=false;
+    double soleAdjustment[2]{};
     const ResidentBody* reaction=nullptr;
     const WindLoad* weather=nullptr;
     double now=0.,floorZ=0.;
@@ -605,6 +606,8 @@ struct Life {
         if(!working&&id==Local::Bard)costume.cut.soundboard=&lute;
         actor.wardrobe.panels.begin(int(id),time,actor.hairFrame.wind,actor.hairFrame.rain);
         costume.cut.motion=&actor.wardrobe.panels;
+        costume.cut.returnStride=returnStride;
+        for(int j:{0,1})costume.cut.soleAdjustment[j]=soleAdjustment[j];
         costume.cut.planted=!working;costume.cut.groundZ=floorZ;
         costume.make(&actor.mantle,actor.hairFrame.wind,actor.hairFrame.rain,&face);
     }
