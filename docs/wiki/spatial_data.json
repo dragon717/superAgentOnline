@@ -142,8 +142,8 @@
         "docLink": "/docs/浮游城/空间与交互验收.md",
         "images": [
           {
-            "src": "/docs/wiki/assets/gm_materials.jpg",
-            "caption": "统一 Stylized PBR 材质金属与粗糙度基准"
+            "src": "/docs/wiki/assets/gm_env_low_bank.jpg",
+            "caption": "低滩视角 · 水与石材"
           }
         ]
       },
@@ -168,8 +168,8 @@
         "docLink": "/docs/浮游城/空间与交互验收.md",
         "images": [
           {
-            "src": "/docs/wiki/assets/gm_env_canopy.jpg",
-            "caption": "树冠透光与空气透视色彩基础"
+            "src": "/docs/wiki/assets/gm_env_high_bank.jpg",
+            "caption": "高岸视角 · 树冠与远景"
           }
         ]
       },
@@ -194,8 +194,8 @@
         "docLink": "/AGENTS.md",
         "images": [
           {
-            "src": "/docs/wiki/assets/gm_lighting.jpg",
-            "caption": "冷暖双光源与空气透视实机参数"
+            "src": "/docs/wiki/assets/gm_env_high_bank.jpg",
+            "caption": "高岸视角 · 受光与阴影"
           }
         ]
       },
@@ -473,8 +473,8 @@
             "caption": "信使带发原型，用于观察眉眼与发际线"
           },
           {
-            "src": "/docs/wiki/assets/scale_gm_coat.jpg",
-            "caption": "尺度 GM · 八位居民职业装米制标尺对照"
+            "src": "/docs/wiki/assets/scale_gm_3.jpg",
+            "caption": "八位居民素体 · 职业装对比基线"
           }
         ]
       },
@@ -507,12 +507,12 @@
         ],
         "images": [
           {
-            "src": "/docs/wiki/assets/gm_env_canopy.jpg",
-            "caption": "环境实验室 · 树冠调色与叶片透光"
+            "src": "/docs/wiki/assets/gm_env_high_bank.jpg",
+            "caption": "高岸视角 · 树冠与远景"
           },
           {
-            "src": "/docs/wiki/assets/gm_env_wind.jpg",
-            "caption": "环境实验室 · 环境风场与枝叶摆动"
+            "src": "/docs/wiki/assets/gm_env_low_bank.jpg",
+            "caption": "低滩视角 · 风场与水面观察点"
           }
         ]
       },
@@ -575,8 +575,8 @@
         ],
         "images": [
           {
-            "src": "/docs/wiki/assets/gm_env_color.jpg",
-            "caption": "溪谷桥岸与全局调色实拍"
+            "src": "/docs/wiki/assets/gm_env_low_bank.jpg",
+            "caption": "低滩视角色彩对照"
           }
         ]
       },
@@ -609,19 +609,7 @@
         "images": [
           {
             "src": "/docs/wiki/assets/creek_habitat.jpg",
-            "caption": "星落溪双巨兽实机交锋与预警圈"
-          },
-          {
-            "src": "/docs/wiki/assets/gm_giants.jpg",
-            "caption": "GM 巨型生命控制台（gmTab=6）"
-          },
-          {
-            "src": "/docs/wiki/assets/giant_warden_sheet.jpg",
-            "caption": "守滩兽四视图概念设定"
-          },
-          {
-            "src": "/docs/wiki/assets/giant_walker_sheet.jpg",
-            "caption": "巡行者四视图概念设定"
+            "caption": "巨物交锋与预警圈"
           }
         ]
       },
@@ -868,11 +856,7 @@
         "images": [
           {
             "src": "/docs/wiki/assets/gm_env_high_bank.jpg",
-            "caption": "星落溪谷地形与水文真值落地"
-          },
-          {
-            "src": "/docs/wiki/assets/gm_env_canopy.jpg",
-            "caption": "树冠实体与色彩层次"
+            "caption": "高岸视角 · 树冠与远景"
           }
         ],
         "children": [
@@ -958,12 +942,12 @@
         ],
         "images": [
           {
-            "src": "/docs/wiki/assets/gm_lighting.jpg",
-            "caption": "MPC_FirstFloor 全局光影面板"
+            "src": "/docs/wiki/assets/gm_env_high_bank.jpg",
+            "caption": "高岸视角 · 受光与阴影"
           },
           {
-            "src": "/docs/wiki/assets/gm_materials.jpg",
-            "caption": "MPC_FirstFloor 全局材质面板"
+            "src": "/docs/wiki/assets/gm_env_low_bank.jpg",
+            "caption": "低滩视角 · 水与石材"
           }
         ],
         "children": [
@@ -1054,8 +1038,8 @@
         ],
         "images": [
           {
-            "src": "/docs/wiki/assets/gm_env_hub.jpg",
-            "caption": "Vision Pro 同源液态玻璃弧窗设计"
+            "src": "/docs/wiki/assets/gm_env_high_bank.jpg",
+            "caption": "环境实验室 · 高岸全景"
           }
         ],
         "children": [
@@ -1145,8 +1129,8 @@
         ],
         "images": [
           {
-            "src": "/docs/wiki/assets/scale_gm_all.jpg",
-            "caption": "11 角色/生物同台比例验收"
+            "src": "/docs/wiki/assets/scale_gm_3.jpg",
+            "caption": "八位居民素体 · 同台标尺"
           },
           {
             "src": "/docs/wiki/assets/creek_habitat.jpg",
@@ -1228,8 +1212,8 @@
         ],
         "images": [
           {
-            "src": "/docs/wiki/assets/gm_env_wind.jpg",
-            "caption": "风场驱动草木与环境声联动"
+            "src": "/docs/wiki/assets/gm_env_low_bank.jpg",
+            "caption": "低滩视角 · 风场与水面观察点"
           }
         ],
         "children": [
@@ -1296,8 +1280,8 @@
         ],
         "images": [
           {
-            "src": "/docs/wiki/assets/gm_env_hub.jpg",
-            "caption": "GM-1 环境实验室 10 组目录"
+            "src": "/docs/wiki/assets/gm_env_high_bank.jpg",
+            "caption": "环境实验室 · 高岸全景"
           },
           {
             "src": "/Unreal/Aincrad/Design/Residents/FirstFloor/HeadStudies/Hair/A02.png",
@@ -1385,8 +1369,8 @@
         ],
         "images": [
           {
-            "src": "/docs/wiki/assets/gm_env_perf.jpg",
-            "caption": "实时帧时间监控与取景性能基线"
+            "src": "/docs/wiki/assets/creek_habitat.jpg",
+            "caption": "星落溪交锋 · 连续帧耗复测场景"
           }
         ],
         "children": [
@@ -1650,7 +1634,7 @@
       "launchHint": "运行 UE 5.9 场景后按 F9",
       "summary": "桌面 8 页，空间面板共 11 页（新增材质/光影/巨物/表情 40 项/环境实验室 50 项、塑形、渲染实验），严格与 FirstFloor.v6 存档隔离。",
       "docLink": "/docs/wiki/GM全景汇总.md",
-      "image": "/docs/wiki/assets/gm_env_hub.jpg"
+      "image": "/docs/wiki/assets/gm_env_high_bank.jpg"
     },
     {
       "id": "gm-map",
@@ -1673,7 +1657,7 @@
       "launchHint": "双击项目内 Unreal/Aincrad/打开尺度GM.command。数据在同级 ScaleGM 目录。",
       "summary": "11 角色同台米制标尺与 5mm 偏差审计、WASM 40 项 FACS 表情与毛发试风、灰模分屏、布料试穿。",
       "docLink": "/docs/wiki/GM全景汇总.md",
-      "image": "/docs/wiki/assets/scale_gm_all.jpg"
+      "image": "/docs/wiki/assets/scale_gm_3.jpg"
     },
     {
       "id": "gm-room",

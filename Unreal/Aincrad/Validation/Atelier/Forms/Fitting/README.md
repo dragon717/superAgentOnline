@@ -44,10 +44,10 @@ python3 Validation/Atelier/Forms/Fitting/pack_hands.py "$FITTED_GLB_DIR" "$HAND_
 
 ```zsh
 zsh Validation/Atelier/Forms/Fitting/plates.zsh residents full
-zsh Validation/Atelier/Forms/Fitting/plates.zsh residents neck 1bf7696
-zsh Validation/Atelier/Forms/Fitting/plates.zsh residents tailoring e47149e
-zsh Validation/Atelier/Forms/Fitting/plates.zsh residents hands 524b724
-zsh Validation/Atelier/Forms/Fitting/plates.zsh residents wind 524b724
+zsh Validation/Atelier/Forms/Fitting/plates.zsh residents neck 7c7c21b
+zsh Validation/Atelier/Forms/Fitting/plates.zsh residents tailoring 9151b27
+zsh Validation/Atelier/Forms/Fitting/plates.zsh residents hands 62868a7
+zsh Validation/Atelier/Forms/Fitting/plates.zsh residents wind 62868a7
 ```
 
 最后一项是可选的本地基线提交。给出时，在本批次的独立目录编译该版本与当前源码。两边读取同一套当前 AFH4、动作、手部和机位，可对照剪裁、握持、动态和衣料着色。人物、道具和机位都以米为单位。基线须与当前资产接口兼容。省略时只输出当前版本。文件在命令末尾打印的 `LocalProof/Atelier/Field-*/Residents-*.mp4`。脚本检查完整解码和 1,440 帧。

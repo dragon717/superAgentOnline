@@ -16,7 +16,7 @@ Super Agent Online is a single-player Unreal Engine 5.9 project for Mac and Appl
 
 ## 工程范围
 
-仓库只维护 [Unreal/Aincrad](Unreal/Aincrad/)。Mac 与头显共用第一层、施法、切割和世界历史。根目录不设启动脚本。旧 Godot 原型最后一次在本主线的完整快照是 `bdb89ff`，仅供版本回查。正式工程和复验不需要安装 Godot。
+仓库只维护 [Unreal/Aincrad](Unreal/Aincrad/)。Mac 与头显共用第一层、施法、切割和世界历史。根目录不设启动脚本。旧 Godot 原型最后一次在本主线的完整快照是 `f718016`，仅供版本回查。正式工程和复验不需要安装 Godot。
 
 [十法术迁移对照](Unreal/Aincrad/Docs/十法术迁移对照.md) · [交互与画面复拍](Unreal/Aincrad/Docs/游戏与出片.md) · [美术来源](docs/美术来源.md)
 
