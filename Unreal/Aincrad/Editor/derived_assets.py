@@ -68,6 +68,11 @@ def build(group,batch):
         with Image.open(art/'T_RealCanopy.png') as image:
             (batch/'atlas.raw').write_bytes(image.convert('RGBA').tobytes())
         run(tool,batch/'atlas.raw',output/'RealTrees.bin',batch,'--reuse-atlas')
+    elif group=='score':
+        score=batch/'Art/Score'
+        score.mkdir(parents=True,exist_ok=True)
+        run(sys.executable,'-B',ROOT/'Validation/sound.py',score/'clock.wav','--cue','welcome',
+            '--trace',ROOT/'Art/Score/welcome.csv','--stems')
     elif group=='boar':
         tool=compile_tool(clay/'BoarScale.cpp',*(src/'Play'/f'{name}.cpp' for name in ('Boar','Wildlife','Draw')),
                           src/'Spatial/Space.cpp')

@@ -11,6 +11,7 @@ from field_foley import clip, silent
 from pathlib import Path
 import math
 import subprocess
+import sys
 import numpy as np
 from scipy.io import wavfile
 from scipy.ndimage import maximum_filter1d, uniform_filter1d
@@ -72,6 +73,8 @@ def main():
             block[:k] *= np.linspace(0.,1.,k,dtype=np.float32)[:,None]
         mix[at+a:at+z]+=block
         events.append((round((at+a)/TICK,3),round((at+a)/RATE,4),track,round(gain,3),round(float(pan),3)))
+    if not all((SCORE/name).is_file() for name in ("clock-air.wav","clock-music.wav")):
+        subprocess.run([sys.executable,"-B",ROOT/"Editor/derived_assets.py","score"],check=True)
     bed=read_wav(SCORE/"clock-air.wav")
     if args.timeline:
         music=read_wav(SCORE/"clock-music.wav")

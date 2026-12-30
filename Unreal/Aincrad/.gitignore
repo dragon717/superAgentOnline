@@ -138,3 +138,7 @@ __pycache__/
 /ScaleGM/actors/M02.glb
 /ScaleGM/actors/M02-view.glb
 /ScaleGM/actors/M02-rig.glb
+
+# Rebuilt from the locally recorded welcome movement and the original score.
+/Art/Score/clock-music.wav
+/Art/Score/clock-air.wav

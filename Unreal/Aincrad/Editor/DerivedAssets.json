@@ -50,6 +50,10 @@
     "ScaleGM/RenderLab.wasm": "6b027318d4b540afe8c6d48a053d55d326b66d182a1f68cc7fe8c7e39d708839",
     "ScaleGM/ResidentDesk.wasm": "91ac0cc85d53350bf9a0ee90fdb498118772e25c6cc40f8a6d90dd0049a7c43c"
   },
+  "score": {
+    "Art/Score/clock-music.wav": "bb1c67abc2e464f8029a9a1cfa22fcdc137766b3d22948be6c57daf37ebabb6d",
+    "Art/Score/clock-air.wav": "ca0bef78a9b9a45e225b87d4f73ba6b3de11e93e8d3c738d2fa9e7a0a5e3f4e0"
+  },
   "boar": {
     "ScaleGM/wildlife/Boar.glb": "39fa152f9981b1bf3cbc060dacffa2ec554163090b6589e59c274dbba99b30d1"
   },

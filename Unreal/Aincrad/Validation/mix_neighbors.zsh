@@ -7,6 +7,9 @@ file="${1:-LocalProof/Reel/neighbors.mp4}"
 dest="${2:-LocalProof/Reel/neighbors-score.mp4}"
 frames="$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$file")"
 [[ "$frames" == 672 ]] || { print -u2 "需要每人 84 帧的居民镜头"; exit 2; }
+if [[ ! -s Art/Score/clock-air.wav || ! -s Art/Score/clock-music.wav ]];then
+    python3.13 -B Editor/derived_assets.py score
+fi
 ffmpeg -nostdin -v error -y -i "$file" -i Art/Score/clock-music.wav -i Art/Score/clock-air.wav -i Art/Audio/guard_iron_a.wav -i Art/Audio/guard_iron_b.wav \
     -filter_complex '[1:a]atrim=duration=22.4,volume=1.37,afade=in:st=0:d=0.55,afade=out:st=20.85:d=1.54[m];
         [2:a]atrim=duration=22.4,volume=0.62,afade=in:st=0:d=0.25,afade=out:st=21.56:d=0.8[air];
