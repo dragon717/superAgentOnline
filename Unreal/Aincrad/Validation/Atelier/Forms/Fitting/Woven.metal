@@ -188,7 +188,8 @@ inline float3 tone(texture2d<float,access::read> pigment,uint2 xy,constant View&
     if(d<=.0001f){
         float light=exp(-1.34f*dot(uv-float2(.03,.25),uv-float2(.03,.25)));
         float3 bg=mix(float3(.073f,.091f,.114f),float3(.235f,.293f,.348f),light*.85f+.2f*v.style.y)-.023f*edge+.035f*uv.y;
-        if(v.ground.x<.5f||ray.z>-.0008)return bg;
+        if(v.ground.x< -3.5f)bg=mix(float3(.034f,.041f,.056f),float3(.114f,.124f,.149f),light);
+        if((v.ground.x<.5f&&v.ground.x> -3.5f)||ray.z>-.0008)return bg;
         float3 org=ws(uv,v,0.);
         float h=-org.z/ray.z;
         if(h<.005f)return bg;
@@ -199,6 +200,12 @@ inline float3 tone(texture2d<float,access::read> pigment,uint2 xy,constant View&
         float s=shadowAt(p,float3(0,0,1),float2(xy),true,v,sm);
         float ao=occlusion(int2(xy),p,float3(0,0,1),h,v,depths);
         float3 studio=float3(.303f,.343f,.383f)+.039f*exp(-r*r*.8f);
+        if(v.ground.x< -3.5f){
+            const float2 grid=abs(fract(p.xy*2.f+.5f)-.5f);
+            const float distance=min(grid.x,grid.y);
+            studio=float3(.126f,.142f,.169f)+.030f*exp(-r*r*1.6f);
+            studio+=.049f*(1.f-smoothstep(.0f,.008f,distance));
+        }
         if(v.ground.x>1.5f){
             float dist=abs(r-v.ground.w*.67f);
             studio+=.092f*(1.-smoothstep(0.f,.0039f,dist));
@@ -264,6 +271,42 @@ kernel void composite(constant View& v [[buffer(0)]], texture2d<float,access::re
     texture2d<float,access::write> film [[texture(3)]],texture2d<float,access::read> pigment [[texture(4)]],uint2 id [[thread_position_in_grid]]){
     if(id.x>=film.get_width() || id.y>=film.get_height())return;
     uint samples=normals.get_width()/film.get_width();
+    // -3 is a straight-alpha edit plate and -4 its lit studio proof.
+    // Count geometric subsamples before compositing. A black boot and
+    // the pupil have full coverage even when the pigment is nearly zero.
+    if(v.ground.x< -2.5f){
+        const bool matte=v.ground.x> -3.5f;
+        float3 premultiplied=0.f;
+        float coverage=0.f;
+        for(uint j=0;j<samples;++j)for(uint i=0;i<samples;++i){
+            const auto xy=id*samples+uint2(i,j);
+            if(depths.read(xy).x<=.0001f){
+                if(!matte){
+                    premultiplied+=tone(pigment,xy,v,normals,depths,sm);
+                }
+                continue;
+            }
+            coverage+=1.f;
+            premultiplied+=tone(pigment,xy,v,normals,depths,sm);
+        }
+        premultiplied/=float(samples*samples);
+        coverage/=float(samples*samples);
+        const int2 limit=int2(normals.get_width(),normals.get_height())-1;
+        float3 halo=0.f;
+        for(uint k=0;k<28;k++){
+            const float u=(float(k)+.5f)/28.f;
+            const float a=2.399963f*k;
+            const float r=(.001f+.017f*u*u)*float(normals.get_height());
+            const uint2 q=uint2(clamp(int2(id*samples)+int2(float2(cos(a),sin(a))*r),int2(0),limit));
+            const float light=saturate(normals.read(q).w-1.f);
+            halo+=pigment.read(q).rgb*(light*(1.-u*.72f)/28.f);
+        }
+        const float glow=max(halo.x,max(halo.y,halo.z));
+        const float alpha=matte?coverage+(1.f-coverage)*glow:1.f;
+        const float3 rgb=(premultiplied+halo*(1.f-.71f*premultiplied))/max(.00001f,alpha);
+        film.write(float4(saturate(rgb),alpha),id);
+        return;
+    }
     float3 total=float3(0.);
     for(uint j=0;j<samples;j++)for(uint i=0;i<samples;i++)
         total+=tone(pigment,id*samples+uint2(i,j),v,normals,depths,sm);
