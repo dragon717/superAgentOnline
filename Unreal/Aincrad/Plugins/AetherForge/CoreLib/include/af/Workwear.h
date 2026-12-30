@@ -7,8 +7,14 @@ struct Workwear {
     const char* name;
     double roll,hem,boot,ease;
     uint32_t sleeve,trouser,leather,body,trim;
+    double wearing,design,armscye,allowance,capEase,facing,opening;
+    // The circumference of a parallel convex curve increases by
+    // 2*pi*r. Seam allowance is outside the stitch line and is excluded.
+    constexpr double radialEase()const{return .001*(wearing+design)/6.283185307179586;}
     constexpr bool valid()const{
         return roll>=0.&&roll<=1.&&hem>0.&&hem<1600.&&boot>80.&&boot<750.&&ease>=0.&&ease<80.&&
+            wearing>=0.&&design>=0.&&armscye>100.&&armscye<320.&&allowance>0.&&
+            capEase>=0.&&capEase<50.&&facing>0.&&opening>0.&&
             (sleeve|trouser|leather|body|trim)<=0xffffffu;
     }
     constexpr bool rolled()const{return roll<1.;}

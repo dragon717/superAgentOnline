@@ -3,6 +3,7 @@
 #include <fstream>
 #include <iostream>
 #include <set>
+#include <map>
 using namespace ain;
 using namespace ain::people;
 
@@ -57,10 +58,101 @@ static void checkMovingLevels(const Cast& cast,const town::ResidentHeads& heads)
     }
     std::cout<<"PASS "<<count<<" paired LOD poses, maximum extent change "<<peak*1000.<<" mm\n";
 }
+// Each sleeve cap is sewn into the actual front and back panel indices.
+// Check both triangle windings and the finished line, including a cut
+// outside the supplied cards. Seam allowance never changes the body size.
+struct FittingChecks {
+    int seams=0,poses=0,variants=0;
+    void sample(const Mesh& garment,const town::Costume& coat){
+        struct Use {int count=0,direction=0;};
+        std::map<std::pair<uint32_t,uint32_t>,Use> edges;
+        const auto& points=garment.vertices;
+        const auto& indices=garment.indices;
+        const auto& cut=coat.cut;
+        const auto& paper=*cut.workwear;
+        for(int side:{0,1}){
+            const auto& loop=cut.opening[side];
+            assert(loop.n>0 && loop.n<=int(loop.stitches.size()));
+            assert(loop.slot(0)==(side?loop.n/2:0));
+            double arc=0.,added=0.;
+            for(int j=0;j<loop.n;++j){
+                const auto a=loop.stitches[j],b=loop.stitches[(j+1)%loop.n];
+                assert(a!=b&&a<points.size()&&b<points.size());
+                const double length0=length(points[a].position-points[b].position);
+                assert(length0>.0001&&length0<.092);
+                arc+=length0;added+=loop.intake[j];
+                assert(loop.intake[j]>=0.);
+                assert(edges.emplace(std::minmax(a,b),Use{}).second);
+            }
+            assert(std::abs(arc-loop.length)<1.e-7);
+            assert(std::abs(added-.001*paper.capEase)<1.e-7);
+            assert(std::abs(arc+added-loop.flatLength)<1.e-7);
+            assert(loop.intake[0]==0.&&loop.intake[loop.n/2]==0.);
+        }
+        for(size_t k=0;k<indices.size();k+=3)for(unsigned j=0;j<3;++j){
+            const auto a=indices[k+j],b=indices[k+(j+1)%3],c=indices[k+(j+2)%3];
+            auto match=edges.find(std::minmax(a,b));
+            if(match==edges.end())continue;
+            const auto ab=points[b].position-points[a].position;
+            const auto ac=points[c].position-points[a].position;
+            assert(length(cross(ab,ac))>1.e-9);
+            ++match->second.count;
+            match->second.direction+=a<b?1:-1;
+        }
+        for(const auto& link:edges){
+            assert(link.second.count==2&&link.second.direction==0);++seams;
+        }
+        ++poses;
+    }
+    void run(const Cast& cast,const town::ResidentHeads& heads){
+        for(int i=0;i<8;++i){
+            const auto id=town::Local(i);
+            const auto& head=heads.models[i];
+            for(int varied:{0,1}){
+                Person wearer;
+                wear::CourierMantle mantle;
+                auto paper=*afedit::workwear[i];
+                if(varied){
+                    const double old=paper.radialEase();
+                    paper.allowance+=2.75;
+                    assert(old==paper.radialEase());
+                    paper.design+=17.;paper.armscye+=9.;paper.capEase+=4.;
+                    assert(paper.valid()&&paper.radialEase()>old);++variants;
+                }
+                for(int k=0;k<(varied?8:42);++k){
+                    const double stamp=k*.147;
+                    Motion move=k<24?Motion::Idle:k<28?Motion::Talk:k<34?Motion::Walk:Motion::Carry;
+                    auto b=cast.clips.sample(move,std::fmod(stamp/cast.clips.duration(move),1.),{},0.,
+                                              town::height(id),false);
+                    town::stature(b,id,0.,stamp);
+                    if(varied){
+                        for(int j:{0,1}){
+                            const auto shift=b.chest.x*(j?.006:-.006);
+                            b.shoulder[j]=b.shoulder[j]+shift;b.elbow[j]=b.elbow[j]+shift;b.wrist[j]=b.wrist[j]+shift;
+                        }
+                    }
+                    for(bool fine:{true,false}){
+                        town::Life action(cast,wearer,head,id,b,stamp,fine);
+                        action.act(move);
+                        Mesh garment;
+                        town::Costume coat(garment,action.b,id,stamp,fine);
+                        coat.cut.workwear=&paper;
+                        coat.make(&mantle,{.3,-.2,.0},.1,&head);
+                        sample(garment,coat);
+                    }
+                }
+            }
+        }
+        std::cout<<"PASS "<<poses<<" outfits and "<<seams<<" two-sided seams with "
+                 <<variants<<" uncalibrated cuts\n";
+    }
+};
+
 int main(int argc,char** argv){
     Cast cast;
     assert(cast.load([](const char* name,auto& asset){return openModel(name,asset);}));
     town::ResidentHeads heads;assert(openModel("ResidentHeads",heads));
+    if(argc==2&&std::string(argv[1])=="--fittings")FittingChecks{}.run(cast,heads);
     if(argc==2&&std::string(argv[1])=="--levels")checkMovingLevels(cast,heads);
     World world;build(world);
     Session session;session.mode=Entry::Field;

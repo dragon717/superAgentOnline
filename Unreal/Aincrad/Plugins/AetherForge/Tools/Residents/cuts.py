@@ -18,6 +18,13 @@ class Cut:
     boot_dye:str
     body:str
     binding:str
+    wearing:float
+    design:float
+    armscye:float
+    allowance:float
+    cap_ease:float
+    facing:float
+    opening:float
 
 def read_patterns():
     """Read the same literal cuts as the animated game, in millimetres."""
@@ -33,7 +40,9 @@ def read_patterns():
         cut=Cut(*fields)
         if (name in result or not 0<=cut.roll<=1 or not 0<cut.hem<1600 or
                 not 80<cut.boot<750 or not 0<=cut.trouser<80 or
-                any(not re.fullmatch('[0-9a-f]{6}',c) for c in fields[4:])):
+                not (cut.wearing>=0 and cut.design>=0 and 100<cut.armscye<320 and cut.allowance>0 and
+                     0<=cut.cap_ease<50 and cut.facing>0 and cut.opening>0) or
+                any(not re.fullmatch('[0-9a-f]{6}',c) for c in fields[4:9])):
             raise ValueError(line)
         result[name]=cut
     return result

@@ -1,6 +1,7 @@
 #pragma once
 #include "People/TownHair.h"
 #include "Play/AF/ResidentWear.h"
+#include "People/WorkShirt.h"
 #include "People/CourierDress.h"
 
 namespace ain::people::town {
@@ -63,7 +64,7 @@ struct Costume {
     }
     // Mount the shoulder panels on the actual shoulder and spine, leaving
     // the front of each arm free for a weapon or the telescope.
-    void mantle(V wind){
+    void mantle(V wind,const Bodice& block){
         const bool guard=id==Local::Warden;
         const Finish fabric{guard?0x243864u:0x253e30u,.83f};
         const Finish hem{guard?0x9f7b42u:0xb79760u,.43f,.37f};
@@ -95,9 +96,19 @@ struct Costume {
             const double shift=outside*v*raised;
             // A short scalloped back, with armholes open in front. Scoop
             // out the inner edge when an upper arm comes up under it.
-            return upper({width*lateral+air*.12*v,
+            const V body=upper({width*lateral+air*.12*v,
                 -(.078+.118*spread+extra+.011*wave*spread)*rear-.044*shift,
                 rise+.009*outside*v+.038*shift+ripple+.38*extra});
+            const double side=k>0.?1.:-1.;
+            const V collar=block.neckline(side,-1.,std::abs(k),.004+extra);
+            const V curve=body+bind.axes0.z*(.031*std::sin(pi*smooth(v/.72))*(1.-.75*outside));
+            const V shoulder=tailoring::between(collar,curve,smooth(v/.235));
+            const V q=bind.axes0.local(shoulder-bind.root);
+            const double depth=std::max(0.,std::abs(q.y)-.054);
+            const double sideDrop=std::max(0.,std::abs(q.x)-bind.fit.halfSpan);
+            const double support=bind.slope(q.x)+.021-11.8*depth*depth-15.*sideDrop*sideDrop+extra;
+            const double lift=std::max(0.,support-q.z)*smooth(v/.106)*(1.-smooth((v-.38)/.265));
+            return shoulder+bind.axes0.z*lift;
         };
         const int n=fine||guard?40:22,m0=fine||guard?18:10;
         cut.cut(n,m0,fabric,[&](double u,double v){return panel(u,v,0.);},false);
@@ -119,12 +130,22 @@ struct Costume {
                 return panel(x,y,.009+.004*std::sin(u*pi));
             },false);
         }
+        if(fine)for(int i=1;i<24;++i){
+            const double station=i/24.;
+            for(double sign:{-1.,1.})for(int j=0;j<3;++j){
+                const auto base=panel(station,.858-j*.013,.006);
+                const auto tip=panel(station+sign*(.012-.0027*j),.871-.014*j,.006);
+                cut.rod(base,tip,.00133,trim);
+            }
+            cut.rod(panel(station,.872,.006),panel(station,.794,.006),.00141,trim);
+        }
         const V gem=panel(.5,.652,.013);
         cut.pad(gem,p.chest,.014,.012,.014,{0x81a788,.38f,.3f},1.,10);
         for(double sign:{-1.,1.}){
             auto facing=[&](double u,double v,double extra){
-                const double a=sign*(.017+u*(1.51-.33*v)+.38*v);
-                const V chest=cloth(a,.974-(.451-.276*u)*v,.032+extra);
+                const double a=sign*(.026+u*(1.54-.24*v)+.281*v)-.087*(1.-v);
+                const double h=.997-(.482-.259*u)*v;
+                const V chest=block.around(a,h,.034+extra)+bind.axes0.z*(.009*(1.-v));
                 const double ease=smooth((u-.56)/.44);
                 const V fold=panel(sign>0.?1.:0.,v,extra);
                 return tailoring::between(chest,fold,ease)+p.chest.z*(.047*std::sin(ease*pi)*scale);
@@ -132,165 +153,119 @@ struct Costume {
             cut.cut(fine?18:10,11,fabric,[&](double u,double v){return facing(u,v,.0);},false);
             cut.cut(15,2,hem,[&](double u,double v){return facing(u,.933+.032*v,.003);},false);
         }
-        const auto pin=cloth(.0,.86,.028);
+        const auto pin=block.around(-.074,.867,.055);
+        if(fine){
+            auto star=[&](double u,double v){return block.around(-.648+u,.688+.36*v,.045);};
+            for(int i=0;i<8;++i){
+                const double a=i*pi*.25,r=i%2?.098:.165;
+                cut.cut(2,3,trim,[&](double u,double v){
+                    double width=(u-.5)*.094*(1.02-v);
+                    return star(r*v*std::cos(a)-width*std::sin(a),r*v*std::sin(a)+width*std::cos(a));
+                },false);
+            }
+        }
         cut.pad(pin,p.chest,.023,.009,.025,trim,.71,11);
         cut.pad(pin+p.chest.y*.007,p.chest,.014,.007,.017,{0x437464,.38f,.35f},.7,10);
     }
-    void breastplate(){
-        const Finish silver{0xa0acb9,.32f,.8f},blue{0x455570,.42f,.57f};
-        const Finish white{0xc9d0d1,.41f,.70f};
-        auto shell=[&](double u,double v,double height){
+    void breastplate(const Bodice& shirt){
+        const Finish silver{0xb1b4c2,.31f,.79f},blued{0x596781,.43f,.53f};
+        const Finish white{0xd4d5db,.32f,.74f};
+        // Fit the rigid shell over the gambeson. The front and back
+        // rise to the collar, cutting away from each armhole independently.
+        auto shell=[&](double u,double v,double lift){
             const double a=(u-.5)*2.*pi;
-            const double front=std::max(0.,std::cos(a));
-            const double slope=.84-.156*std::pow(front,4.)+.056*std::sin(a)*std::sin(a);
-            const double level=.011+slope*v;
-            const double rib=.024*std::sin(pi*v)*std::pow(front,2.);
-            const double ridge=.017*std::exp(-82.*a*a)*std::sin(pi*v);
-            return cloth(a,level,.023+height+rib+ridge);
-        };
-        const int n=fine?46:26;
-        cut.cut(n,fine?16:10,silver,[&](double u,double v){return shell(u,v,0.);});
-        for(double h:{.046,.189,.326,.956}){
-            cut.cut(n,1,blue,[&](double u,double v){return shell(u,h+.023*v,.0038);});
-            cut.cut(n,1,white,[&](double u,double v){return shell(u,h+.023+.015*v,.0045);});
-        }
-        for(double sign:{1.,-1.}){
-            auto wing=[&](double u,double v,double extra){
-                const double a=.5+sign*(.006+.168*v);
-                const double h=.344+.334*std::sin(v*pi*.8)+.018*u;
-                return shell(a,h,extra);
-            };
-            cut.cut(3,18,blue,[&](double u,double v){return wing(u,v,.004);},false);
-            cut.cut(1,18,white,[&](double u,double v){return wing(u+1.,v,.005);},false);
-        }
-        const V pin=cloth(.073,.771,.038);
-        cut.pad(pin,p.chest,.031,.019,.034,trim,.65,12);
-        cut.pad(pin+p.chest.y*.013,p.chest,.019,.013,.023,{0x507593,.3f,.53f},.68,12);
-        for(int row=0;row<2;++row){
-            auto link=[&](double t){
-                const double a=.073+1.283*t;
-                const double h=.771+.056*t-(.132+.128*row)*std::sin(pi*t);
-                return cloth(a,h,.056+.023*std::sin(pi*t));
-            };
-            const int segments=fine?18:9;
-            for(int i=0;i<segments;++i)cut.rod(link(i/double(segments)),link((i+1.)/segments),.0038,trim);
-            if(fine)for(int i=1;i<segments;i+=2)cut.pad(link(i/double(segments)),p.chest,.006,.004,.005,trim,1.,6);
-        }
-    }
-    double waistWidth()const{return lady(id)?.136:id==Local::Warden?.154:.168;}
-    V cloth(double angle,double t,double air=.0)const{
-        const double x=std::sin(angle),y=std::cos(angle);
-        const double chest=std::sin(pi*t),top=smooth((t-.786)/.214),f=smooth(t*2.);
-        const double female=lady(id)?1.:0.;
-        const double waist=waistWidth();
-        double width=waist+.021*chest+.043*smooth((t-.45)/.33);
-        double depth=.108-.011*female+.021*chest+.018*female*gauss((t-.56)/.21)*std::max(.0,y);
-        width+=(.062-width)*smooth((t-.835)/.165);depth+=(.057-depth)*top;
-        const double fold=.006*std::sin(angle*9+3*t)*gauss((t-.14)/.32)+.0019*std::sin(angle*12+t*7)
-                         +.0027*std::sin(t*41+angle*4)*chest+.0019*std::sin(angle*18+7*t)*smooth(t/.21);
-        V local{x*(width+fold+air),y*(depth+fold+air),-.016*x*x*smooth((t-.69)/.27)};
-        V result=tailoring::between(p.waist,p.neck,t)+tailoring::between(p.pelvis.world(local),p.chest.world(local),f)*scale;
-        // The courier has a separately simulated, measured shoulder
-        // yoke. Its shirt stays inside that support at all times.
-        if(t<=.49||id==Local::Courier)return result;
-        const double blend=smooth((t-.49)/.35);
-        const double turn=smooth((t-.786)/.214);
-        const auto& fit=bind.fit;
-        const double crest=fit.halfSpan+.016;
-        const double wx=crest+(fit.neck[3].radiusX+.011-crest)*turn;
-        const double wy=.094+(fit.neck[3].radiusY+.010-.094)*turn;
-        const double px=x*(wx+fold*.44+air*(1.-turn*.64));
-        const double py=y*(wy+fold*.53+air*(1.-turn*.48))+fit.neck[3].centreY;
-        const double edge=smooth((std::abs(px)-.71*fit.halfSpan)/(.39*fit.halfSpan));
-        const double rise=bind.slope(px)+.008-.014*y*y-.013*edge;
-        const double arc=std::max(0.,(.96-t)/.24);
-        const double drop=(.046+.029*y*y)*arc*arc;
-        const V goal=bind.world({px,py,rise-drop+air*(.23+.51*turn)});
-        return tailoring::between(result,goal,blend);
-    }
-    void collar(int n,bool loose){
-        constexpr double tau=2*pi;
-        // Collar cut from this resident's measured shoulder-to-neck opening.
-        // The top follows the neck axis gently. The sewn lower edge belongs
-        // to the chest. The inner return covers the seam from above.
-        const auto& size=dimensions[int(id)];
-        const bool upright=id==Local::Warden||id==Local::Scout;
-        const bool ivory=id==Local::Orchard||id==Local::Smith;
-        const Finish facing=id==Local::Smith?Finish{0x642430,.75f}:ivory?Finish{0xe1cdb4,.73f}:
-            id==Local::Herbalist?Finish{0x7194ad,.66f}:
-            id==Local::Bard?Finish{0x826482,.69f}:upright?Finish{tailoring::tint(m.coat,.84),.68f}:outer;
-        auto upperEdge=[&](double a,double t,double extra){
             const double x=std::sin(a),y=std::cos(a);
-            const double notch=std::pow(std::max(0.,y),loose?5.:2.4);
-            const double rise=size.collarStand+(size.collarFront-size.collarStand)*notch;
-            const double margin=(upright?.007:loose?.009:.006)+extra;
-            const V neck=bind.section(p,rise,x,y);
-            const V target=neck+bind.axes0.world({x*margin,y*(margin+.002),0.});
-            const auto foot=cloth(a,.91,.004+extra);
-            const double bulge=std::sin(pi*t)*(.003+.003*gauss(x/.52));
-            return tailoring::between(foot,target,t)+p.chest.world({x*bulge,y*bulge,0.});
+            const double armhole=std::atan2(std::abs(x),std::abs(y))/(pi*.5);
+            const double carve=smooth((armhole-.455)/.519);
+            const double top=.921-.435*carve+.052*std::pow(x,2.)-.028*std::max(0.,y);
+            const double ridge=std::exp(-98.*a*a)*.023*std::sin(v*pi);
+            const double flare=.008+.009*std::sin(pi*v)+ridge;
+            const double shingle=.0065*std::sin(v*6.*pi+.45)*smooth((.58-v)/.24);
+            const V point=shirt.around(a,.016+(top-.016)*v,.018+flare+shingle+lift);
+            return point+bind.axes0.z*((.008+lift)*smooth((v-.76)/.24));
         };
-        cut.cut(n,6,facing,[&](double u,double t){return upperEdge(u*tau,t,.003);});
-        cut.cut(n,2,facing,[&](double u,double t){
-            return tailoring::between(upperEdge(u*tau,0.,.003),cloth(u*tau,.91,.0),t);
-        });
-        if(id==Local::Potter || id==Local::Herbalist || id==Local::Bard){
-            // One overfold travels around the back into the diagonal lapel.
-            cut.cut(n,2,trim,[&](double u,double t){
-                const double a=u*tau;
-                return upperEdge(a,.39+.042*t+.18*std::sin(a),.0049);
-            });
-        }
-        cut.cut(n,2,ivory?Finish{0xcab492,.64f}:trim,[&](double u,double t){return upperEdge(u*tau,.946+.054*t,.0047);});
-        cut.cut(n,2,lining,[&](double u,double t){
-            const double a=u*tau;
-            return tailoring::between(upperEdge(a,1.,.003),upperEdge(a,.82,-.012),t);
-        });
-        if(upright){
-            const double v=.82;
-            auto centre=upperEdge(0.,v,.009);
-            cut.pad(centre,p.chest,.010,.0035,.010,trim,.84,fine?12:7);
-            cut.pad(centre+p.chest.y*.0034,p.chest,.006,.002,.006,{m.panel,.33f,.25f},1.,8);
-        }
-    }
-    void garment(){
-        constexpr double tau=2*pi;
-        const bool apron=id==Local::Potter||id==Local::Smith;
-        const bool loose=id==Local::Orchard||id==Local::Bard||id==Local::Smith;
-        int n=fine?48:26;
-        const auto baseColor=id==Local::Herbalist?lining:
-            id==Local::Smith?Finish{cut.workwear->sleeve,.76f}:Finish{cut.workwear->body,.76f};
-        cut.cut(n,fine?23:12,baseColor,[&](double u,double t){return cloth(u*tau,t);});
-        if(id!=Local::Courier)collar(n,loose);
-        if(id==Local::Orchard||id==Local::Bard||id==Local::Potter){
-            // Shirt inset beneath the two lapels, including a folded edge.
-            auto inset=[&](double u,double v,double lift){
-                const double t=(id==Local::Potter?.67:.34)+v*(id==Local::Potter?.303:.633);
-                const double angle=(u-.5)*(.14+.86*v);
-                return cloth(angle,std::min(.976,t),.008+lift+.0025*std::cos(11*u));
+        const int n=fine?56:32;
+        cut.cut(n,fine?19:13,silver,[&](double u,double v){return shell(u,v,0.);});
+        // Rolled collar and lower lames follow the same arris. Gold
+        // follows the finished metal edge rather than a straight torso belt.
+        for(int j=0;j<4;++j){
+            auto roll=[&](double u,double t,double extra){
+                const double a=(u-.5)*2.*pi;
+                const double point=std::max(.0,std::cos(a));
+                const double base=j<3?.101+.138*j+.12*std::abs(std::sin(a))*point:.955;
+                return shell(u,base+.019*t,.0025+extra);
             };
-            const Finish shirt{id==Local::Potter?0xe6d4bcu:cut.workwear->sleeve,.77f};
-            cut.cut(9,13,shirt,[&](double u,double v){return inset(u,v,0.);},false);
-            for(double s:{0.,1.})cut.cut(1,12,trim,[&](double u,double v){return inset(std::abs(s-.041*u),v,.0035);},false);
-            if(id!=Local::Potter&&fine)for(int i=1;i<4;++i){
-                const V point=inset(.5,.17*i,.005);
-                cut.pad(point,p.chest,.004,.003,.004,trim,.73,6);
+            cut.cut(n,1,blued,[&](double u,double v){return roll(u,v,.0);});
+            cut.cut(n,1,j==3?trim:white,[&](double u,double v){return roll(u,1.+v,.002);});
+        }
+        for(double side:{-1.,1.}){
+            for(int tier=0;tier<3;++tier){
+                auto blade=[&](double u,double v,double extra){
+                    const double x=.5+side*(.003+v*(.115-.014*tier));
+                    const double extent=.414+.118*tier+.176*std::sin(v*pi*.75);
+                    return shell(x,extent+.041*u*std::sin(pi*v)+.005*u,.004+extra);
+                };
+                cut.cut(2,14,blued,[&](double u,double v){return blade(u,v,.0);},false);
+                cut.cut(1,14,trim,[&](double u,double v){return blade(.31+.30*u,v,.0025);},false);
             }
         }
+        auto attach=[&](double u,double v){
+            return shell(u,v,.004);
+        };
+        const V pin=attach(.586,.934);
+        cut.pad(pin,p.chest,.029,.018,.029,trim,.77,11);
+        cut.pad(pin+p.chest.y*.014,p.chest,.016,.009,.018,{0x577296,.29f,.55f},.83,9);
+        for(int j=0;j<8;++j){
+            const double a=2*pi*j/8.;
+            V axis=p.chest.x*std::cos(a)+p.chest.z*std::sin(a);
+            cut.rod(pin+p.chest.y*.009+axis*.02,pin+p.chest.y*.009+axis*(j%2?.033:.048),.003,trim);
+        }
+        const V side=p.shoulder[1]+bind.axes0.world({.076,.073,-.062});
+        for(int row=0;row<2;++row){
+            auto link=[&](double t){
+                const double curve=std::sin(pi*t);
+                return tailoring::between(pin,side,t)+bind.axes0.world({.022*curve,(.082+.017*row)*curve,
+                    -(.116+.049*row)*curve});
+            };
+            const int steps=fine?20:12;
+            for(int k=0;k<steps;k++)cut.rod(link(k/double(steps)),link((k+1.)/steps),.0031,trim);
+            if(fine)for(int k=1;k<steps;k+=2)cut.pad(link(k/double(steps)),p.chest,.0043,.0029,.0044,trim,1.,6);
+        }
+    }
+    void apronDress(Bodice& shirt){
+        const bool apron=id==Local::Potter||id==Local::Smith;
+        auto chart=[&](double angle,double v,double extra){
+            const double x=std::sin(angle),y=std::cos(angle);
+            const double u=std::atan2(std::abs(x),std::abs(y))/(pi*.5);
+            // At the shoulder turn the tape across the actual seam. Its
+            // two runs keep their lateral station through the turn.
+            const double column=u+(.602-u)*.48*smooth((v-.65)/.35);
+            const auto a=shirt.part(x>=0.?1.:-1.,y>=0.?1.:-1.,column,v,extra);
+            return a+bind.axes0.z*(extra*.50*smooth((v-.745)/.21));
+        };
         if(apron){
             Finish leather{m.sash,.63f};
-            auto bib=[&](double u,double t,double f){return cloth((u-.5)*(1.9-.81*t),t*.69,.012+f);};
+            auto bib=[&](double u,double t,double f){return chart((u-.5)*(1.55-.627*t),t*.635,.012+f);};
             cut.cut(20,14,leather,[&](double u,double v){return bib(u,v,.0);},false);
             cut.cut(20,2,cut.dark,[&](double u,double v){return bib(u,.946+.054*v,.002);},false);
             for(double side:{-1.,1.}){
                 auto suspender=[&](double u,double t){
-                    double a=side*(.385+.44*t+.073*(u-.5));
-                    return cloth(a,.641+.345*t,.005+.012*(1.-smooth((t-.16)/.74)));
+                    double a=side*(.385+.488*t+.163*(u-.5));
+                    return chart(a,.611+.389*t,.005+.012*(1.-smooth((t-.16)/.74)));
                 };
                 cut.cut(4,17,leather,suspender,false);
                 auto buckle=suspender(.5,.078);
                 cut.pad(buckle,p.chest,.012,.005,.016,trim,.41,10);
                 cut.pad(buckle+p.chest.y*.004,p.chest,.008,.002,.012,cut.dark,.57,8);
+                cut.pad(buckle+p.chest.y*.007,p.chest,.004,.002,.004,trim,.82,7);
+            }
+            if(id==Local::Smith){
+                auto pocket=[&](double u,double v,double rise){
+                    return bib(.152+.246*u,.291+.53*v,.004+rise+.004*std::sin(u*pi)*v);
+                };
+                cut.cut(8,6,cut.dark,[&](double u,double v){return pocket(u,v,0.);},false);
+                cut.cut(8,1,trim,[&](double u,double v){return pocket(u,.901+.033*v,.002);},false);
+                for(double edge:{.1,.9})cut.pad(pocket(edge,.86,.002),p.chest,.005,.003,.005,trim,1.,7);
             }
             for(int j=0;j<16;++j)cut.rod(bib(.07+.055*j,.962,.004),bib(.099+.055*j,.962,.004),.00086,trim);
         }
@@ -301,23 +276,25 @@ struct Costume {
             const Finish rawhide{m.sash,.65f};
             for(double side:{-1.,1.}){
                 auto strap=[&](double u,double t,double extra){
-                    double f=crossed?1.36*t-.652:.585+.173*t;
-                    const double a=pi-side*(f+.143*(u-.5));
-                    return cloth(a,.037+.908*t,.005+extra+(side>0.?0.:.002));
+                    double f=crossed?1.525*t-.652:.585+.288*t;
+                    const double a=pi-side*(f+.163*(u-.5));
+                    return chart(a,.037+.963*t,.005+extra+(side>0.?0.:.002)*(1.-t));
                 };
                 cut.cut(4,21,rawhide,[&](double u,double t){return strap(u,t,.0);},false);
-                for(double edge:{.08,.92})cut.cut(1,18,cut.dark,[&](double u,double t){return strap(edge+.037*u,t,.003);},false);
-                auto shoulder=[&](double u,double t){
-                    const double start=pi-side*((crossed?.708:.758)+.143*(u-.5));
-                    const double end=side*(.825+.073*(u-.5))+(side<0.?2.*pi:0.);
-                    const double lift=(.005+(side>0.?.0:.002))*(1.-t)+.005*t;
-                    return cloth(start+(end-start)*t,.945+.041*t-.051*std::sin(t*pi),lift);
-                };
-                cut.cut(4,9,rawhide,shoulder,false);
+                for(double edge:{.08,.92})cut.cut(1,18,cut.dark,[&](double u,double t){return strap(edge+.037*u,t,.002);},false);
+                // Both straps arrive at the same point on the shoulder
+                // seam. The keeper closes over them at that station.
+                if(fine){
+                    auto loop=[&](double u,double v){
+                        return strap(.5+(u-.5)*1.25,.875+.044*v,.006);
+                    };
+                    cut.cut(5,3,cut.dark,loop,false);
+                    for(double h:{0.,1.})cut.rod(loop(.0,h),loop(1.,h),.0017,trim);
+                }
                 cut.pad(strap(.5,.056,.003),p.chest,.008,.004,.008,trim,1.,8);
             }
             if(crossed){
-                const V ring=cloth(pi,.468,.034);
+                const V ring=chart(pi,.468,.034);
                 cut.pad(ring,p.chest,.029,.009,.033,cut.dark,.4,8);
                 cut.pad(ring-p.chest.y*.009,p.chest,.009,.004,.009,trim,.7,8);
                 // Two forged tongs in the belt loop on the free hip.
@@ -340,44 +317,46 @@ struct Costume {
                 cut.pad(centre-p.pelvis.y*.009,p.pelvis,.024,.024,.021,cut.dark,.51,8);
             }
         }
-        if(id==Local::Courier||id==Local::Scout){
-            auto strap=[&](double u,double t,double extra){
-                return cloth(-1.21+2.08*t+.315*(u-.5),.011+.909*t,.026+extra);
-            };
-            cut.cut(6,22,cut.hide,[&](double u,double t){return strap(u,t,0.);},false);
-            for(double edge:{.09,.91})cut.cut(2,22,trim,[&](double u,double t){return strap(edge+.021*u,t,.002);},false);
-            V button=strap(.5,.46,.004);cut.pad(button,p.chest,.024,.008,.031,trim,.32,12);
-            cut.pad(button+p.chest.y*.005,p.chest,.019,.005,.024,cut.hide,.34);
-        }
     }
-    void lapels(){
-        for(double side:{-1.,1.}){
-            auto lapel=[&](double u,double t,double over){
-                double opening=.046+.393*smooth((t-.34)/.58);
-                if(id==Local::Herbalist||id==Local::Potter)opening=-.17+.621*t;
-                double fall=std::sin(pi*t);
-                double angle=side*(opening+(.932-.156*t+.041*fall)*u);
-                if(id==Local::Smith)angle+=.14*side;
-                return cloth(angle,.033+.946*t,(id==Local::Smith?.016:.012)+over+.003*std::sin(pi*u)+.011*fall*u);
+    void carrier(Bodice& block){
+        const bool post=id==Local::Courier;
+        const Finish leather{cut.workwear->body,.66f};
+        for(double side:{-1.,1.})for(double face:{-1.,1.}){
+            auto panel=[&](double u,double t,double lift){
+                const double taper=smooth((t-.37)/.25);
+                const double curve=1.-.187*taper;
+                const double top=post?.757:.852;
+                const double height=t*top;
+                const double f=face>0.?(post?.068:.197)*smooth((height-.44)/.33):.0;
+                return block.part(side,face,f+(curve-f)*u,height,.012+lift);
             };
-            Finish broad=id==Local::Potter?Finish{0x225759,.71f}:id==Local::Smith?Finish{0x6c2820,.72f}:outer;
-            if(id!=Local::Smith)cut.cut(9,20,broad,[&](double u,double t){return lapel(u,t,.0);},false);
-            if(id==Local::Smith)continue;
-            cut.cut(3,22,trim,[&](double u,double t){return lapel(.033*u,t,.0025);},false);
-            cut.cut(2,20,cut.dark,[&](double u,double t){return lapel(.082+.031*u,t,.0025);},false);
-            if(fine)cut.sprig([&](double u,double v){return lapel(.287+u,.129+.706*v,.004);},9,trim,.74);
-            if(fine&&id==Local::Potter)for(int j=0;j<3;++j){
-                double s0=.272+j*.214;
-                auto knot=[&](double u,double t){
-                    return lapel(.212+.057*std::sin(t*pi)+u,s0+.127*t,.0037);
-                };
-                for(int l=0;l<5;++l)cut.rod(knot(.0,.2*l),knot(.0,.2*(l+1)),.001,trim);
-                for(double f:{-1.,1.}){
-                    auto bud=knot(f*.104,.586+.203*f);
-                    cut.rod(knot(.0,.36+.143*f),bud,.0011,trim);
-                    cut.pad(bud,p.chest,.0034,.002,.0062,trim,.86,6);
-                }
+            cut.cut(fine?9:6,10,leather,[&](double u,double v){return panel(u,v,0.);},false);
+            cut.cut(1,10,cut.dark,[&](double u,double v){return panel(.021*u,v,.001);},false);
+            if(!post||fine){
+                cut.cut(1,10,cut.dark,[&](double u,double v){return panel(.58+.013*u,v,.001);},false);
+                cut.cut(1,9,trim,[&](double u,double v){return panel(.971+.014*u,v,.002);},false);
             }
+        }
+        for(int j=0;j<4;++j){
+            auto button=block.part(1.,1.,.014,.145+.119*j,.015);
+            cut.pad(button,bind.axes0,.0058,.0045,.0058,trim,.75,7);
+        }
+        auto strap=[&](double u,double v,double extra){
+            const double angle=-1.21+2.08*v+.29*(u-.5);
+            return block.around(angle,.04+.81*v,.023+extra);
+        };
+        cut.cut(5,19,cut.hide,[&](double u,double v){return strap(u,v,0.);},false);
+        for(double edge:{.091,.909})cut.cut(1,19,trim,[&](double u,double v){return strap(edge+.021*u,v,.0018);},false);
+        for(double edge:{.04,.96})cut.rod(strap(edge,.365,.006),strap(edge,.503,.006),.0033,trim);
+        for(double h:{.365,.503})cut.rod(strap(.04,h,.006),strap(.96,h,.006),.0033,trim);
+        if(post){
+            const V centre=p.waist+p.pelvis.world({.124,.116,-.078})*scale;
+            const V right=p.pelvis.x,up=unit(p.pelvis.z+right*.214);
+            const Basis mount{unit(cross(p.pelvis.y,up)),p.pelvis.y,up};
+            cut.pad(centre,mount,.067,.008,.044,{0xf1d9af,.84f},.28,10);
+            for(double i:{-1.,1.})cut.rod(centre+mount.world({.061*i,.009,.038})*scale,
+                centre+mount.y*.009,.00143,{0xb39c72,.64f});
+            cut.pad(centre+mount.y*.011,mount,.011,.004,.011,{0x862b20,.48f},1.,9);
         }
     }
     void sash(){
@@ -412,23 +391,26 @@ struct Costume {
             auto point=[&](double u,double v,double face,double extra){
                 // Hang both sides from the curved underside of the forearm.
                 // The width falls under gravity as the hand turns the bottle.
-                const double station=.05+1.38*u;
+                const double station=.159+1.186*u;
                 const V origin=station<=1.?tailoring::between(wrist,elbow,station):
                     tailoring::between(elbow,shoulder,station-1.);
-                const double fold=.017*std::sin(15.*u+2.4*v)+.008*std::sin(37.*u-2.6*v);
-                const double height=.466+.19*std::sin(pi*u)-.206*u+.031*std::sin(4.*pi*u+.67);
+                const double fold=.014*std::sin(18.*u+2.4*v)+.007*std::sin(37.*u-2.6*v);
+                const double taper=smooth(u);
+                const double height=.612-.37*taper+.088*std::sin(2.*pi*u-.52)+.019*std::sin(4.*pi*u+.67);
                 const double wave=std::sin(time*1.7+u*4.+v*1.94);
-                const double thickness=(.039-.032*v)*face;
+                const double release=smooth(v/.28);
+                const double thickness=(.036-.0345*release)*face;
                 const double fan=std::sin(v*pi);
-                V cloth=origin+(out*(thickness+fold*(.3+.7*v)+.017*fan+extra)+
-                    p.chest.y*((.209-u*.354)*v+.018*wave*v*v)-Z*(v*height+.012*fan))*scale;
+                V cloth=origin+(out*(thickness+fold*(.31+.69*v)+.038*release+.029*fan+extra)+
+                    p.chest.y*((.097-u*.203)*v+.012*wave*v*v+.018*fold)-
+                    Z*(.025+v*height+.018*fan))*scale;
                 const auto q=p.pelvis.local(cloth-p.waist)/scale;
                 const double h=smooth((.18-q.z)/.32);
                 const double side=.198+.128*h;
                 const double depth=.146+.104*h;
                 const double limit=side*std::sqrt(std::max(0.,1.-(q.y*q.y)/(depth*depth)));
-                const double push=std::max(0.,limit+.044*face+extra+.019-q.x*sign)*smooth(v/.35);
-                return cloth+p.pelvis.x*(push*sign*scale)+roll*((.5-u)*.038*v*scale);
+                const double push=std::max(0.,limit+.026-(q.x*sign-thickness-extra-fold))*smooth(v/.268);
+                return cloth+p.pelvis.x*(push*sign*scale)+roll*((.5-u)*.026*v*scale);
             };
             for(double layer:{-1.,1.})
                 cut.cut(fine?26:14,fine?17:9,silk,[&](double u,double v){return point(u,v,layer,0);},false);
@@ -436,7 +418,7 @@ struct Costume {
                 return point(edge,v,2.*u-1.,0.);
             },false);
             cut.cut(22,2,facing,[&](double u,double v){return point(u,1.,2.*v-1.,0.);},false);
-            for(double station:{.023,.739}){
+            for(double station:{.021,.761}){
                 auto border=[&](double u,double v,double over){return point(station+.154*u,v,1.,.003+over);};
                 cut.cut(5,fine?17:9,facing,[&](double u,double v){return border(u,v,.0);},false);
                 for(double edge:{.07,.94})cut.cut(1,13,trim,[&](double u,double v){return border(edge+.027*u,v,.002);},false);
@@ -445,12 +427,35 @@ struct Costume {
         }
     }
     void make(wear::CourierMantle* saved=nullptr,V wind={},double rain=0.,const FaceBase* owner=nullptr){
-        cut.dress();neck(owner);garment();
-        if(id==Local::Bard)sash();
-        if(id==Local::Herbalist)longSleeves();
-        if(id==Local::Warden)breastplate();
-        if(id==Local::Warden||id==Local::Scout){mantle(wind);return;}
-        if(id!=Local::Courier){lapels();return;}
+        Bodice shirt(cut,bind,id);
+        shirt.shirt();
+        cut.dress();neck(owner);
+        switch(id){
+        case Local::Orchard:
+            shirt.vest({cut.workwear->body,.76f},trim,{0x213024,.7f});
+            shirt.pointCollar({0xe8d6c4,.79f},{0xbda480,.76f},trim,true);
+            return;
+        case Local::Potter:
+            shirt.wrapNeck({0x213e41,.68f},{0xe6d5b5,.79f},trim);
+            apronDress(shirt);return;
+        case Local::Smith:
+            shirt.pointCollar({0x6d2432,.76f},{0xd4b897,.63f},trim,false);
+            apronDress(shirt);return;
+        case Local::Herbalist:
+            shirt.vest({0x455879,.77f},trim,{0x98b8b7,.83f});
+            shirt.wrapNeck({0x738f9e,.7f},{0xe5dcc6,.8f},trim);
+            longSleeves();return;
+        case Local::Bard:
+            shirt.vest({0x55344f,.75f},trim,{0x372131,.70f});
+            shirt.pointCollar({0xe4cecb,.8f},{0x94746f,.7f},trim,true);
+            sash();return;
+        case Local::Warden:
+            shirt.standing(outer,cut.dark,trim);breastplate(shirt);mantle(wind,shirt);return;
+        case Local::Scout:
+            carrier(shirt);shirt.standing(outer,{0x6e3025,.7f},trim);mantle(wind,shirt);return;
+        case Local::Courier:
+            carrier(shirt);break;
+        }
         // Pose-only visitors get a fresh fitting. A live resident keeps one
         // state across views and LOD changes, separate from the GM controls.
         wear::CourierMantle fitting;

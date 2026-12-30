@@ -4,9 +4,9 @@
 #include <string_view>
 namespace ain::afedit {
 inline constexpr af::garment::Workwear patterns[]={
-#define AF_CUT(key,roll,hem,boot,ease,sleeve,trouser,leather,body,trim) \
+#define AF_CUT(key,roll,hem,boot,ease,sleeve,trouser,leather,body,trim,...) \
     {key,roll,hem,boot,ease,af::garment::srgb(sleeve),af::garment::srgb(trouser), \
-        af::garment::srgb(leather),af::garment::srgb(body),af::garment::srgb(trim)},
+        af::garment::srgb(leather),af::garment::srgb(body),af::garment::srgb(trim),__VA_ARGS__},
 #include "ResidentWear.inl"
 #undef AF_CUT
 };
