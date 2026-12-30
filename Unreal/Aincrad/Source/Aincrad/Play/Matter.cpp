@@ -1,6 +1,7 @@
 #include "PlaneCut.h"
 #include "Draw.h"
 #include "ResidentMarks.h"
+#include "SpellWind.h"
 namespace ain::play {
 namespace {
 V clampBox(V p,V half){
@@ -318,6 +319,7 @@ void Session::paint(Element e,V p,double r){
     if(steam)emit(Sound::Steam,p,.66,-1,e);
 }
 void Session::area(Element e,V p,double r,double power,V dir,int trigger){
+    airflow::impact(sim,e,p,r,power,dir,trigger);
     const auto level=surfaceAt(p);
     if(level.wet() && std::abs(level.z-p.z)<std::max(.11,r*.55) && e!=Element::Time && e!=Element::Bloom){
         const double scale=e==Element::Meteor?1.:e==Element::Water?.65:.28;

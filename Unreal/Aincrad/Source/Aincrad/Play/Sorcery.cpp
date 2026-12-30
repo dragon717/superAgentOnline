@@ -308,6 +308,16 @@ void drawArts(Model& g,const Session& s,GroundPass pass){
     legacySpell::cast(g,s);
     if(s.reversingTime() && s.sim.heldWell.held>0.)
         legacySpell::aether::disc(g,s.sim.heldWell,s.head());
+    // The funnel and the load on nearby people share one simulation
+    // clock. A sound's wall time cannot expire either during a stop.
+    const auto& wind=s.sim.wind;
+    if(s.reversingTime()&&wind.charge>0.)
+        legacySpell::aether::cyclone(g,wind.funnel,wind.charge,false);
+    for(const auto& wave:wind.pulses)if(wave.element==Element::Tornado){
+        const double age=time-wave.born;
+        if(age>=0.&&age<wave.duration)
+            legacySpell::aether::cyclone(g,wave.origin,wave.strength+age,false,1.-age/wave.duration);
+    }
     drawSections(g,s);
     for(const auto& body:s.sim.residents){
         const double age=s.sim.now-body.lastHit;
@@ -349,7 +359,9 @@ void drawArts(Model& g,const Session& s,GroundPass pass){
         double age=s.elapsed-event.time;
         if(age>10)break;
         if(age<0)continue;
-        if(event.element==Element::Vortex || (event.cue==Sound::Arc && event.element==Element::Cleave) ||
+        if(event.element==Element::Vortex ||
+           (event.element==Element::Tornado&&event.cue==Sound::Wind&&event.id==6) ||
+           (event.cue==Sound::Arc && event.element==Element::Cleave) ||
            (event.cue==Sound::Split && event.id<=-200))continue;
         brush.touch(event,age);
         if(legacySpell::novaEvent(event)&&++blasts>6)continue;

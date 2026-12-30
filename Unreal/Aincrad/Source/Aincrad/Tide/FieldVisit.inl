@@ -188,7 +188,8 @@ struct FFieldVisit {
         if(redraw)LastDraw=LastFrame;
         for(auto& b:s.beasts){
             const auto wind=field::environment::sample(UI.settings,S.sim,tide::creekOffset+b.p);
-            const auto breeze=wind.direction*field::environment::force(wind,UI.settings,tide::creekOffset+b.p,1.);
+            const auto breeze=wind.direction*field::environment::force(wind,UI.settings,tide::creekOffset+b.p,1.)+
+                field::airflow::local(S.sim,tide::creekOffset+b.p+tide::up*b.height());
             if(redraw)Giants[b.id].draw(b,s.time(),breeze,S.sim.weather.rain());
             for(int j=0;j<4;++j){
                 const auto& foot=b.feet[j];

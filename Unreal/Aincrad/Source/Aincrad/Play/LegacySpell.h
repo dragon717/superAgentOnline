@@ -1,6 +1,7 @@
 #pragma once
 #include "Draw.h"
 #include "SpellAim.h"
+#include "SpellWind.h"
 
 // Render only. All paths use local metres and a caller-owned clock. No RNG
 // state, cache or simulation writes, so revisiting a time restores the mesh.
@@ -380,7 +381,7 @@ inline void cast(Model& g,const Session& s){
         orb(g,lens.center,lens.radius,t,false,s.head());return;
     }
     if(e==Element::Vortex)q=a.well().center;
-    if(e==Element::Tornado)q=flat(a.current)+Z*2.4;
+    if(e==Element::Tornado)q=airflow::grounded(s,a.current)+Z*2.4;
     if(e==Element::Meteor)q=a.target;
     V n=unit(q-p),u=normal(n),v=unit(cross(u,n));
     if(e==Element::Gust){gatherWind(g,p,n,t,f);return;}
@@ -419,7 +420,7 @@ inline void cast(Model& g,const Session& s){
     if(e==Element::Tornado){
         bool hot=false;
         for(int i=0;i<24;i++)if(s.sim.at(q+radial(i*2.4)*(i*.17))==Surface::Flame)hot=true;
-        aether::cyclone(g,flat(q),t,hot);
+        aether::cyclone(g,q-Z*2.4,t,hot);
         return;
     }
     if(e==Element::Fire){palmFire(g,p,t,f);if(!a.channel)return;}
@@ -589,7 +590,8 @@ inline bool impact(Model& g,const Event& event,double age,const Session* session
         return true;
     }
     if(e==Element::Tornado&&cue==Sound::Wind&&event.level>.5){
-        if(age<1.5)aether::cyclone(g,flat(p),heldSeconds(session,event)+age,false,1-age/1.5);
+        if(age<airflow::tail)aether::cyclone(g,session?airflow::grounded(*session,p):p,
+                                               heldSeconds(session,event)+age,false,1-age/airflow::tail);
         return true;
     }
     if(e==Element::Frost&&cue==Sound::Ice){

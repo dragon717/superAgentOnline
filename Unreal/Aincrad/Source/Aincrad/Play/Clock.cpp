@@ -2,6 +2,7 @@
 #include "Gait.h"
 #include "FieldSound.h"
 #include "SpellAim.h"
+#include "SpellWind.h"
 
 namespace ain::play {
 void Session::stepWorld(double dt){
@@ -43,6 +44,7 @@ void Session::stepWorld(double dt){
     }
     sim.bolts.erase(std::remove_if(sim.bolts.begin(),sim.bolts.end(),
         [](const Bolt& b){return b.age>=b.delay+b.duration;}),sim.bolts.end());
+    airflow::advance(*this,dt);
     if(int(4.*sim.now)>sim.spreads){
         sim.spreads=int(4.*sim.now);
         std::vector<int> sparks;
@@ -225,7 +227,7 @@ void Session::advance(const World& world,const Command& cmd,double dt){
         if(sim.boar.frozen<=0.&&sim.boar.phase!=Phase::Lost){
             const auto current=motionSample(sim.boar);
             const auto basis=axes(current.yaw);
-            const auto air=sim.weather.cloudDirection*(sim.weather.shade()*4.1);
+            const auto air=airflow::at(sim,sim.boar.p+Z*.55);
             sim.boar.fur.advance(basis.local(current.position-lastPose.position),
                 std::remainder(current.yaw-lastPose.yaw,2.*pi),basis.local(air),
                 std::max(sim.weather.rain(),sat(sim.boar.wet)),dt);

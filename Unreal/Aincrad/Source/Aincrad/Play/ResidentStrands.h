@@ -269,6 +269,20 @@ struct GuideState {
                 (mag(tangent)>1.e-6?axis(tangent):shell.right)*__builtin_sqrt(len*len-required*required);
         }
     }
+    // A lock resting on a raised collar has two possible sliding
+    // directions. Bound the deviation from its feasible material tangent
+    // there, so a returning lock cannot invert and catch on the other side.
+    void rimContact(Point* x,const Point* target,const double* seg,const Shoulder& shell)const{
+        if(!shell.cape||zone!=Detail||rest[knots-1].y> -80.)return;
+        constexpr double ratio=.30;
+        for(int j=1;j<knots;++j){
+            if(rest[j].z> -45.)continue;
+            const auto predicted=x[j]-x[j-1],guide=target[j]-target[j-1];
+            const auto turn=guide+nedo::limit(predicted-guide,ratio*seg[j]);
+            x[j]=constrain(x[j-1],x[j-1]+turn,seg[j],rest[j],j/double(knots-1));
+        }
+        onRim(x,seg,shell);
+    }
     void solve(const State& s,double seconds,double dt,bool settle=false,const HeadMotion& motion={},
                const Shoulder* shoulder=nullptr){
         if(!(dt>0.)||!__builtin_isfinite(dt)||!__builtin_isfinite(seconds))return;
@@ -349,7 +363,10 @@ struct GuideState {
             seg[j]=radius;
         }
         const bool back=shoulder && zone!=Tied && zone!=Plait && rest[knots-1].y< -85.;
-        if(back)drape(wanted,seg,*shoulder);
+        if(back){
+            drape(wanted,seg,*shoulder);
+            onRim(wanted,seg,*shoulder);
+        }
         if(zone==Tied){
             // Fit the load to the fixed span before using it as a spring
             // target. Unprojected gravity would keep creeping the middle
@@ -391,7 +408,10 @@ struct GuideState {
         }
         Point solved[knots];
         if(zone!=Tied)projectCurve(solved,candidate,stableCut,seg,!run||settle);
-        if(shoulder)onRim(solved,seg,*shoulder);
+        if(shoulder){
+            onRim(solved,seg,*shoulder);
+            if(run&&!settle)rimContact(solved,wanted,seg,*shoulder);
+        }
         for(int j=1;j<knots;j++){
             const Point next=zone==Tied?stableCut[j]:solved[j];
             vel[j]=run&&!settle?nedo::limit(next-q[j],.085*span)*(1./dt):Point{};
@@ -513,6 +533,7 @@ inline void solveBranch(Guide& g,const Guide& parent,const State& s,double sec,d
     }
     if(!settle&&run)g.relax(trial,size);
     project(trial);
+    if(!settle&&run&&shoulder)g.rimContact(trial,wanted,size,*shoulder);
     for(int j=1;j<knots;j++){
         g.vel[j]=run&&!settle?nedo::limit((trial[j]-g.q[j]-carry[j])*(1./dt),1620.):Point{};
         g.q[j]=trial[j];

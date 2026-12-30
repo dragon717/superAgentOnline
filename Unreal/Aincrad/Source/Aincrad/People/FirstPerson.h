@@ -3,6 +3,7 @@
 #include "People/TorsoResponse.h"
 #include "Play/HandFrame.h"
 #include "Play/AppleGrip.h"
+#include "Play/SpellWind.h"
 
 namespace ain::people {
 // The headset owns the camera. Fit the existing player to the wearer in
@@ -143,7 +144,7 @@ struct FirstPerson {
             if(previousStamp>=0 && interval>1.e-6 && interval<=.16 && length(travel)<interval*10.)
                 velocity=travel/interval;
             previousStamp=s.sim.now;previousFeet=s.feet();
-            suit.wind=root.r.local(s.sim.weather.cloudDirection*(s.sim.weather.shade()*4.1)-velocity);
+            suit.wind=root.r.local(airflow::at(s.sim,s.feet()+Z*1.22)-velocity);
             suit.rain=s.sim.weather.rain();
             auto& fabric=player.parts[Fabric];fabric.clear();
             const Basis boots[]={frame.bones[17].r,frame.bones[29].r};

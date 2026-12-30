@@ -6,13 +6,13 @@ struct FResidentScene {
     struct Figure {
         UProceduralMeshComponent* Meshes[ain::people::PartCount]{};
         double Next=-1;
-        bool Visible=false;
+        bool Visible=false,Buffeted=false;
         Person State;
         int Variant=-1;
         void Hide(){
             if(!Visible)return;
             for(auto* Part:Meshes)if(Part)Part->SetVisibility(false);
-            Visible=false;
+            Visible=false;Buffeted=false;
         }
     };
     ain::people::Cast Cast;
@@ -179,7 +179,10 @@ struct FResidentScene {
             bool changed=controls && LastFaceRevision[i]!=controls->revision;
             // Spread the courier's simulation over the intervening ticks.
             // At the distant tier a mesh refresh can be 14 cloth steps apart.
-            const bool drapeOnly=AINCRAD_VISIONOS && !body.displaced && actor.Visible && !changed && actor.Next>s.elapsed;
+            const bool buffeted=body.wind.active();
+            const double refresh=distance<3.?.033:distance<8.?.054:.084;
+            const bool drapeOnly=AINCRAD_VISIONOS && !body.displaced && actor.Visible && !changed &&
+                actor.Buffeted==buffeted&&actor.Next>s.elapsed&&(!buffeted||actor.Next-s.elapsed<refresh);
             if(drapeOnly&&id!=town::Local::Courier)continue;
             if(controls)LastFaceRevision[i]=controls->revision;
             auto m=i%3==1?Motion::Talk:Motion::Idle;
@@ -212,13 +215,14 @@ struct FResidentScene {
             const auto& face=PortraitLibrary.models[int(id)];
             if(!face.ready()){actor.Hide();continue;}
             auto& hair=actor.State.hairFrame;
-            hair.wind=s.sim.weather.cloudDirection*(s.sim.weather.shade()*4.1);
-            if(body.displaced)hair.wind=hair.wind-body.velocity*.65;
             hair.rain=s.sim.weather.rain();
             town::perform(Cast,actor.State,face,id,at,yaw,stamp,s.sim.now+.44*i,m,lookAt,detailed,controls,drapeOnly,
-                          body.displaced?&body:nullptr,s.sim.now);
+                          body.displaced?&body:nullptr,s.sim.now,&body.wind);
             if(drapeOnly)continue;
-            Show(i+1,variant);actor.Next=body.displaced?s.elapsed:s.elapsed+(distance<3.?(AINCRAD_VISIONOS?.042:.026):distance<8.?.11:.235);
+            actor.Buffeted=buffeted;
+            Show(i+1,variant);
+            const double regular=distance<3.?(AINCRAD_VISIONOS?.042:.026):distance<8.?.11:.235;
+            actor.Next=body.displaced?s.elapsed:s.elapsed+(buffeted?std::min(regular,refresh):regular);
         }
     }
 };

@@ -1,6 +1,7 @@
 #include "Storm.h"
 #include "Play.h"
 #include "SpellAim.h"
+#include "SpellWind.h"
 #include "ResidentMarks.h"
 #include "StormBreak.h"
 #include "PlaneCut.h"
@@ -205,7 +206,10 @@ void Session::stepAttack(double dt){
 }
 void Session::clearSpellMotion(){
     cutPause=0;
-    auto clear=[](Sim& world){world.wells.clear();world.heldWell={};world.cleave={};};
+    auto clear=[](Sim& world){
+        world.wells.clear();world.heldWell={};world.cleave={};world.wind={};
+        for(auto& body:world.residents)body.wind={};
+    };
     clear(sim);
     // A tracking interruption must not re-arm a delayed impulse on rewind.
     for(auto& frame:history)clear(frame.world);
@@ -404,7 +408,10 @@ void Session::stepWells(double dt){
     }),sim.wells.end());
 }
 void Session::stepTools(const Command& cmd,double dt,bool edges){
-    if(mode==Entry::Field && !stopped && !reversingTime() && cutPause<=0)stepWorldMagic(dt);
+    if(mode==Entry::Field && !stopped && !reversingTime() && cutPause<=0){
+        sim.wind.endChannel();
+        stepWorldMagic(dt);
+    }
     V direction=aimDirection(*this,cmd),p=aimStart(*this,cmd);
     if(edges && cmd.cancel){cancel();return;}
     if(edges && cmd.choose>=0){
@@ -571,8 +578,10 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
     if(e==Element::Tornado)attack.current=attack.current+(latest-attack.current)*(1-std::exp(-dt*4.));
     else if(e!=Element::Meteor && e!=Element::Vortex)attack.current=latest;
     if(e==Element::Vortex || e==Element::Tornado){
-        V focus=e==Element::Vortex?attack.well().center:flat(attack.current);
-        double radius=4.9+5.7*smooth(attack.charge/.85);
+        V focus=e==Element::Vortex?attack.well().center:airflow::grounded(*this,attack.current);
+        const double radius=airflow::reach(attack.charge);
+        sim.wind.inward=e==Element::Vortex;
+        if(e==Element::Tornado){sim.wind.funnel=focus;sim.wind.charge=attack.charge;}
         if(attack.charge>.35 && attack.charge<1.08 && sim.boar.phase==Phase::Graze)
             startleBoar(flat(focus),e==Element::Vortex?9.3:7.8);
         if(e==Element::Vortex)attract(attack.well(),dt);
@@ -663,7 +672,12 @@ void Session::stepTools(const Command& cmd,double dt,bool edges){
         well.id=serial;
         sim.wells.push_back(well);
     }
-    if(e==Element::Tornado)emit(Sound::Wind,attack.current,.7,6,e);
+    if(e==Element::Tornado){
+        const V ground=airflow::grounded(*this,attack.current);
+        airflow::release(sim,ground,attack.charge);
+        emit(Sound::Wind,ground,.7,6,e);
+    }
+    sim.wind.endChannel();
     attack={};cooldown=.171;
 }
 } // namespace ain::play

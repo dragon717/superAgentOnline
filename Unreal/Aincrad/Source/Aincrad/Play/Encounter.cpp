@@ -487,6 +487,7 @@ void Session::recoverTrial(){
     ++kept.revision;
 }
 void Session::cancel(){
+    sim.wind.endChannel();
     if(attack.cutReady || attack.drawing)stopped=wasStopped;
     if(attack.index>=0 || attack.casting)emit(Sound::Cancel,head(),.24);
     attack={};rewindClock=0;waitingRelease=false;

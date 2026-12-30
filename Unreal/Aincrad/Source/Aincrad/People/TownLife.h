@@ -31,9 +31,10 @@ struct Life {
     V ceramicBase{},appleCentre{},bottleBase{},bouquet{},hammerGrip{},tongsGrip{},swordGrip{},swordDir{};
     Pose paper{},lute{};
     double luteReach=0.;
-    static constexpr double dieHeight=.133;
+    static constexpr double dieHeight=.133,tongRadius=.006,tongSpread=.009;
     bool working=false;
     const ResidentBody* reaction=nullptr;
+    const WindLoad* weather=nullptr;
     double now=0.,floorZ=0.;
     Life(const Cast& c,Person& a,const FaceBase& source,Local role,const BodyPose& pose,double stamp,bool near,
          V ground={},double shopYaw=0.):
@@ -238,7 +239,9 @@ struct Life {
             graspBar(1,hammerGrip,axis,-bench.x+Z*.15,.015*s);
             tongsGrip=stock-bench.x*.255-bench.y*.176+Z*(.165*s);
             const auto pivot=stock-bench.x*.141-bench.y*.051+Z*(.144*s);
-            graspBar(0,tongsGrip,pivot-tongsGrip,bench.x-bench.y+Z*.14,.013*s);
+            // Grip the envelope of both handles, including their spread
+            // beyond the heel of the palm when a gust turns the wrist.
+            graspBar(0,tongsGrip,pivot-tongsGrip,bench.x-bench.y+Z*.14,tongRadius*s+tongSpread);
             break;
         }
         case Local::Orchard:{
@@ -274,6 +277,55 @@ struct Life {
         }
         }
     }
+    // Flex the two supported legs without sliding either sole. The world
+    // still owns the resident's foot, flight, injury and work destination.
+    void braceInWind(){
+        if(!weather||length(weather->lean)<.00001)return;
+        const V pressure=clampLength(weather->lean,1.);
+        const double load=length(pressure);
+        const bool flying=reaction&&reaction->airborne;
+        const bool planted=!working||(!flying&&reaction&&reaction->braced(now));
+        const V lateral=flat(pressure);
+        const V axis=cross(Z,lateral);
+        const V pivot=b.hip;
+        // A worker supporting two tools on a fixed bench can bend less
+        // than a person carrying a prop. Sit the pelvis back to leave
+        // room for the knees while keeping both wrists within reach.
+        const bool supported=id==Local::Smith&&!working;
+        const V shift=planted?(supported?-bench.y*(.055*load)-lateral*.011-Z*(load*.038):
+                              -lateral*.019-Z*(load*.066))*s:V{};
+        if(planted)for(int j:{0,1}){
+            const V hip=b.thigh[j],knee=b.knee[j],foot=b.ankle[j];
+            const double thigh=length(knee-hip),shin=length(foot-knee);
+            const V rootAt=hip+shift,span=foot-rootAt;
+            const double r=length(span);
+            if(r<=std::abs(thigh-shin)+1.e-6||r>=thigh+shin-.00001)continue;
+            const V along=span/r;
+            const double t=(thigh*thigh-shin*shin+r*r)/(2.*r);
+            const V bendAxis=unit(foot-hip);
+            V pole=unit(knee-hip-bendAxis*dot(knee-hip,bendAxis));
+            if(length(pole)<.7)pole=b.pelvis.y;
+            pole=unit(pole-along*dot(pole,along));
+            b.thigh[j]=rootAt;
+            b.knee[j]=rootAt+along*t+pole*std::sqrt(std::max(0.,thigh*thigh-t*t));
+        }
+        b.hip=pivot+shift;
+        // The rib cage follows the flow. Counter-rotate the head to keep
+        // sight of the work or threat, tucking the chin under an updraft.
+        const double angle=(flying?.37:working?.18:supported?.122:.28)*length(lateral);
+        auto turn=[&](V v){return wear::rotate(v,axis,angle);};
+        auto gaze=[&](V v){
+            return wear::rotate(wear::rotate(v,axis,angle*.58),rightward,-load*.105);
+        };
+        for(auto* q:{&b.waist,&b.ribs,&b.neck})*q=b.hip+turn(*q-pivot);
+        for(int j:{0,1}){
+            for(V* q:{&b.shoulder[j],&b.elbow[j],&b.wrist[j]})*q=b.hip+turn(*q-pivot);
+            b.palm[j]=turn(b.palm[j]);b.fingers[j]=turn(b.fingers[j]);
+        }
+        b.chest={turn(b.chest.x),turn(b.chest.y),turn(b.chest.z)};
+        orientHead(b,id,{gaze(b.skull.x),gaze(b.skull.y),gaze(b.skull.z)});
+        root=b.neck;rightward=b.chest.x;front=b.chest.y;up=b.chest.z;
+    }
     void act(Motion move){
         if(reaction && move==Motion::Ready){
             working=true;mood=0.;
@@ -296,6 +348,7 @@ struct Life {
                     *q=b.knee[j]+wear::rotate(*q-b.knee[j],rightward,-flight*(j?.84:.61));
             }
             root=b.neck;rightward=b.chest.x;front=b.chest.y;up=b.chest.z;
+            braceInWind();
             reach(0,offset(.064,.165,-.21),rightward+up*.38,-front,Form::Staff,.72f);
             reach(1,offset(.225+.292*flight,.31-.19*flight,-.25+.36*flight),
                   rightward+front*.22,-up,id==Local::Courier?Form::Pinch:Form::Sword,id==Local::Courier?1.f:.18f);
@@ -311,8 +364,9 @@ struct Life {
         pulse=.5-.5*std::cos(tau*speed*time+int(id)*.72);
         working=move==Motion::Carry||move==Motion::Walk;
         mood=.22+.21*pulse;
-        if(working)return;
+        if(working){braceInWind();return;}
         balance();
+        braceInWind();
         switch(id){
         case Local::Potter:case Local::Herbalist:break;
         case Local::Courier:{
@@ -483,9 +537,9 @@ struct Life {
         tool.pad(stock+Z*(.125*s),bench,.126,.031,.008,{0xde6b26,.35f,.44f},.42);
         auto hinge=stock-bench.x*.141-bench.y*.051+Z*(.144*s);
         for(int k:{-1,1}){
-            V start=tongsGrip+unit(tongsGrip-hinge)*.063+Z*(k*.009);
+            V start=tongsGrip+unit(tongsGrip-hinge)*.063+Z*(k*tongSpread);
             V q=stock+Z*(.125*s)-bench.x*.073-bench.y*(k*.031);
-            tool.rod(start,hinge,.006,black);tool.rod(hinge,q,.005,black);
+            tool.rod(start,hinge,tongRadius,black);tool.rod(hinge,q,.005,black);
         }
         tool.pad(hinge,bench,.012,.012,.009,bronze);
         if(pulse<.056){
@@ -581,7 +635,8 @@ struct Life {
             else if(id==Local::Potter && pulse<.375)look=(palm(0)+palm(1))*.5+up*.058;
         }
         const auto headStart=mesh.vertices.size();
-        const double distress=reaction?std::max(reaction->pain(now),reaction->airborne?.53:0.):0.;
+        const double strain=weather?.68*sat(length(weather->lean)):0.;
+        const double distress=std::max(strain,reaction?std::max(reaction->pain(now),reaction->airborne?.53:0.):0.);
         face.apply(mesh,id,b,time,mood,look,observation,settings,fine,distress);
         const auto hairStart=mesh.vertices.size();
         coiffure(mesh,face,b,time,fine,settings,actor.hairFrame,id==Local::Courier?&actor.mantle:nullptr);
@@ -592,11 +647,13 @@ struct Life {
 };
 inline void perform(const Cast& cast,Person& person,const FaceBase& face,Local id,V foot,double yaw,
                     double stamp,double time,Motion move,V look,bool detailed,const portrait::State* controls=nullptr,
-                    bool drapeOnly=false,const ResidentBody* reaction=nullptr,double now=0.){
+                    bool drapeOnly=false,const ResidentBody* reaction=nullptr,double now=0.,
+                    const WindLoad* weather=nullptr){
     auto p=cast.clips.sample(move,std::fmod(stamp/cast.clips.duration(move),1.),foot,yaw,height(id),false);
     stature(p,id,yaw,time);
     Life life(cast,person,face,id,p,time,detailed,foot,yaw);
-    life.reaction=reaction;life.now=now;
+    life.reaction=reaction;life.now=now;life.weather=weather;
+    if(weather)person.hairFrame.wind=weather->air;
     if(drapeOnly&&id==Local::Courier){
         life.act(move);
         person.mantle.advance(life.b,time,person.hairFrame.wind,person.hairFrame.rain);

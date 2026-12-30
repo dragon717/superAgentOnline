@@ -190,7 +190,7 @@ void ComposeVision(FFieldRuntime& L,UProceduralMeshComponent* Held){
                     suit.enabled=S.tryWardrobe;
                     suit.kit=S.clothing;
                     suit.floorZ=S.feet().z;
-                    suit.wind=S.sim.weather.cloudDirection*(S.sim.weather.shade()*4.1);
+                    suit.wind=field::airflow::at(S.sim,S.feet()+Z*1.22);
                     suit.rain=S.sim.weather.rain();
                     const auto tool=kit.active().owned()?S.equipped:Tool::Palm;
                     const unsigned take=k==8?53:k==9?54:k==12?55:k==10?10:k==11?11:8;

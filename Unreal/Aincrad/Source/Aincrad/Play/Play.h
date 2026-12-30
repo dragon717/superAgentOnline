@@ -349,6 +349,24 @@ struct Singularity {
     }
     double power()const{return sat(held/1.25);}
 };
+// Transient air sources follow the reversible world clock. A burst
+// is independent of audio events, the observer and the render frame.
+struct AirPulse {
+    Element element{};
+    V origin{},direction{};
+    double born=0.,radius=0.,strength=0.,duration=0.;
+};
+struct SpellAir {
+    V funnel{};
+    double charge=0.;
+    bool inward=false;
+    std::vector<AirPulse> pulses;
+    void endChannel(){charge=0.;inward=false;}
+};
+struct WindLoad {
+    V air{},lean{},rate{};
+    bool active()const{return dot(air,air)>.04||dot(lean,lean)>1.e-5||dot(rate,rate)>.001;}
+};
 struct CleaveStroke {
     static constexpr double pause=.18;
     V at{},along{},normal{};
@@ -360,6 +378,7 @@ struct CleaveStroke {
 struct ResidentBody {
     static constexpr double respawnDelay=5.;
     V foot{},velocity{},source{};
+    WindLoad wind{};
     double health=100.,lastHit=-10.,landed=-10.,lastPull=-10.;
     bool displaced=false,airborne=false;
     bool dead()const{return health<=0.;}
@@ -376,6 +395,7 @@ struct Sim {
     std::vector<Bolt> bolts;
     std::vector<Singularity> wells;
     Singularity heldWell{};
+    SpellAir wind{};
     CleaveStroke cleave;
     std::array<ResidentBody,8> residents{};
     std::array<Patch,width*width> ground{};

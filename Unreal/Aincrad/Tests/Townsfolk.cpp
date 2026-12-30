@@ -1,4 +1,5 @@
 #include "People/TownLife.h"
+#include "Play/SpellWind.h"
 #include <cassert>
 #include <fstream>
 #include <iostream>
@@ -236,11 +237,11 @@ static void checkPanels(const Cast& cast,const town::ResidentHeads& heads){
 
 // Stream the indexed game meshes directly to the independent triangle test.
 // One actor per LOD, with history retained across samples of the work cycle.
-static void contactMeshes(const Cast& cast,const town::ResidentHeads& heads,int samples){
+static void contactMeshes(const Cast& cast,const town::ResidentHeads& heads,int samples,bool gale){
     assert(samples>=2&&samples<=600);
     for(unsigned i=0;i<8;++i)for(unsigned detailed:{1u,0u}){
         const auto id=town::Local(i);
-        Person actor;
+        Person actor;WindLoad load;
         for(int k=0;k<samples;++k){
             actor.clear();
             const double at=.13+9.13*k/(samples-1);
@@ -250,6 +251,16 @@ static void contactMeshes(const Cast& cast,const town::ResidentHeads& heads,int 
             actor.hairFrame.wind={3.1*std::sin(at*2.4),-1.72,.16};
             actor.hairFrame.rain=.44*smooth((at-2.1)/2.6);
             town::Life work(cast,actor,heads.models[i],id,b,at,detailed);
+            if(gale){
+                // Bring the same moving cyclone around the work station.
+                // All four quadrants matter for the idle hand and loose cuffs.
+                const double phase=k/double(samples-1);
+                const double radius=1.75+7.75*(1.-std::min(smooth(phase/.15),smooth((1.-phase)/.15)));
+                const V eye=heading(phase*2.*pi)*radius;
+                const V wind=airflow::funnel(Z*1.22,eye,at,0.);
+                airflow::respond(load,wind,9.13/(samples-1));
+                actor.hairFrame.wind=load.air;work.weather=&load;
+            }
             work.act(move);
             auto& m=actor.parts[Fabric];
             auto write=[](const void* data,size_t bytes){
@@ -335,7 +346,9 @@ int main(int argc,char** argv){
     Cast cast;
     assert(cast.load([](const char* name,auto& asset){return openModel(name,asset);}));
     town::ResidentHeads heads;assert(openModel("ResidentHeads",heads));
-    if(argc==3&&std::string(argv[1])=="--contacts"){contactMeshes(cast,heads,std::stoi(argv[2]));return 0;}
+    if(argc==3&&(std::string(argv[1])=="--contacts"||std::string(argv[1])=="--wind-contacts")){
+        contactMeshes(cast,heads,std::stoi(argv[2]),std::string(argv[1])=="--wind-contacts");return 0;
+    }
     if(argc==2&&std::string(argv[1])=="--finishes")checkFinishes(cast,heads);
     if(argc==2&&std::string(argv[1])=="--panels")checkPanels(cast,heads);
     if(argc==2&&std::string(argv[1])=="--fittings")FittingChecks{}.run(cast,heads);

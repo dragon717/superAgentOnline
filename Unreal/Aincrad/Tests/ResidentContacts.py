@@ -54,11 +54,11 @@ def past_wrist(garment, palm, wrist, middle):
     return max(0., reach)
 
 
-def review(binary, ticks):
+def review(binary, ticks, gale):
     errors = []
     wrist_peak = np.zeros((8, 2))
     maxima = np.zeros((8, 2, 2))
-    with subprocess.Popen([str(Path(binary).resolve()), "--contacts", str(ticks)],
+    with subprocess.Popen([str(Path(binary).resolve()), "--wind-contacts" if gale else "--contacts", str(ticks)],
                           cwd=Path(__file__).resolve().parents[1], stdout=subprocess.PIPE) as job:
         for role in range(8):
             for near in (1, 0):
@@ -96,4 +96,4 @@ def review(binary, ticks):
 
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:]
-    review(args[0], int(args[1]) if len(args) > 1 else 96)
+    review(args[0], int(args[1]) if len(args) > 1 else 96, "--wind" in args[2:])

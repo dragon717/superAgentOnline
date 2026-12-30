@@ -88,7 +88,7 @@ inline void released(Model& g,const Singularity& well,V eye){
         }
     }
     if(age<Singularity::wave){
-        const double radius=(3.+62.*age)*field,w=.082*std::pow(1.-age/Singularity::wave,2);
+        const double radius=airflow::ring(age),w=.082*std::pow(1.-age/Singularity::wave,2);
         g.band(p,X,Y,radius,w,shade(Flare),128);
         for(int i=0;i<22;++i){
             const double a=i*circle/22+age*.32;
@@ -115,24 +115,51 @@ inline void cyclone(Model& g,V p,double t,bool fire,double fade=1){
     double down=smooth((t-1.15)/.3),grow=smooth(t/1.15);
     if(grow<.001||fade<.001)return;
     auto center=[&](double h){
-        return p+Z*(16.7*h)+V{1.35*std::sin(.95*t+3*h),.83*std::cos(t+4*h),0}*h;
+        return airflow::funnelAxis(p,t,h);
     };
+    // Thin inflow traces skim the ground before the cloud reaches it.
+    // Keep them orbiting the same axis through the whole discharge.
+    const double nearFlow=smooth(t/.47)*fade*fade;
+    if(nearFlow>.002)for(int i=0;i<13;++i){
+        const double life=wrap(.92*t+noise(117+i));
+        const double amp=nearFlow*std::sin(pi*life);
+        const double phase=i*2.39996+life*(3.3+2.*noise(i+91));
+        const double broad=.6+1.8*noise(67+i);
+        const double rise=.18+1.48*noise(i+328);
+        auto stroke=[&](double u,double side){
+            const double length0=life*.74+u*.26;
+            const V radial0=radial(phase+u*(.75+.93*noise(i+224)));
+            const double h=.04+rise*length0*length0*nearFlow;
+            const double r=.38+broad*(1.-length0)*(.48+.52*nearFlow);
+            const double w=amp*(.004+.012*noise(435+i))*std::sin(pi*u);
+            return center(h/16.7)+radial0*(r+side*w*.87)+Z*(side*w);
+        };
+        auto a=stroke(0.,-1.),b=stroke(0.,1.);
+        for(int j=1;j<=9;++j){
+            const auto c=stroke(j/9.,1.),d=stroke(j/9.,-1.);
+            g.quad(a,b,c,d,shade(fire?Embers:Spray,.24+.59*amp));
+            a=d;b=c;
+        }
+    }
     constexpr int N=32;
     V ring[2][N];
     // Condensation wall connects directly into the rotating cloud base.
     for(int j=0;j<=32;j++){
-        double q=j/25.,h=1-std::max(0.,1-q)*down*std::sqrt(fade),out=std::max(0.,q-1)*3.57;
-        double r=(.43+.4*h+3.15*h*h+2.34*h*h*h*h+out*17)*grow*fade;
+        const double q=j/25.,out=std::max(0.,q-1)*3.57;
+        const double h=1-std::max(0.,1-q*(.46+.54*q))*down*std::sqrt(fade);
+        // Bounded twist, even when a player holds the cast for minutes.
+        const double spin=t*1.71-3.4*h-.64*out+.39*std::sin(5.*h-1.9*t);
+        double r=(.276+.64*h+3.15*h*h+2.34*h*h*h*h+out*17+.218*(1.-smooth(h/.044)))*grow*fade;
         for(int i=0;i<N;i++){
-            double a=i*circle/N+t*(.63+1.45*(1-h))-.64*out;
-            double corr=.12*std::sin(4*a-7*h-4*t)+.064*std::cos(7*a-13*h-5*t);
+            double a=i*circle/N+spin;
+            double corr=.117*std::sin(4*a-16*h-4*t)+.064*std::cos(7*a-34*h-5*t);
             ring[j%2][i]=center(h)+radial(a)*(r*(1+corr))+Z*(out*(1.9+6*corr)+.15*std::sin(3*a-t)*h);
         }
         if(!j||(!down&&j<=25))continue;
         for(int i=0;i<N;i++){
             int k=(i+1)%N;
-            double a=i*circle/N+t*(.63+1.45*(1-h))-.64*out;
-            double light=.56+.24*std::sin(a)+.10*std::cos(4*a-7*h-4*t)+.08*noise(i*27+j/4);
+            double a=i*circle/N+spin;
+            double light=.54+.18*std::sin(a)+.17*std::cos(4*a-26*h-4*t)+.12*noise(i*27+j/3);
             if(out>.84&&noise(i+52)<.32)continue;
             auto& lo=ring[1-j%2];auto& hi=ring[j%2];
             g.quad(lo[i],hi[i],hi[k],lo[k],shade(fire&&h<.72?Embers:Condensation,light));

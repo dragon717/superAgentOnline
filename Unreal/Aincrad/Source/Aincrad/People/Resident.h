@@ -28,6 +28,10 @@ struct HairFrame {
     void environment(portrait::HeadMotion& m,const Basis& r)const{
         auto down=r.local(-Z),air=r.local(wind);
         m.down={down.x,down.y,down.z};
+        // A lock turns edge-on in a gale. Extrapolating the low-speed
+        // drag linearly can flip the tips through the head in one step.
+        const double speed=length(air);
+        if(speed>5.)air=air*((5.+5.*std::tanh((speed-5.)/5.))/speed);
         m.air={air.x,air.y,air.z};
         m.wet=std::clamp(rain,0.,1.);
     }
