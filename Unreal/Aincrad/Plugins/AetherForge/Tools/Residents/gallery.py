@@ -135,5 +135,7 @@ def publish(base,target):
         rows.append(publish_role(target,c,levels,reducer))
     build(base,target,emit)
     (target/'residents/index.json').write_bytes(index(rows))
+    from form_cache import generate
+    generate(target)
 if __name__=='__main__':
     publish(Path(sys.argv[1]),Path(sys.argv[2]))

@@ -77,7 +77,7 @@ for locale in ('zh-Hans','zh-Hant','en'):
     keys = plistlib.loads(subprocess.check_output(['plutil','-convert','xml1','-o','-',str(root/table)]))
     assert {'gm','textBlur','blurMix','depth','guide','bones','direct','entryNote','duration','reach','sensitivity','items','itemContacts','contactNote'} <= keys.keys(),table
 print('PASS six fitting models and three language tables')
-models=('Grove','RealTrees','Wayfinder','Motion','ResidentHeads','Traveler0Left','Traveler0Right','Traveler1Left','Traveler1Right','AdaFace','AdaHair','SmithHair','Traveler0','Traveler1')
+models=('Grove','RealTrees','Wayfinder','Motion','ResidentHeads','ResidentForms','Traveler0Left','Traveler0Right','Traveler1Left','Traveler1Right','AdaFace','AdaHair','SmithHair','Traveler0','Traveler1')
 assert {p.stem for p in (root/'People').glob('*.bin')}==set(models)|{'Plants','Vines'}, 'Unexpected character resources'
 runtime=pathlib.Path('Content/Runtime')
 source_assets={'aincrad/'+p.as_posix().lower() for p in runtime.rglob('*.uasset')}

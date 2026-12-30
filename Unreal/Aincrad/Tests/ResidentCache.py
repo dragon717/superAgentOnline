@@ -12,6 +12,7 @@ UE = Path(__file__).resolve().parents[1]
 TOOL = Path('Plugins/AetherForge/Tools/Residents')
 CARDS = Path('Source/Aincrad/Play/AF/ResidentCards.inl')
 BUNDLE = 'ResidentHeads.bin'
+FORMS = 'ResidentForms.bin'
 INDEX = 'residents/index.json'
 
 def check(root):
@@ -23,13 +24,13 @@ def check(root):
     shutil.copy2(UE/'Art/People/Motion.bin',root/'Art/People/Motion.bin')
     env = {k:v for k,v in os.environ.items() if k not in ('AF_PLUGIN','ATELIER','AINCRAD_SCALE_ROOT')}
     def path(key):
-        return root/('Art/People' if key==BUNDLE else 'ScaleGM')/key
+        return root/('Art/People' if key in (BUNDLE,FORMS) else 'ScaleGM')/key
     def digest(file):
         with file.open('rb') as stream:
             return hashlib.file_digest(stream,'sha256').hexdigest()
     def assets():
         files=json.loads((root/'ScaleGM/.resident-cache.json').read_text())['assets']
-        assert len(files)==50 and all(digest(path(n))==h for n,h in files.items())
+        assert len(files)==51 and all(digest(path(n))==h for n,h in files.items())
         return files
     def snapshot():
         return {k:(path(k).stat().st_ino,path(k).stat().st_mtime_ns) for k in assets()}
@@ -81,7 +82,7 @@ with (dst/name).open('rb') as before:
     assert adjusted!=original
     card.write_text(adjusted)
     assert 'rebuild A02\n' in run()
-    untouched(before,{k for k in before if '/A02.' in k}|{INDEX,BUNDLE})
+    untouched(before,{k for k in before if '/A02.' in k}|{INDEX,BUNDLE,FORMS})
     expected=assets()
     before=snapshot()
     path('cloth/A02.rig').unlink()
@@ -98,15 +99,16 @@ with (dst/name).open('rb') as before:
     before=snapshot()
     path(INDEX).unlink()
     damage(BUNDLE,0)
+    damage(FORMS,24)
     assert 'shared index/bundle' in run()
-    untouched(before,{INDEX,BUNDLE})
+    untouched(before,{INDEX,BUNDLE,FORMS})
     assert assets()==expected
     # Independent full authoring path, including coloured GLBs and both packet checks.
     subprocess.run([sys.executable,'-B',str(TOOL/'build.py'),'--publish','--out','reference'],
                    cwd=root,env=env,check=True)
     for key,value in expected.items():
         assert digest(root/'reference/AF'/key)==value,key
-    print('PASS cold, warm, one card, concurrent repair, AFH4, full authoring parity (50 files)')
+    print('PASS cold, warm, one card, concurrent repair, AFH4, full authoring parity (51 files)')
 
 if __name__=='__main__':
     if not __debug__:

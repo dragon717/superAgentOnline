@@ -12,6 +12,7 @@ import sys
 import tempfile
 
 from cards import SOURCE, cards
+from form_cache import NAME as FORMS
 
 HERE = Path(__file__).resolve().parent
 PLUGIN = HERE.parents[1]
@@ -62,6 +63,7 @@ def outputs():
         for name in pieces(code):
             yield name, ROOT/name
     yield HEADS, GAME/'Art/People'/HEADS
+    yield FORMS, GAME/'Art/People'/FORMS
 
 def digest(path):
     with path.open('rb') as src:
@@ -189,6 +191,8 @@ def generate(work, changed, records, revision):
                 (target/name).symlink_to(ROOT/name)
     (target/INDEX).write_bytes(index([records[c][0] for c in ROLES]))
     (target/HEADS).write_bytes(HEADER+b''.join(records[c][1] for c in ROLES))
+    from form_cache import generate as generate_forms
+    generate_forms(target)
     if body_measures.generate(target).encode() != DIMENSIONS.read_bytes():
         raise RuntimeError('Review generated ResidentDimensions.h after changing body proportions.')
     audit(work, changed)
