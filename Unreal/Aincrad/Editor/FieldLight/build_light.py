@@ -4,6 +4,7 @@ after changing the source masters. Only this script owns Runtime/FieldLight.
 """
 from pathlib import Path
 import sys
+import os
 import unreal as u
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'People'))
@@ -26,11 +27,13 @@ mpc=dest+'/MPC_FirstFloor'
 collection=ed.load_asset(mpc) if ed.does_asset_exist(mpc) else tools.create_asset(
     'MPC_FirstFloor',dest,u.MaterialParameterCollection,u.MaterialParameterCollectionFactoryNew())
 if not collection:raise RuntimeError('MPC_FirstFloor')
+only_return=os.environ.get('SAO_TIDE_RETURN_ONLY')=='1'
 params={str(v.get_editor_property('parameter_name')):v for v in collection.get_editor_property('vector_parameters')}
-collection.set_editor_property('vector_parameters',[
-    settings(params.get(k,u.CollectionVectorParameter()),parameter_name=k,default_value=u.LinearColor(*v))
-    for k,v in vectors.items()])
-save(collection)
+if not only_return:
+    collection.set_editor_property('vector_parameters',[
+        settings(params.get(k,u.CollectionVectorParameter()),parameter_name=k,default_value=u.LinearColor(*v))
+        for k,v in vectors.items()])
+    save(collection)
 def param(name):
     return node('CollectionParameter',collection=collection,parameter_name=name)
 def source(slot,dflt=None):
@@ -72,19 +75,42 @@ def contact():
     return custom('\n'.join(code),inputs,1)
 
 def master(name):
-    tide = name=='M_Tide'
+    rebuilding = name=='M_TideReturn'
+    tide = name=='M_Tide' or rebuilding
     shallow = name=='M_ShallowWater'
     land = name.split('/')[-1] in ('M_Land','M_FieldMobile','M_ShallowWater','M_DreamWater')
     human = name == 'People/M_Ada'
     if tide:
         G.start(name,True)
         dye=node('VertexColor')
-        setout(dye,'BASE_COLOR')
-        setout(G.mul(dye,G.mul((dye,'A'),2.4)),'EMISSIVE_COLOR')
         uv=node('TextureCoordinate')
         props=node('TextureCoordinate',coordinate_index=1)
-        setout(custom('return D.y;',dict(D=uv),1),'ROUGHNESS')
-        setout(custom('return P.y;',dict(P=props),1),'METALLIC')
+        glow=G.mul(dye,G.mul((dye,'A'),2.4))
+        if rebuilding:
+            # The temporary masked pass shares the regular Tide BRDF and
+            # baked cavity channels. UV2 belongs to the authored triangle
+            # and remains stable on both rigid and deforming sections.
+            settings(G.mat,blend_mode=u.BlendMode.BLEND_MASKED,opacity_mask_clip_value=.5)
+            at=node('TextureCoordinate',coordinate_index=2)
+            amount=node('VectorParameter',parameter_name='AFBuild',default_value=u.LinearColor(1.,1.,1.,1.))
+            paint=node('ScalarParameter',parameter_name='AFDye',default_value=1.)
+            light=node('ScalarParameter',parameter_name='AFLight',default_value=1.)
+            delta=custom('return (UV.x<.5?T.x:UV.x<1.5?T.y:T.z)-UV.y;',dict(UV=at,T=amount),1)
+            setout(custom('return step(0.,Edge);',dict(Edge=delta),1),'OPACITY_MASK')
+            color=custom('return smoothstep(-.02,.02,Dye-(1.-UV.y));',dict(Dye=paint,UV=at),1)
+            dye=custom('return lerp(float3(.50,.55,.63),Base,Mask);',dict(Base=dye,Mask=color))
+            glow=custom('''float edgeGap=min(abs(Edge),abs(Dye+UV.y-1.));
+                float trace=1.-smoothstep(.001,.009,edgeGap);
+                return lerp(float3(.083,.087,.091),Emit,Finish)+trace*float3(3.2,1.6,.36);''',
+                dict(Edge=delta,Dye=paint,UV=at,Emit=glow,Finish=light))
+        setout(dye,'BASE_COLOR')
+        setout(glow,'EMISSIVE_COLOR')
+        if rebuilding:
+            setout(custom('return lerp(.71,D.y,T);',dict(D=uv,T=light),1),'ROUGHNESS')
+            setout(custom('return P.y*T;',dict(P=props,T=light),1),'METALLIC')
+        else:
+            setout(custom('return D.y;',dict(D=uv),1),'ROUGHNESS')
+            setout(custom('return P.y;',dict(P=props),1),'METALLIC')
         setout(custom('return D.x;',dict(D=uv),1),'AMBIENT_OCCLUSION')
     else:
         G.mat=duplicate('/Game/Runtime/'+name)
@@ -172,30 +198,33 @@ masters=['M_Field','M_FieldMobile','Landscape/M_Land','Landscape/M_Grove','Lands
          'M_ShallowWater','Water/M_DreamWater','Water/M_Waterfall',
          'FoliageR8/M_R8_FoliageOpaque','FoliageR8/M_R8_BarkStem',
          'FloraR9/M_R9_MossRock','People/M_Ada','People/M_Cloth',
-         'People/M_Cornea','People/M_Groom','M_Tide']
-for name in masters:master(name)
-env.build_day(param)
-# Desktop menu text must be composed after temporal accumulation. The XR
-# compositor retains the original glass and depth behaviour.
-panel=dest+'/M_PanelDesk'
-if ed.does_asset_exist(panel):
-    desk=ed.load_asset(panel)
+         'People/M_Cornea','People/M_Groom','M_Tide','M_TideReturn']
+if only_return:
+    master('M_TideReturn')
 else:
-    desk=ed.duplicate_asset('/Game/Runtime/M_Glass',panel)
-settings(desk,translucency_pass=u.MaterialTranslucencyPass.MTP_AFTER_MOTION_BLUR)
-save(desk)
-instances=0
-for folder in ('FoliageR8','FloraR9'):
-    for path in ed.list_assets('/Game/Runtime/'+folder,recursive=False,include_folder=False):
-        if not path.split('/')[-1].startswith('MI_'):continue
-        mi=duplicate(path.split('.')[0])
-        parent=ed.load_asset(dest+'/'+mi.get_editor_property('parent').get_name())
-        if not parent:raise RuntimeError('parent '+str(path))
-        graph.set_material_instance_parent(mi,parent)
-        graph.update_material_instance(mi)
-        save(mi)
-        instances+=1
-u.log('FIELD_FINISH masters=%d instances=%d'%(len(masters)+1,instances))
+    for name in masters:master(name)
+    env.build_day(param)
+    # Desktop menu text must be composed after temporal accumulation. The XR
+    # compositor retains the original glass and depth behaviour.
+    panel=dest+'/M_PanelDesk'
+    if ed.does_asset_exist(panel):
+        desk=ed.load_asset(panel)
+    else:
+        desk=ed.duplicate_asset('/Game/Runtime/M_Glass',panel)
+    settings(desk,translucency_pass=u.MaterialTranslucencyPass.MTP_AFTER_MOTION_BLUR)
+    save(desk)
+    instances=0
+    for folder in ('FoliageR8','FloraR9'):
+        for path in ed.list_assets('/Game/Runtime/'+folder,recursive=False,include_folder=False):
+            if not path.split('/')[-1].startswith('MI_'):continue
+            mi=duplicate(path.split('.')[0])
+            parent=ed.load_asset(dest+'/'+mi.get_editor_property('parent').get_name())
+            if not parent:raise RuntimeError('parent '+str(path))
+            graph.set_material_instance_parent(mi,parent)
+            graph.update_material_instance(mi)
+            save(mi)
+            instances+=1
+    u.log('FIELD_FINISH masters=%d instances=%d'%(len(masters)+1,instances))
 
-# Add pane light only after the receiver materials have their original finish.
-import panel_light
+    # Add pane light only after the receiver materials have their original finish.
+    import panel_light

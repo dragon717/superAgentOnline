@@ -107,7 +107,7 @@ for source,destination in [('Art/Map/Floor1.heights','Floor1.heights'),
     assert filecmp.cmp(root/destination,source,shallow=False),destination
 print('PASS motion, face, eyes, hands, groom, legacy avatar, plant positions and streamed geometry')
 for folder,assets in {
-        'FieldLight':('MPC_FirstFloor','MPC_Panes','M_PanelSpatial','M_RealTree','M_Field','M_Tide','M_Land','M_Grove','M_Ada'),
+        'FieldLight':('MPC_FirstFloor','MPC_Panes','M_PanelSpatial','M_RealTree','M_Field','M_Tide','M_TideReturn','M_Land','M_Grove','M_Ada'),
         'WaterResponse':('M_ShallowWater','M_CreekSpray'),
         'Atmosphere':('M_HoloGrid',),
         'People':('M_Cloth','M_Cornea','M_Groom','M_Ada','M_ResidentField'),

@@ -55,6 +55,7 @@
 #include "Misc/Crc.h"
 #include "Tide/TideRig.h"
 #include "Tide/Islands.h"
+#include "Tide/Return.h"
 #include "Tide/FirstFloor.h"
 #include "Play/Wayflight.h"
 #include "Play/AF/WayfinderAsset.h"

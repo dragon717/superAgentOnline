@@ -198,6 +198,8 @@ struct FFieldVisit {
                 L.Lighting->Foot(2+4*b.id+j,foot.sole+tide::creekOffset,radius);
             }
         }
-        Trace.faces.clear();tide::effects(Trace,s);SubmitSignals(Signals,Trace);
+        Trace.faces.clear();tide::effects(Trace,s);
+        for(auto& b:s.beasts)Giants[b.id].letters(Trace,b,s.time(),S.head());
+        SubmitSignals(Signals,Trace);
     }
 };

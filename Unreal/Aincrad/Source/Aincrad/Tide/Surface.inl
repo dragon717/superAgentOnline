@@ -31,14 +31,46 @@ struct FTideSurface {
     TArray<FVector2D> uv;
     TArray<FProcMeshTangent> tangents;
     UProceduralMeshComponent* piece=nullptr;
-    bool visible=false;
+    bool visible=false,forming=false;
+    TStrongObjectPtr<UMaterialInterface> skin;
+    TStrongObjectPtr<UMaterialInstanceDynamic> reveal;
+    tide::arrival::Sequence sequence;
+    void phase(const tide::Beast& b,double time){
+        if(!reveal.IsValid())return;
+        const auto cue=tide::arrival::Sequence::at(b,time);
+        const bool active=cue.building()&&cue.light<1.;
+        if(active!=forming){
+            forming=active;
+            UMaterialInterface* selected=active?reveal.Get():skin.Get();
+            piece->SetMaterial(0,selected);
+            for(auto& part:mounted)part.component->SetMaterial(0,selected);
+        }
+        if(active){
+            reveal->SetVectorParameterValue(TEXT("AFBuild"),FLinearColor(cue.form,cue.feature,cue.garment,1.f));
+            reveal->SetScalarParameterValue(TEXT("AFDye"),float(cue.dye));
+            reveal->SetScalarParameterValue(TEXT("AFLight"),float(cue.light));
+        }
+    }
+    void letters(tide::Clay& target,const tide::Beast& b,double time,ain::V camera)const{
+        if(!forming)return;
+        const auto cue=tide::arrival::Sequence::at(b,time);
+        if(cue.code<.001)return;
+        ain::people::Mesh signs;
+        sequence.glyphs(signs,b,tide::rig::Pose(b,time),cue,camera-tide::creekOffset);
+        for(size_t i=0;i<signs.indices.size();i+=3){
+            auto at=[&](int j){return signs.vertices[signs.indices[i+j]].position;};
+            target.tri(at(0),at(1),at(2),signs.vertices[signs.indices[i]].color,.96);
+        }
+    }
     struct Fixed { int bone;UProceduralMeshComponent* component; };
     TArray<Fixed> mounted;
     static FColor pigment(uint32 c,double charge){
         auto channel=[](uint32 q){const double u=(q&255)/255.;return uint8(u*u*255.+.5);};
         return FColor(channel(c>>16),channel(c>>8),channel(c),(c>>24)?uint8(91+146*charge):0);
     }
-    static void attributes(FProcMeshVertex& v,const uint8* slot){
+    void attributes(FProcMeshVertex& v,const uint8* slot,const tide::rig::Point& authored)const{
+        const auto tag=sequence.mark(authored);
+        v.UV2=FVector2D(double(tag.layer),tag.order);
         v.UV0=FVector2D(slot[0]/255.,slot[1]/255.);
         v.UV1=FVector2D(slot[2]/255.,slot[3]/255.);
         v.Tangent=FProcMeshTangent(FVector::CrossProduct(v.Normal,std::abs(v.Normal.Z)>.84?
@@ -63,7 +95,7 @@ struct FTideSurface {
                 v.Position=FVector(point.p[1]*100.,point.p[0]*100.,point.p[2]*100.);
                 v.Normal=FVector(point.n[1],point.n[0],point.n[2]).GetSafeNormal();
                 v.Color=pigment(point.ink,0.);
-                attributes(v,finish.data()+12+index*4);
+                attributes(v,finish.data()+12+index*4,point);
                 buffer.ProcVertexBuffer.Add(v);buffer.SectionLocalBox+=v.Position;
             }
             Complete(child,buffer);
@@ -100,6 +132,14 @@ struct FTideSurface {
         uint32 info[2];std::memcpy(info,finish.data()+4,8);
         if(info[0]!=mesh.v.size() || info[1]!=FCrc::MemCrc32(bytes.data(),int(bytes.size())))return false;
         const int authored=int(mesh.v.size()),triangles=int(mesh.indices.size()/3);
+        skin.Reset(component->GetMaterial(0));
+        sequence.bind(mesh);
+        auto* entry=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Runtime/FieldLight/M_TideReturn.M_TideReturn"));
+#if WITH_EDITOR
+        if(entry&&!entry->IsComplete())entry->EnsureIsComplete();
+#endif
+        if(entry)reveal.Reset(UMaterialInstanceDynamic::Create(entry,component));
+        if(!reveal.IsValid())UE_LOG(LogTemp,Warning,TEXT("SAO_TIDE missing assembly material"));
 #if !UE_BUILD_SHIPPING && PLATFORM_MAC
         if(!FParse::Param(FCommandLine::Get(),TEXT("AllDeforming")))
 #endif
@@ -113,6 +153,7 @@ struct FTideSurface {
         return true;
     }
     void draw(const tide::Beast& b,double time,ain::V breeze,double wet){
+        phase(b,time);
         tide::rig::Pose rig(b,time);
         trim.advance(rig,time,breeze,wet);
         for(auto& part:mounted){
@@ -144,7 +185,7 @@ struct FTideSurface {
             verts.SetNumUninitialized(pts.Num());section.ProcIndexBuffer.Reserve(mesh.indices.size());
             for(int i=0;i<pts.Num();i++){
                 FProcMeshVertex v;v.Position=pts[i];v.Normal=normals[i];v.Color=colors[i];
-                attributes(v,finish.data()+12+4*i);
+                attributes(v,finish.data()+12+4*i,mesh.v[i]);
                 verts[i]=v;section.SectionLocalBox+=v.Position;
             }
             for(auto i:mesh.indices)section.ProcIndexBuffer.Add(i);
