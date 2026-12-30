@@ -222,10 +222,18 @@ void spells(World& w){
     check(hits==std::set<int>{0,1,2},"three independent meteors");
     auto t=a.sim.now;g.cast(7,.127,{});g.wait(.40);
     check(a.stopped && a.sim.now<t+.26,"time freeze");
+    const auto freeze=a.sim.boar.fur.steps;
+    g.wait(.18);
+    check(a.sim.boar.fur.steps==freeze,"frozen coat advanced");
     g.cast(7,.91,{});g.wait(.05);
     check(!a.stopped && a.sim.now<t-.26,"rewind did not rewind");
+    check(freeze>0 && a.sim.boar.fur.steps<freeze,"coat did not rewind with boar");
     Fixture storm(w,30);storm.cast(9,1.01,{0,3,5});check(storm.s.sim.weather.active,"cloud trigger");
     storm.wait(33);check(storm.s.sim.weather.rain()>.95,"no rain");
+    check(storm.s.sim.boar.fur.steps>0,"weather skipped hair solve");
+    Session same=storm.s;same.sim.boar.fur={};
+    std::vector<uint8_t> a0,a1;
+    check(same.save(a0)&&storm.s.save(a1)&&a0==a1,"transient coat changed save payload");
     storm.wait(28);check(!storm.s.sim.weather.active && count(storm.s,Sound::Thunder)>0,"weather never cleared");
     std::cout<<"Element chain | 7 sword arts at five rates | 3 meteors | freeze / rewind | storm cycle OK\n";
 }

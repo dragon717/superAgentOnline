@@ -83,7 +83,17 @@ struct PeltChart {
         }
     }
 };
+// Transfer the solved change of direction without shortening a shaft
+// or displacing the follicle. A shaved lock keeps its own remaining length.
+V tipAt(V root,V end,V bend){
+    const V segment=end-root;
+    return root+unit(segment+bend*length(segment))*length(segment);
+}
 void coat(Model& g,const PigFrame& b,const Boar& animal){
+    const auto frame=b.sideFrame();
+    const V rump=frame.world(animal.fur.swing(nedo::Undercoat::Rump));
+    const V neck=frame.world(animal.fur.swing(nedo::Undercoat::Withers));
+    const V muzzle=frame.world(animal.fur.swing(nedo::Undercoat::Cheek));
     const double wash=animal.wet>.01?.79:1.;
     const int warm=animal.frozen>.01?Ice:(animal.flash>.106&&animal.reaction<=0?Velvet:Hide);
     const int dark=animal.frozen>.01?Dew:Mane;
@@ -116,6 +126,9 @@ void coat(Model& g,const PigFrame& b,const Boar& animal){
         if(!area.count)continue;
         V outward=unit(cross(q-p,s-p));
         V east=unit(q-p);
+        const V under=rump+(neck-rump)*smooth((area.along+.44)/.78);
+        const V swing=under+(muzzle-under)*smooth((area.along-.38)/.34);
+        const V sweep=swing-outward*std::min(0.,dot(outward,swing));
         const double density=1.-lod*(.89-.27*area.crest);
         const int count=std::max(1,int(area.count*density+area.jitter));
         const bool nearMark=animal.wounds>0 && clearance(area.along,area.angle)<.09;
@@ -127,8 +140,9 @@ void coat(Model& g,const PigFrame& b,const Boar& animal){
             if(distance<.002)continue;
             V at=u>=v?p*(1-u)+q*(u-v)+r*v:p*(1-v)+r*u+s*(v-u);
             const double thick=lock.radius*(1.+.88*lod);
-            V brush=unit(outward*lock.normal-east*lock.along-Z*lock.down+b.rightSide*lock.lateral);
+            const V groom=outward*lock.normal-east*lock.along-Z*lock.down+b.rightSide*lock.lateral;
             double lengthOf=lock.length*(.17+.83*smooth(distance/.042));
+            const V brush=unit(groom+sweep*std::min(1.,lengthOf*11.));
             V across=unit(cross(brush,outward));
             across=across*lock.cosine+cross(brush,across)*lock.roll;
             V tip=at+brush*lengthOf+outward*(.006-.004*area.bridge);
@@ -147,7 +161,9 @@ void coat(Model& g,const PigFrame& b,const Boar& animal){
         }
     }
 }
-void skull(Model& g,const PigFrame& b){
+void skull(Model& g,const PigFrame& b,const nedo::Undercoat& hair){
+    const V whisker=b.sideFrame().world(hair.swing(nedo::Undercoat::Cheek));
+    const V ear=b.sideFrame().world(hair.swing(nedo::Undercoat::Withers));
     auto point=[&](double x,double y,double z){return headSite(b,x,y,z);};
     const Basis body=b.sideFrame().combine(axes(b.rig.glance,-.26+b.rig.nod,-.017));
     const auto& face=afedit::boarFace;
@@ -205,7 +221,7 @@ void skull(Model& g,const PigFrame& b){
             V root=socket+plane.world({sign*(.041*t-.022),.012+.004*noise(k*73),
                 .014+.006*noise(k*37)-.009*t});
             V end=root+outward*.012-b.advance*(.021+.018*noise(31*k))+Z*(.004+.009*noise(k*13));
-            g.tri(root-Z*.0017,end,root+Z*.0017,shade(k%4?Hide:Mane,.49));
+            g.tri(root-Z*.0017,tipAt(root,end,whisker),root+Z*.0017,shade(k%4?Hide:Mane,.49));
         }
         V earRoot=point(sign*.124,.511,.704);
         double twitch=(sign<0?.147*b.rig.earTurn:0.)+.069*b.rig.ears*sign+.016*std::sin(b.clock*1.56+sign)+.046*std::pow(std::abs(std::cos(b.clock*2.8+sign*.4)),19.);
@@ -219,7 +235,7 @@ void skull(Model& g,const PigFrame& b){
             double t=noise(h*83+3),f=noise(h*117+5);
             V root=(inside*(1-t)+outside*t)*(1-f)+baseFold*f;
             V end=root+outward*(.009+.017*t)+Z*(.012+.032*noise(h*59))-b.advance*.015;
-            g.tri(root-b.advance*.002,end,root+b.advance*.002,shade(h%4?Hide:Mane,.44+.15*t));
+            g.tri(root-b.advance*.002,tipAt(root,end,ear),root+b.advance*.002,shade(h%4?Hide:Mane,.44+.15*t));
         }
         auto rim=[&](int i){
             double a=i/12.;double f=a*2.;
@@ -238,7 +254,7 @@ void skull(Model& g,const PigFrame& b){
                 V strand=unit(tip-border+Z*.074+outward*(noise(key+81)*.062))*(
                          .016+.037*noise(key+97));
                 V edge=unit(v-u)*(.00083+.00069*noise(key+63));
-                g.tri(start-edge,start+strand+b.advance*.008,start+edge,
+                g.tri(start-edge,tipAt(start,start+strand+b.advance*.008,ear),start+edge,
                       shade(j%5==0?Hide:Mane,.32+.43*noise(key+5)));
             }
             V a=u*.69+innerBowl*.31+b.advance*.011;
@@ -253,10 +269,10 @@ void skull(Model& g,const PigFrame& b){
             for(int j=0;j<15;j++){
                 V base=u+(v-u)*(j/15.);
                 V guard=base*.68+innerBowl*.32+b.advance*.014;
-                g.tri(guard-Z*.002,guard+outward*.016+b.advance*.008+Z*(.019+.022*noise(i*45+j)),
-                      guard+Z*.002,shade(j%5?Hide:Mane,.48));
-                g.tri(base+Z*.003,base+outward*.011-b.advance*.013+Z*(.006+.014*noise(71*i+j)),
-                      base-Z*.002,shade(j%3==0?BarkFace:Mane,.68));
+                g.tri(guard-Z*.002,tipAt(guard,guard+outward*.016+b.advance*.008+
+                      Z*(.019+.022*noise(i*45+j)),ear),guard+Z*.002,shade(j%5?Hide:Mane,.48));
+                g.tri(base+Z*.003,tipAt(base,base+outward*.011-b.advance*.013+
+                      Z*(.006+.014*noise(71*i+j)),ear),base-Z*.002,shade(j%3==0?BarkFace:Mane,.68));
             }
         }
         g.tri(outside,innerBowl,baseFold,shade(Mane,.46));
@@ -278,7 +294,7 @@ void skull(Model& g,const PigFrame& b){
             V axis=unit(body.x*sign*.22-body.y+body.z*(noise(k+7)-.64));
             V across=unit(cross(body.x,axis))*(.001+.00087*noise(k+11));
             V end=at+axis*(.016+.032*noise(k+12))+outward*(.007+.038*rib.width);
-            g.tri(at-across,end,at+across,shade(j%7?Hide:BarkFace,.35+.49*noise(k+3)));
+            g.tri(at-across,tipAt(at,end,whisker),at+across,shade(j%7?Hide:BarkFace,.35+.49*noise(k+3)));
         }
         V tooth=point(sign*.093,face.rootY,face.rootZ);
         g.line(point(sign*.075,.931,.339),point(sign*.102,.841,.369),.008,.014,shade(Nose,.43),8);
@@ -291,7 +307,7 @@ void skull(Model& g,const PigFrame& b){
         for(int i=0;i<15;i++){
             double t=noise(i*91+8);
             V start=point(sign*(.068+.051*t),.976-.172*t,.356+.055*noise(i*11));
-            g.line(start,start+outward*.031-b.advance*.07-Z*(.044*noise(97*i)),.0013,0.,shade(i%2?Hide:Grain,.57),3);
+            g.line(start,tipAt(start,start+outward*.031-b.advance*.07-Z*(.044*noise(97*i)),whisker),.0013,0.,shade(i%2?Hide:Grain,.57),3);
         }
     }
 }
@@ -308,10 +324,12 @@ struct LegCoat {
         }
     }
 };
-void limbs(Model& g,const PigFrame& b){
+void limbs(Model& g,const PigFrame& b,const nedo::Undercoat& hair){
     Basis body=b.sideFrame();
     for(int front:{-1,1})for(int side:{-1,1}){
-        const FootPose& foot=b.rig.legs[(front>0?2:0)+(side>0?1:0)];
+        const int leg=(front>0?2:0)+(side>0?1:0);
+        const FootPose& foot=b.rig.legs[leg];
+        const V bend=body.world(hair.swing(nedo::Undercoat::HindLeft+leg));
         V root=b.position(foot.hip);
         V elbow=b.position(foot.elbow);
         V knee=b.position(foot.joint);
@@ -353,7 +371,8 @@ void limbs(Model& g,const PigFrame& b){
             if(dot(normal,rightDir)*side<-.3)continue;
             const double h=tuft.direction.z;
             V rootHair=surface(h,tuft.cosine,tuft.sine);
-            V axis=unit((elbow-root)*1.66-fore*tuft.lean+normal*.142);
+            const V drift=bend-normal*std::min(0.,dot(bend,normal));
+            V axis=unit((elbow-root)*1.66-fore*tuft.lean+normal*.142+drift*.53);
             V edge=unit(cross(axis,normal))*tuft.width;
             V end=rootHair+axis*tuft.tip*(.68+.32*smooth((h+.86)*2.))+normal*.008;
             g.tri(rootHair-edge,end,rootHair+edge,tuft.pigment);
@@ -448,8 +467,8 @@ void limbs(Model& g,const PigFrame& b){
 }
 void quadruped(Model& g,const PigFrame& b,const Boar& animal){
     coat(g,b,animal);
-    if(b.age<.74)skull(g,b);
-    if(b.age<.68)limbs(g,b);
+    if(b.age<.74)skull(g,b,animal.fur);
+    if(b.age<.68)limbs(g,b,animal.fur);
     if(b.age<.51){
         V prev=b.position(b.rig.deform({0,-.684,.685}));
         for(int i=0;i<11;i++){
@@ -458,11 +477,12 @@ void quadruped(Model& g,const PigFrame& b,const Boar& animal){
                                .685-.326*std::pow(t,1.36)}));
             g.line(prev,next,.016-.007*(t-1./11.),.016-.007*t,shade(Mane,.62));prev=next;
         }
+        const V bend=b.sideFrame().world(animal.fur.swing(nedo::Undercoat::Tail));
         for(int i=0;i<157;i++){
             V drift=radial(i*2.4);
             V root=prev+drift*.009+Z*(.054*noise(131*i));
             V tip=root+drift*(.009+.024*noise(53*i))-Z*(.09+.07*noise(23*i))-b.advance*.023;
-            g.tri(root-drift*.003,tip,root+drift*.003,shade(i%4?Hide:Mane,.36+.38*noise(i*77)));
+            g.tri(root-drift*.003,tipAt(root,tip,bend),root+drift*.003,shade(i%4?Hide:Mane,.36+.38*noise(i*77)));
         }
     }
 }

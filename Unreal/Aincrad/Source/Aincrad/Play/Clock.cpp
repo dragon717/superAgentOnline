@@ -222,6 +222,14 @@ void Session::advance(const World& world,const Command& cmd,double dt){
         if(cmd.physical && cmd.grabbing!=Species::None)drawCloser(world,cmd,dt);
         if(impactStop<=0)stepEnemy(world,dt,cmd);
         updateMotion(sim.boar,lastPose,feet(),dt);
+        if(sim.boar.frozen<=0.&&sim.boar.phase!=Phase::Lost){
+            const auto current=motionSample(sim.boar);
+            const auto basis=axes(current.yaw);
+            const auto air=sim.weather.cloudDirection*(sim.weather.shade()*4.1);
+            sim.boar.fur.advance(basis.local(current.position-lastPose.position),
+                std::remainder(current.yaw-lastPose.yaw,2.*pi),basis.local(air),
+                std::max(sim.weather.rain(),sat(sim.boar.wet)),dt);
+        }
     }
     if(sim.now>priorWaterTime && canPlay())touchWater(cmd);
     else if(sim.now<priorWaterTime || !canPlay())sim.waterContacts={};

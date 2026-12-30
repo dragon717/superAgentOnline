@@ -162,42 +162,7 @@ struct GuideState {
     // Apply the same learned update to the open chain. The displacement
     // competes with inertia, so taut locks cannot gain energy from history.
     void relax(Point* x,const double* seg){
-        const int end=zone==Tied?knots-1:knots;
-        Point gradient[knots]{},delta[knots]{};
-        double base=0.,norm2=0.;
-        for(int k=1;k<knots;k++){
-            Point edge=x[k]-x[k-1];const double n=mag(edge),e=n-seg[k];
-            base+=e*e;
-            const Point g=n>1.e-8?edge*(e/n):Point{};
-            gradient[k]=gradient[k]+g;gradient[k-1]=gradient[k-1]-g;
-        }
-        gradient[0]={};
-        if(end<knots)gradient[end]={};
-        for(int j=1;j<end;j++){
-            gradient[j]=gradient[j]*(1./(j==knots-1?1.1:2.1));
-            norm2+=dot3(gradient[j],gradient[j]);
-        }
-        const double scale=__builtin_sqrt(norm2/(3.*(end-1)));
-        if(scale<1.e-5){
-            for(auto& h:history)h={};
-            return;
-        }
-        double target=0.;
-        for(int j=1;j<end;j++){
-            Point near=j==knots-1?gradient[j-1]:(gradient[j-1]+gradient[j+1])*.5;
-            auto step=history[j].propose(gradient[j],near,scale,.23*seg[j]);
-            if(dot3(step,gradient[j])<0.)delta[j]=step;
-            target+=.1*dot3(delta[j],delta[j]);
-        }
-        for(int j=1;j<knots;j++){
-            const double e=mag((x[j]-x[j-1])+(delta[j]-delta[j-1]))-seg[j];
-            target+=e*e;
-        }
-        for(int j=1;j<end;j++){
-            const Point move=target<base?delta[j]:Point{};
-            history[j].commit(gradient[j],move,scale);
-            x[j]=x[j]+move;
-        }
+        nedo::relaxRod(history,x,seg,zone==Tied);
     }
     // Rotate a subchain about its chord. These degrees of freedom preserve
     // every segment and BOTH pinned ends exactly, including taut plaits.
