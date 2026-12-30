@@ -201,20 +201,58 @@ struct Cast {
             }
         }
         wear::articulate(p,out.wardrobe.kit);
-        out.clear();out.pose=p;
+        out.clear();
         const Basis boot[]={frame.bones[17].r,frame.bones[29].r};
+        const double floor=out.wardrobe.floorZ;
+        const int role=int(actor.info.role);
+        auto poseHands=[&](){hands(out,p,gear,side,now,now,role,playerBlade(role),true);};
+        poseHands();
+        // While either heel is planted, let the empty hand meet the ground
+        // by bending the elbow. Raising the whole figure at fingertip contact
+        // would make both shoes float. This is a third-person clip pose only.
+        if(std::min(p.wrist[0].z,p.wrist[1].z)<floor+.23){
+            double planted=0.;
+            for(int j:{0,1})planted=std::max(planted,smooth((boot[j].z.z-.65)/.30)*
+                smooth((floor+.087-p.ankle[j].z)/.049));
+            if(planted>0.){
+                const auto& skin=out.parts[Hands];
+                const auto split=handRig(role,0).src.size();
+                double low[2]={floor+.0005,floor+.0005};
+                for(auto i:skin.indices)low[i>=split]=std::min(low[i>=split],skin.vertices[i].position.z);
+                bool moved=false;
+                for(int j:{0,1})if((gear==Tool::Palm||j!=side)&&low[j]<floor+.0005){
+                    V wrist=p.wrist[j]+Z*((floor+.0005-low[j])*planted);
+                    const V arm=p.elbow[j]-p.shoulder[j],lower=p.wrist[j]-p.elbow[j];
+                    const V span=wrist-p.shoulder[j];
+                    const double d=length(span);
+                    if(d<=std::abs(length(arm)-length(lower))+.0001||d>=length(arm)+length(lower))continue;
+                    const V axis=span/d;
+                    const double x=(dot(arm,arm)-dot(lower,lower)+d*d)/(2.*d);
+                    const V pole=unit(arm-axis*dot(arm,axis));
+                    if(length(pole)<.9)continue;
+                    const V elbow=p.shoulder[j]+axis*x+pole*std::sqrt(std::max(0.,dot(arm,arm)-x*x));
+                    const double bend=wear::opened(elbow-p.shoulder[j],wrist-elbow);
+                    if(wear::limit(out.wardrobe.kit,wear::Joint::Elbow,bend)<bend-1.e-6)continue;
+                    p.elbow[j]=elbow;p.wrist[j]=wrist;moved=true;
+                }
+                if(moved){out.parts[Hands].clear();poseHands();}
+            }
+        }
+        out.pose=p;
         if(!out.wardrobe.place(out.parts[Fabric],p,int(actor.info.role),now,detailed,boot))return false;
         actor.draw(out.parts[Fabric],frame,p,out.wardrobe.floorZ,int(out.wardrobe.kit.layer),
                    &out.fall,now,out.wardrobe.wind,out.wardrobe.rain,out.wardrobe.solePush);
-        hands(out,p,gear,side,now,now,int(actor.info.role),playerBlade(int(actor.info.role)),true);
         // An elbow, helmet or plated shoulder can become the support
         // during a roll. Resolve contact on the complete rendered figure,
         // including its grip. Gameplay, tracked hands and the camera never
         // receive this visual translation. Never flatten the face or armour.
-        const double floor=out.wardrobe.floorZ;
         double low=floor;
-        for(const auto& part:out.parts)
-            for(const auto& v:part.vertices)low=std::min(low,v.position.z);
+        for(const auto& part:out.parts){
+            if(&part==&out.parts[Hands]){
+                // The hidden forearm portion is outside the index buffer.
+                for(auto i:part.indices)low=std::min(low,part.vertices[i].position.z);
+            }else for(const auto& v:part.vertices)low=std::min(low,v.position.z);
+        }
         if(low<floor)translateFigure(out,side,floor-low);
         return true;
     }

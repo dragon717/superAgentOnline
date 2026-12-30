@@ -50,10 +50,14 @@ int main(){
             Person model;model.wardrobe.enabled=true;model.wardrobe.kit.layer=look.layer;
             double time=0;
             auto start=std::chrono::steady_clock::now();
-            for(unsigned id:{1,8,10,11,53,54,55}){
+            const auto before=frames;
+            for(unsigned id:{1,8,10,11,12,53,54,55}){
                 time+=.25;
-                for(int n=0;n<=12;++n){
-                    assert(cast.player(model,actor,id,n/12.,{.35,-1.,.0},.28,time,false,
+                const int samples=id==12?49:12;
+                for(int n=0;n<=samples;++n){
+                    const double phase=id==12?(n==samples?.551:n/(samples-1.)):n/double(samples);
+                    const V root{.35,-1.,.0};
+                    assert(cast.player(model,actor,id,phase,root,.28,time,id==12&&n%2,
                             id==8?Tool::Sword:Tool::Palm,n%2));
                     time+=1./60;
                     assert(!model.parts[Fabric].vertices.empty()&&model.parts[Complexion].vertices.empty());
@@ -64,6 +68,35 @@ int main(){
                     }
                     for(int hand=0;hand<2;++hand)
                         assert(length(model.fingers[hand].joints[0]-model.pose.wrist[hand])<.0002);
+                    if(id==12){
+                        // Both soles are planted throughout this pickup. A
+                        // global lift can hide a protruding cuff or fingertip.
+                        Traveler::SkinFrame raw;assert(actor.sample(id,phase,root,.28,raw));
+                        auto clip=raw.pose;
+                        wear::articulate(clip,model.wardrobe.kit);
+                        assert(length(model.pose.hip-clip.hip)<.0001);
+                        for(int j:{0,1}){
+                            assert(length(model.pose.ankle[j]-clip.ankle[j])<.0001);
+                            assert(std::abs(length(model.pose.elbow[j]-model.pose.wrist[j])-
+                                length(clip.elbow[j]-clip.wrist[j]))<.0001);
+                            assert(std::abs(length(model.pose.elbow[j]-model.pose.shoulder[j])-
+                                length(clip.elbow[j]-clip.shoulder[j]))<.0001);
+                            const auto& foot=raw.bones[17+12*j].r;
+                            // Inspect the emitted last and shaft as well as the
+                            // ankle transform. Both tiers share a floor plane.
+                            Mesh shoe;
+                            wear::Tailor maker(shoe,model.pose,model.wardrobe.solver,model.wardrobe.kit,n%2);
+                            maker.poseSoles=true;maker.footFrames[j]=foot;maker.floorZ=model.wardrobe.floorZ;
+                            maker.boots(j);
+                            assert(std::abs(maker.soleHeight[j]-maker.floorZ-.0005)<.0001);
+                            unsigned support=0;
+                            for(const auto& v:shoe.vertices){
+                                assert(v.position.z>=maker.soleHeight[j]-.00001);
+                                support+=std::abs(v.position.z-maker.soleHeight[j])<.0001;
+                            }
+                            assert(support>=6);
+                        }
+                    }
                     if(id==8){
                         assert(model.prop.held());
                         assert(length(model.prop.center-model.pose.wrist[n%2])<.16);
@@ -76,8 +109,8 @@ int main(){
                     ++frames;
                 }
             }
-            std::cout<<"PASS role="<<who<<" layer="<<dress<<" 91 live frames, mac CPU mesh + checks "
-                    <<std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count()/91.<<" ms/frame\n";
+            std::cout<<"PASS role="<<who<<" layer="<<dress<<" "<<frames-before<<" live frames, mac CPU mesh + checks "
+                    <<std::chrono::duration<double,std::milli>(std::chrono::steady_clock::now()-start).count()/(frames-before)<<" ms/frame\n";
         }
         Traveler invalid;
         assert(!invalid.load(actor.bytes.data(),actor.bytes.size()));

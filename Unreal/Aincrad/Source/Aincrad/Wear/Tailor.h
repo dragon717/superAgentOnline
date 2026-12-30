@@ -420,8 +420,20 @@ struct Tailor {
             double y=.041+.021*std::exp(-std::pow((t-.617)*4.,2))+.008*ease(t/.29);
             double x=.038+.018*std::exp(-std::pow((t-.638)*4.,2))+.006*ease(t/.29);
             double pleat=std::sin(61*t+z*.83)*.0024*(1.-ease(t/.57));
-            return between(from,to,t)+f.world({q*(x+lift+pleat+.004),
-                z*(y+lift+pleat+.0045)-.003*std::sin(t*pi),0})*s;
+            const V section{q*(x+lift+pleat+.004),z*(y+lift+pleat+.0045)-.003*std::sin(t*pi),0};
+            const V shinPoint=between(from,to,t)+f.world(section)*s;
+            if(!poseSoles||t>=.32)return shinPoint;
+            // The lower edge is sewn inside the vamp, which tilts with
+            // the foot and follows the measured heel lift. The upper edge
+            // follows the calf. Rotate the cross section between frames so
+            // that deep dorsiflexion cannot push a corner through the sole.
+            const Basis& lastFrame=footFrames[j];
+            const double seat=1.-ease(t/.32);
+            const Basis bend=blend(f,lastFrame,seat);
+            const double gather=1.-.239*seat;
+            const V root=from+play::Z*solePush[j]+lastFrame.world({0,.007,.013})*s;
+            const V centre=between(from,to,t)+(root-from)*seat;
+            return centre+bend.world(section)*(gather*s);
         };
         patch(N/2,17,dye.shoes,[&](double u,double v){return at(u,.0+top*v,.001);},true);
         for(double n:{.086,.175,top-.084}){
