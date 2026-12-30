@@ -13,6 +13,10 @@ python3.13 verify.py
 
 比对输出后再更新对应的设计源文件。使用已安装的 Unreal Editor 5.9、MetaHuman Creator Core Data、Geometry Scripting 和系统已有的 Pillow。模板自带所需的编辑器工程内容，不依赖聊天临时目录。Ada 使用引擎自带成人预设。两位玩家的手部由各自的人体模型单独导出，见 [导出脚本](../../../Validation/Atelier/Forms/Fitting/pack_hands.py)。仅本机编辑器预览合成，无需云端高分辨率服务。CPU 模块读取编辑态纹理的 mip 0，保留 .raw 原始 BGRA8，常规资产导出 TGA。
 
+## 当前头模
+
+`AdaHead.json.xz` 保存原始 JSON 的全部字节。脸部和毛发生成器会优先使用本地的 `AdaHead.json`，缺少时会直接读取 XZ。需要编辑或交给其他工具时，在 Unreal 工程根目录运行 `python3.13 -B Editor/derived_assets.py head`。完成几何和眼位复验并确认采用新头模后，执行 `python3.13 -B Editor/derived_assets.py --capture head` 更新压缩源。
+
 ## C++ 消费
 
 AdaHead.json 含 34625 个顶点、64094 个三角。原坐标厘米、+Y 正面、+X 人物左、+Z 上。顶点沿 UV 及法线缝拆开，保持源绕序。

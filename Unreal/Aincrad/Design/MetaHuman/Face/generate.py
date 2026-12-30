@@ -1,4 +1,4 @@
-import numpy as np,json,sys,struct
+import numpy as np,json,sys,struct,lzma
 from pathlib import Path
 from PIL import Image
 F=Path(sys.argv[1])
@@ -11,7 +11,10 @@ def write(a,t):
  out.write(struct.pack('<II',len(ids),len(t)));out.write(a[ids].astype('<f4').tobytes());out.write(t.astype('<u4').tobytes())
 def make(s,origin):
  global out
- j=json.loads((F/(s+'Head.json')).read_text());out=open(s+'Face.bin','wb');out.write(b'FC01')
+ raw=F/(s+'Head.json')
+ with (raw.open('rb') if raw.is_file() else lzma.open(raw.with_suffix('.json.xz'))) as stream:
+  j=json.load(stream)
+ out=open(s+'Face.bin','wb');out.write(b'FC01')
  for name in ['idle','happy']:
   a=curves(name);out.write(struct.pack('<I',len(a)));out.write(a.astype('<f4').tobytes())
  v=np.array([r[:8] for r in j['vertices']]);v[:,:3]-=origin;v[:,[0,3]]*=-1

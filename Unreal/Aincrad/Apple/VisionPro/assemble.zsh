@@ -66,6 +66,13 @@ for asset in {A,B}.{mesh,surf}; do
     /bin/rm -f "$dest/Tide/$asset"
   fi
 done
+# A clean checkout contains the six native previews in one lossless source.
+for preview in Art/Showroom/Look{0..5}.usdz;do
+  if [[ ! -s "$preview" ]];then
+    python3.13 -B Editor/derived_assets.py showroom
+    break
+  fi
+done
 for model in Look{0..5}; do
   /usr/bin/ditto "$root/Art/Showroom/$model.usdz" "$dest/Showroom/$model.usdz"
 done

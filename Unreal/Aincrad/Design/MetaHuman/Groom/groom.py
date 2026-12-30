@@ -1,4 +1,4 @@
-import numpy as np,json,sys,struct
+import numpy as np,json,sys,struct,lzma
 from scipy.interpolate import LinearNDInterpolator as interp,CubicSpline
 from pathlib import Path
 from PIL import Image,ImageDraw
@@ -7,7 +7,9 @@ def head(name):
  global P,T,B,center,R,N,ada
  ada=name=='Ada'
  # Fit the remaining reference surface without overriding the smith's styling.
- d=json.load(open(F/'AdaHead.json'))
+ raw=F/'AdaHead.json'
+ with (raw.open('rb') if raw.is_file() else lzma.open(raw.with_suffix('.json.xz'))) as stream:
+  d=json.load(stream)
  P=(np.array([v[:3] for v in d['vertices']])-[.0077,8.76875,162.3301])*[-1,1,1]
  T=np.array([t[1:] for t in d['triangles'] if t[0] in (0,3,4)])
  Q=P[np.unique(T)];Q=Q[Q[:,2]>-6]

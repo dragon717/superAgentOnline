@@ -142,3 +142,12 @@ __pycache__/
 # Rebuilt from the locally recorded welcome movement and the original score.
 /Art/Score/clock-music.wav
 /Art/Score/clock-air.wav
+
+# Bit-exact working copies of the original fitting assets.
+/Art/Showroom/Look0.usdz
+/Art/Showroom/Look1.usdz
+/Art/Showroom/Look2.usdz
+/Art/Showroom/Look3.usdz
+/Art/Showroom/Look4.usdz
+/Art/Showroom/Look5.usdz
+/Design/MetaHuman/Forge/AdaHead.json

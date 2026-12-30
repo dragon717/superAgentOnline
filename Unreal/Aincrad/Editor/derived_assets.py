@@ -68,6 +68,9 @@ def build(group,batch):
         with Image.open(art/'T_RealCanopy.png') as image:
             (batch/'atlas.raw').write_bytes(image.convert('RGBA').tobytes())
         run(tool,batch/'atlas.raw',output/'RealTrees.bin',batch,'--reuse-atlas')
+    elif group in ('showroom','head'):
+        from source_archive import restore
+        restore(group,CATALOG[group],batch)
     elif group=='score':
         score=batch/'Art/Score'
         score.mkdir(parents=True,exist_ok=True)
@@ -135,6 +138,9 @@ def ensure(group, repair=False):
             if path.exists() and not repair:
                 # An artist may be in the middle of a re-import. The local
                 # package is never silently overwritten by an older recipe.
+                if group in ('showroom','head'):
+                    print(f'LOCAL {name} differs from the archived edition. Keeping local edit.',file=sys.stderr)
+                    continue
                 if group == 'packages':
                     import package_source
                     try:
@@ -199,12 +205,20 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--verify',action='store_true',help='Verify all selected outputs without writing.')
     mode.add_argument('--repair',action='store_true',help='Back up local variations before restoring approved files.')
-    mode.add_argument('--capture',metavar='PACKAGE',help='Record an edited UE package after comparing the whole payload.')
+    mode.add_argument('--capture',metavar='INPUT',help='Record a reviewed UE package, showroom or head after round-trip verification.')
     parser.add_argument('groups',nargs='*')
     args = parser.parse_args()
     if args.capture:
         if args.groups:
             parser.error('Select a single package with --capture.')
+        if args.capture in ('showroom','head'):
+            from source_archive import capture
+            WORK.mkdir(exist_ok=True,parents=True)
+            with (WORK/'source.lock').open('a') as source,(WORK/(args.capture+'.lock')).open('a') as group:
+                fcntl.flock(source,fcntl.LOCK_EX)
+                fcntl.flock(group,fcntl.LOCK_EX)
+                capture(args.capture,ROOT/'Editor/DerivedAssets.json')
+            return
         import package_source
         package_source.capture(args.capture)
         return

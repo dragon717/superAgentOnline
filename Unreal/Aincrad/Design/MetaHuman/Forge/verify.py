@@ -1,8 +1,12 @@
 from pathlib import Path
 import json,math
 from collections import Counter
-for f in sorted(Path('.').glob('*Head.json')):
- d=json.loads(f.read_text());v=d['vertices'];tr=d['triangles'];b=d['bones']
+import lzma
+heads=set(Path('.').glob('*Head.json'))|{f.with_suffix('') for f in Path('.').glob('*Head.json.xz')}
+for f in sorted(heads):
+ with (f.open('rb') if f.is_file() else lzma.open(f.with_suffix('.json.xz'))) as stream:
+  d=json.load(stream)
+ v=d['vertices'];tr=d['triangles'];b=d['bones']
  assert all(len(row)==4 and 0<=row[0]<len(d['materials']) and all(0<=i<len(v) for i in row[1:]) for row in tr)
  assert all(all(math.isfinite(x) for x in p[:8]) and abs(sum(w for _,w in p[8])-1)<.0001 and all(0<=i<len(b) for i,w in p[8]) for p in v)
  print(f,len(v),len(tr),len(b),Counter(t[0] for t in tr))

@@ -1,4 +1,15 @@
 {
+  "showroom": {
+    "Art/Showroom/Look0.usdz": "4128de34d5beed0294cdb92b4370a51d06498751b51a850bfea6980a1a6c3cf8",
+    "Art/Showroom/Look1.usdz": "4985d8c27594e4f21b98ffb5ef721d9fb52d2950ecb43f43584eab61ec49ad6d",
+    "Art/Showroom/Look2.usdz": "96f241c845e149c9a000f2d89b5981ce8cb98f4c439199bcc99e227ab10f0a4f",
+    "Art/Showroom/Look3.usdz": "d4cf86d72369784e531b0318bd82c9a90f9516d0f7c0ee72128e95221ff54fee",
+    "Art/Showroom/Look4.usdz": "7b18695c4c05fb4c88cb3909dd92796336e062298e4a72bc74cebc782d6f4d5b",
+    "Art/Showroom/Look5.usdz": "71aa12be881cadb29e09f99c6d6f56185df663e910c130d576221baecdc94c7b"
+  },
+  "head": {
+    "Design/MetaHuman/Forge/AdaHead.json": "92121c0bb9ce4421a267e60d8436c7634fe308405da70070075c4738ded53ef8"
+  },
   "ground": {
     "Editor/Landscape/T_Relief.png": "267e68a56a52bbf9565b29382738c2af6e77a0551b61c9f31910d46003e20383",
     "Editor/Landscape/T_Stone.png": "b5d61f8c51eff329b5f0d4d049c41f3c52d12cec31979359938c74002cf60865",
