@@ -9,15 +9,36 @@ batch="$root/LocalProof/Atelier/Field-$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$batch"
 cd "$batch"
 cp "$here/Woven.metal" .
+if [[ "${1:-}" == residents || "${1:-}" == response ]];then
+    # Both UE and the resident proof use the same filtered yarn function.
+    awk -v lib="$root/Editor/People/Weave.ush" '/\/\/ AF_WEAVE$/ {
+        while ((getline line < lib)>0) { print line; ++n }; next
+    } {print} END {if (!n)exit 2}' "$here/Woven.metal" > Woven.metal
+fi
+if [[ "${1:-}" == response ]];then
+    python3.13 -B "$root/Editor/derived_assets.py" giants
+    flags=(-std=c++17 -O3 -ffp-contract=off -Wall -Wextra -Werror -DAINCRAD_VISIONOS=1
+        -I"$src" -I"$src/Play" -I"${here:h}" -I"$here/src")
+    clang++ "${flags[@]}" -fobjc-arc "$here/src/GustFilm.cpp" "$here/src/Colour.mm" \
+        "$src/Spatial/Space.cpp" "$src/Play/"{Draw,Boar,Wildlife,Water}.cpp "$src/Tide/TideSim.cpp" \
+        -Wl,-dead_strip -framework Foundation -framework Metal -framework CoreText \
+        -framework CoreGraphics -framework ImageIO -o GustFilm
+    name="NeDO-response.mp4"
+    ./GustFilm "$root/Art/People" "$root/Art/Tide" | \
+        ffmpeg -nostdin -v error -f rawvideo -pixel_format rgba -video_size 1920x1080 -framerate 30 -i pipe:0 \
+            -vf 'scale=out_color_matrix=bt709,format=yuv420p' -color_primaries bt709 -colorspace bt709 \
+            -color_trc bt709 -an -c:v libx264 -crf 15 -preset fast -g 30 -threads 5 -movflags +faststart "$name"
+    ffmpeg -nostdin -v error -xerror -i "$name" -f null -
+    frames="$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$name")"
+    [[ "$frames" == 1440 ]] || { print -u2 "Incomplete film ($frames frames)";exit 1; }
+    print "Proof $batch/$name"
+    exit 0
+fi
 # Compare real meshes at the same pose, including the field's active
 # guide solver. Optional baseline is a local commit, never a remote fetch.
 if [[ "${1:-}" == residents ]];then
     view="${2:-tailoring}"
     case "$view" in neck|tailoring|hands|wind|full) ;; *) print -u2 'Expected neck, tailoring, hands, wind or full';exit 2;; esac
-    # Both UE and the resident proof use the same filtered yarn function.
-    awk -v lib="$root/Editor/People/Weave.ush" '/\/\/ AF_WEAVE$/ {
-        while ((getline line < lib)>0) { print line; ++n }; next
-    } {print} END {if (!n)exit 2}' "$here/Woven.metal" > Woven.metal
     render_residents(){
         local folder="$1" name="$2" caption="$3" model="$1/Source/Aincrad"
         local opts=(-std=c++17 -O3 -ffp-contract=off -Wall -Wextra -Werror -DAINCRAD_VISIONOS=1
