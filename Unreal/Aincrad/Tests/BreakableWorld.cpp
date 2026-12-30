@@ -60,6 +60,8 @@ int main(){
                 const auto ink=orchard::band(t.tone);
                 const V p=t.a.vec()+origin;
                 assert(std::abs(p.x-71.)<1.8 && std::abs(p.y+4771.5)<3.2);
+                // Keep the top of the display below the customer's wrist.
+                assert(std::max({t.a.z,t.b.z,t.c.z})+origin.z<1.);
                 assert(t.piece && index.find(t.piece));
                 const K kind=index.find(t.piece)->kind;
                 assert(kind==K::Stone || kind==K::Fabric);
@@ -276,6 +278,19 @@ int main(){
     Session restored;restored.catalogue=s.catalogue;
     assert(restored.load(base) && restored.loadMatter(base,record));
     assert(restored.sim.breakage.broken(top) && restored.sim.breakage.spans==ruined.breakage.spans);
+    if(index.signature==638820228u){
+        // The old v6 release and a re-bake of the lowered counter share
+        // this exact object order. A third layout must still be refused.
+        auto current=s.catalogue->signature;
+        s.catalogue->signature=1832751367u;
+        assert(restored.loadMatter(base,record));
+        std::vector<uint8_t> legacy;
+        assert(s.saveMatter(base,legacy) && legacy==record);
+        s.catalogue->signature=current+1;
+        assert(!restored.loadMatter(base,legacy));
+        s.catalogue->signature=current;
+        assert(restored.loadMatter(base,legacy));
+    }
     auto unchanged=restored.sim.breakage.loss;
     record[12]^=1;assert(!restored.loadMatter(base,record));record[12]^=1;
     base[9]^=1;assert(!restored.loadMatter(base,record));base[9]^=1;

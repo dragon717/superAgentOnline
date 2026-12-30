@@ -274,9 +274,7 @@ void potter(World& w,V a,V inward){
         earthenware(w,q,.19,i%3?.265:.49,i%3==0,i%2?.791:.814);
     }
 }
-// Keep the original two breakable pieces per fruit. Their interface
-// ring has the same x/y extrema as the six-sided proxy and the stem ends
-// at its original crown, preserving the saved damage catalogue.
+// Retain two pieces per fruit, in the same order as the v6 stall.
 void orchardFruit(World& w,V c,double r,int lot,int k){
     using Ink=orchard::Finish;
     constexpr int sides=12;
@@ -339,18 +337,23 @@ void orchardFruit(World& w,V c,double r,int lot,int k){
     }
     if(w.recordShapes)part.piece(piece);
 }
-void greengrocer(World& w,V a,V inward){
+void greengrocer(World& w,V a,V inward,double bench){
+    // Leave a clear strip on both sides of each shallow tray. The centre
+    // lot sits farther from the customer, leaving room to pass an apple.
     for(int i=-2;i<=2;i++){
-        V q=a+inward*(.63+.25*noise1(i))+north*(i*1.106)+up*1.0435;
-        w.box(q+up*.032,{.88,1,.064},.43);
+        const double back=i==0?1.27:.69+.19*noise1(i);
+        const V q=a+inward*back+north*(i*1.051)+up*bench;
+        w.box(q+up*.015,{.514,.727,.030},.43);
         for(int s:{-1,1}){
-            w.box(q+north*(.48*s)+up*.15,{.87,.043,.25},.39);
-            w.box(q+inward*(.412*s)+up*.125,{.05,.93,.19},.34);
+            w.box(q+north*(.352*s)+up*.060,{.514,.023,.08},.39);
+            w.box(q+inward*(.245*s)+up*.051,{.024,.681,.064},.34);
         }
         for(int k=0;k<15;k++){
-            V c=q+inward*((k%3-1)*.235)+north*((k/3-2)*.174)+up*.071;
-            double r=.082+.018*noise1(k+i*17);
-            orchardFruit(w,c,r,i,k);
+            const int seed=k+i*17;
+            const double x=(k%3-1)*.139+.018*(noise1(seed+79)-.5);
+            const double y=(k/3-2)*.126+.015*(noise1(seed+53)-.5);
+            const V c=q+inward*x+north*y+up*.030;
+            orchardFruit(w,c,.046+.011*noise1(seed),i,k);
         }
     }
 }
@@ -437,12 +440,14 @@ void market(World& w){
             w.beam(b,v-up*.21,.045,.05,.650);
         }
         // Recess the boards and keep the frame inside the counter overhang.
-        w.box(a+inward*.90+up*.48,{1.60,5.78,.96},.36);
-        for(double h:{.16,.84})w.box(a+inward*.051+up*h,{.108,5.78,.12},.28);
-        for(int k=-2;k<=2;k++)w.box(a+inward*.036+north*(1.404*k)+up*.48,{.15,.14,.96},.31);
-        w.box(a+east*(side*.84)+up*.995,{1.99,6.12,.097},.55);
+        const bool fruitStand=side>0 && j==5;
+        const double frame=fruitStand?.742:.96;
+        w.box(a+inward*.90+up*(frame*.5),{1.60,5.78,frame},.36);
+        for(double h:{.16,frame-.12})w.box(a+inward*.051+up*h,{.108,5.78,.12},.28);
+        for(int k=-2;k<=2;k++)w.box(a+inward*.036+north*(1.404*k)+up*(frame*.5),{.15,.14,frame},.31);
+        w.box(a+east*(side*.84)+up*(frame+.035),{1.99,6.12,.097},.55);
         if(side>0 && j==4)potter(w,a,inward);
-        else if(side>0 && j==5)greengrocer(w,a,inward);
+        else if(fruitStand)greengrocer(w,a,inward,frame+.0835);
         else for(int k=-2;k<=2;k++){
             const int lot=17*j+3*k+side;
             V q=a+inward*(.65+.48*noise1(lot))+north*(k*1.117)+up*1.0435;

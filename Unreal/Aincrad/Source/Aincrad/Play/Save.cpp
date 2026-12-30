@@ -10,6 +10,15 @@ uint32_t check(const std::vector<uint8_t>& data,size_t n){
     for(size_t i=0;i<n;i++){value^=data[i];value*=16777619U;}
     return value;
 }
+// The v6 fruit counter was lowered without adding, reordering or changing
+// any piece kind. Only 183 bounds in IDs 73919..74102 changed. Treat that
+// exact re-bake as the same save layout in both directions. Regions still
+// verifies the checksum of the real collision catalogue before indexing it.
+uint32_t matterLayout(const breakage::Catalog& book){
+    constexpr uint32_t original=1832751367u,lowDisplay=638820228u;
+    if(book.signature==lowDisplay && book.entries.size()==798784 && book.plantBase==247664)return original;
+    return book.signature;
+}
 struct File {
     std::vector<uint8_t>& data;
     bool loading=false,ok=true;
@@ -167,7 +176,7 @@ bool Session::saveMatter(const std::vector<uint8_t>& base,std::vector<uint8_t>& 
     out.clear();
     if(!catalogue || base.size()<12 || !catalogue->signature)return false;
     File f{out};
-    uint32_t formatTag=0x32444c57,schema=1,signature=catalogue->signature,slot=check(base,base.size());
+    uint32_t formatTag=0x32444c57,schema=1,signature=matterLayout(*catalogue),slot=check(base,base.size());
     const auto& state=sim.breakage;
     std::vector<uint32_t> recut;
     for(uint32_t i=0;i<sim.blocks.size();i++)if(sim.blocks[i].solid)recut.push_back(i);
@@ -225,7 +234,7 @@ bool Session::loadMatter(const std::vector<uint8_t>& base,const std::vector<uint
     auto copy=data;File f{copy,true};
     uint32_t formatTag=0,schema=0,signature=0,slot=0,count=0;
     f.tuple(formatTag,schema,signature,slot,count);
-    if(!f.ok || formatTag!=0x32444c57 || schema<1 || schema>3 || signature!=catalogue->signature ||
+    if(!f.ok || formatTag!=0x32444c57 || schema<1 || schema>3 || signature!=matterLayout(*catalogue) ||
        slot!=check(base,base.size()) || count>catalogue->entries.size()+32)return false;
     breakage::State restored;restored.loss=std::make_shared<breakage::Damage>();
     for(uint32_t i=0;i<count;++i){
