@@ -35,6 +35,9 @@ __pycache__/
 /ScaleGM/.resident-cache.*
 /Art/People/ResidentHeads.bin
 /Art/People/ResidentForms.bin
+/Art/People/Saurian.bin
+/Art/People/Saurian.af.json
+/Art/People/.saurian-*/
 /Art/People/.ResidentHeads.bin.af-tmp
 /ScaleGM/giants/
 /Art/Tide/

@@ -17,7 +17,7 @@ PLUGIN = ROOT/'Plugins/AetherForge'
 STUDIO = ROOT/'Validation/Atelier/Forms/Fitting'
 CACHE = ROOT/'LocalProof/AF-Reconstruction'
 RESIDENTS = ('A01','A02','A03','A04','K01','K02','K03','K04')
-SUBJECTS = RESIDENTS+('M01','G01','G02')
+SUBJECTS = RESIDENTS+('M01','M02','G01','G02')
 STAGES = ('code','form','feature','garment','dye','light','enter','live')
 
 
@@ -130,6 +130,8 @@ def main():
     if args.out and args.out.exists():parser.error('Use a new batch directory')
     if set(subjects)&set(RESIDENTS):
         subprocess.run([sys.executable,'-B',PLUGIN/'Tools/Residents/cache.py'],cwd=ROOT,check=True)
+    if 'M02' in subjects:
+        subprocess.run([sys.executable,'-B',PLUGIN/'Tools/Creatures/game.py'],cwd=ROOT,check=True)
     if set(subjects)&{'G01','G02'}:
         subprocess.run([sys.executable,'-B',ROOT/'Editor/derived_assets.py','giants'],cwd=ROOT,check=True)
     binary=build()

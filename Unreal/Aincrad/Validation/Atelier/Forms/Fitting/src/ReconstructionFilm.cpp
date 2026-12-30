@@ -2,6 +2,7 @@
 // ticks. Never take pixels from a game window or use a baked performance.
 #include "ResidentSurface.h"
 #include "People/ResidentReturn.h"
+#include "People/SaurianMotion.h"
 #include "Play/BoarReturn.h"
 #include "Tide/Return.h"
 #include <cstdio>
@@ -10,11 +11,15 @@
 #include <stdexcept>
 using namespace studioPhoto;
 namespace birth=ain::people::rebuild;
+namespace biped=ain::people::saurian;
 
 namespace {
 struct Scene {
     std::unique_ptr<Portrait> room;
     Boar pig;
+    biped::Skin skin;
+    biped::Motion gait;
+    Mesh rawSkin,formed,script;
     double last=0.,lastFoot=0.;
     tide::rig::Mesh giant;
     tide::rig::Trim trim;
@@ -29,6 +34,15 @@ struct Scene {
     double scale=1.;
     explicit Scene(const std::string& data,const std::string& code){
         if(code=="M01"){role=10;return;}
+        if(code=="M02"){
+            std::ifstream in(data+"/People/Saurian.bin",std::ios::binary|std::ios::ate);
+            if(!in || in.tellg()<60 || in.tellg()>16*1024*1024)throw std::runtime_error("Missing saurian cache.");
+            std::vector<uint8_t> buffer(size_t(in.tellg()));
+            if(!in.seekg(0).read(reinterpret_cast<char*>(buffer.data()),buffer.size())||
+               !skin.load(buffer.data(),buffer.size()))throw std::runtime_error("Invalid AFS1 skin.");
+            role=11;scale=skin.height;
+            return;
+        }
         if(code=="G01"||code=="G02"){
             role=code=="G01"?8:9;
             std::ifstream in(data+(role==8?"/Tide/A.mesh":"/Tide/B.mesh"),std::ios::binary);
@@ -77,6 +91,24 @@ struct Scene {
                 Portrait::add(geo,pt,n,color,spark?-.5f:.72f);
                 if(spark)geo.points.back().tone=2.f;
             }
+        }
+    }
+    void lizard(Geometry& geo,Camera& camera,double time,const birth::Frame& cue,
+                double duration,double yaw,bool run,double aspect){
+        const auto pose=biped::MotionSample::enter(skin,{},time,duration,run?1.e6:scale);
+        const auto foot=pose.base.p;
+        gait.sample(skin,pose,time,{.72,-.41,.03});
+        camera.center=foot+Z*(scale*.51)-Y*(scale*.132);
+        camera.eye=camera.center+(heading(yaw)+Z*.116)*(scale*2.86);
+        camera.base=foot;camera.span=scale*std::max(1.35,1.55/aspect);camera.radius=.11*scale;
+        camera.shadowSpan=scale*1.74;camera.stageSize=scale*1.08;camera.light=-.46;
+        if(cue.form>0.){
+            gait.surface(skin,camera.eye,cue,rawSkin,formed);
+            append(formed,geo);
+        }
+        if(cue.code>0.){
+            gait.letters(skin,camera.eye,cue,script);
+            append(script,geo);
         }
     }
     void colossus(Geometry& geo,Camera& c,double time,const birth::Frame& cue,double yaw,double aspect){
@@ -129,6 +161,7 @@ struct Scene {
         const birth::Route path{{},Y*(scale*1.54)};
         const auto at=run?path.through(frame0,extra,duration):path.position(frame0);
         const double yaw=angle+(orbit?(-.57+1.10*smooth(frame0.t/.68)+.71*smooth((frame0.t-.68)/.25)):0.);
+        if(role==11){lizard(geo,c,seconds,frame0,duration,yaw,run,aspect);return;}
         if(role==10){bristleback(geo,c,seconds,frame0,duration,yaw,run);return;}
         if(role>=8){colossus(geo,c,seconds,frame0,yaw,aspect);return;}
         c.center=at+Z*(scale*.536);
