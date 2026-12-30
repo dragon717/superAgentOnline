@@ -26,10 +26,11 @@ with tempfile.TemporaryDirectory() as t:
  put(ue/'Editor/DerivedAssets.json','{"tree":{"Art/People/tree.bin":"'+sha256(b'x').hexdigest()+'","Art/People/manual.bin":"'+sha256(b'x').hexdigest()+'"}}')
  put(ue/'Editor/Packages.json','{}');put(ue/'Plugins/AetherForge/Tools/Giants/approved.json','{}')
  report=root/'build/report'
- good=[put(report/'sao-dec-review.html'),put(report/'verify.ABC123/w.o'),put(ue/'LocalProof/Reel/x.mkv'),put(ue/'LocalProof/Stream/Plants.bin'),put(ue/'Intermediate/Build/foo.o'),put(ue/'Art/People/tree.bin'),put(ue/'LocalProof/Atelier/Field-20261230-123456-1234/Current.mkv'),put(ue/'LocalProof/AF14/训练池/x.png')]
+ good=[put(ue/'LocalProof/film/flight.mp4'),put(ue/'LocalProof/trace/welcome.csv'),put(ue/'LocalProof/bin/proof'),put(report/'sao-dec-review.html'),put(report/'verify.ABC123/w.o'),put(ue/'LocalProof/Reel/x.mkv'),put(ue/'LocalProof/Stream/Plants.bin'),put(ue/'Intermediate/Build/foo.o'),put(ue/'Art/People/tree.bin'),put(ue/'LocalProof/Atelier/Field-20261230-123456-1234/Current.mkv'),put(ue/'LocalProof/AF14/训练池/x.png')]
  bad=[put(ue/x) for x in ['LocalProof/data/model.bin','LocalProof/AF14/重建入场/交付/A02-rgba.mov','Saved/SaveGames/FirstFloor.v6','Saved/Config/ini','Intermediate/x.blend','Intermediate/y.p12','LocalProof/AF14/visionOS-111/Aincrad.app/Aincrad','LocalProof/DerivedAssets/Previous/bad/Art/People/x.bin','LocalProof/Reel/held.mkv','LocalProof/Reel/future.mkv','Intermediate/track.o']]
  bad.append(put(ue/'Art/People/manual.bin','hand edit'))
  bad.append(put(report/'user.html'))
+ bad.append(put(ue/'LocalProof/film/user.mp4'))
  bad.append(put(report/'floor-one/only.png'))
  bad.append(put(h/'original.png'))
  target=ue/'LocalProof/Reel/symlink.png';target.symlink_to(bad[-1]);bad.append(target)

@@ -170,7 +170,7 @@ def busy(commands,opened):
     # Their actual workers are separate processes and remain visible to ps.
     commands=[c for c in commands if not re.match(r'^(?:[^ ]*/)?(?:[zb]?sh|bash|python[0-9.]*) +-[a-zA-Z]*c(?: |$)',c)]
     build=any(re.search(r'(UnrealEditor|UnrealBuildTool|RunUAT|xcodebuild|AutomationTool|prepare_assets|regions\.zsh|derived_assets\.py|/Residents/cache\.py|/MakingOf/reconstruct\.py|/Validation/|/ScaleRoom/roster\.py|[ /]clang\+\+)',s)
-              and (str(UE) in s or 'Aincrad.uproject' in s or 'SAO.xcworkspace' in s or 'Validation/check_' in s or 'Apple/VisionPro/regions.zsh' in s or 'Editor/derived_assets.py' in s)
+              and (str(UE) in s or 'Aincrad.uproject' in s or 'SAO.xcworkspace' in s or 'Validation/check_' in s or 'Validation/run.zsh' in s or 'Apple/VisionPro/regions.zsh' in s or 'Editor/derived_assets.py' in s)
               and 'ScaleGM/server.py' not in s for s in commands)
     build=build or any(x.startswith(str(UE)+'/') and x.endswith(('.lock','/Editor.log','/Aincrad.log')) for x in opened)
     gm=any(('/ScaleGM/server.py' in s or '/CharacterRoom/room.py' in s) and (str(UE) in s or 'AetherForge' in s or 'Validation/Atelier' in s) for s in commands)
@@ -248,6 +248,18 @@ def proof_type(p,old):
     parts=rel.parts
     name=parts[0]
     ext=p.suffix.lower()
+    if len(parts)==1 and p.name in ('view.mp4','clock.wav','welcome.mp4'):
+        return '进场取景','Validation/run.zsh 与 Validation/sound.py'
+    # Validation/run.zsh also emits directly under LocalProof in a normal checkout.
+    if len(parts)==2:
+        checks={'stand','welcome','shore','south','south_alt','market','north','north_alt','full'}
+        if name=='bin' and (ext=='.o' or p.name in {'record','inspect','spatial','recovery','proof'}):
+            return '离线验收构建','Validation/run.zsh'
+        if (name=='trace' and ext=='.csv' and p.stem in checks or
+            name=='checks' and ext=='.txt' and p.stem in checks|{'spatial'} or
+            name=='film' and ext=='.mp4' and p.stem in {'flight','arrive','south','north','traverse'} or
+            name=='stills' and ext=='.png' and p.stem in {'whole','under','angle','rear','outer','inside','city','shore','wharf','bank','birds','start','back','iron','stone','market','north','maze','stair','landing','high','cross','well','cut'}):
+            return '离线验收输出','Validation/run.zsh'
     if name=='Stream' and len(parts)==2 and p.name in ('Field.regions','Plants.bin','Vines.bin','Vines.sha256'):
         return '地图与植被','Apple/VisionPro/regions.zsh'
     if name=='DerivedAssets' and len(parts)==2 and ext=='.lock':
