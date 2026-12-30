@@ -11,7 +11,7 @@ from skimage.measure import marching_cubes
 from scipy.ndimage import gaussian_filter
 import os
 from cards import CARDS
-ROOT=Path(os.environ['AF_GIANT_OUTPUT'])
+ROOT=Path(os.environ['AF_GIANT_OUTPUT']) if 'AF_GIANT_OUTPUT' in os.environ else None
 pi=np.pi
 x=np.array((1.,0.,0.))
 y=np.array((0.,1.,0.))
@@ -32,8 +32,8 @@ def oriented(v,f):
     if np.einsum('ij,ij->',v[f[:,0]],np.cross(v[f[:,1]],v[f[:,2]]))<0:f=f[:,[0,2,1]]
     return f
 class Sculpture:
-    def __init__(self,specimen):
-        self.name=specimen;self.card=CARDS[specimen];self.parts=defaultdict(list)
+    def __init__(self,specimen,card=None):
+        self.name=specimen;self.card=card if card is not None else CARDS[specimen];self.parts=defaultdict(list)
         self.rng=np.random.default_rng(self.card.seed)
     def add(self,name,v,f,material='skin',bone='body'):
         v=np.ascontiguousarray(v,dtype=np.float32);f=np.ascontiguousarray(f,dtype=np.int32)
@@ -42,6 +42,7 @@ class Sculpture:
         f=oriented(v,f)
         self.parts[(name,material,bone)].append((v,f))
     def save(self):
+        if ROOT is None:raise RuntimeError('AF_GIANT_OUTPUT is a required destination for giant exports')
         arrays={};items=[];tcount=0
         for i,((name,material,bone),parts) in enumerate(self.parts.items()):
             vs,fs,acc=[],[],0
