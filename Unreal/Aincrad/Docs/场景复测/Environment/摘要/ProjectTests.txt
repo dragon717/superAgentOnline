@@ -1,4 +1,0 @@
-PASS 138 settings rows x hands, 8694 tip/ray/pinch drag samples, six views per thumb, +/- and cancellation
-PASS 60 unique settings, 10 pages, presets, resets, physical destinations, wind exposure and reversal
-PASS Floor 1 streaming, travel, stance, attack, two outcomes, loss of input, reversal, local reset and return
-PASS triangles=466452 poses=27 authored=413670 deforming=173629 reduced=58.03% peak_mm=0.000000

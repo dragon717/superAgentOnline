@@ -1,5 +1,0 @@
-props 18198 faces 2.65019 ms per call
-boar 74593 faces 2.49429 ms per call
-equipment 0 faces 0.00189583 ms per call
-abilities 0 faces 0.0111111 ms per call
-sky 0 faces 0.000104167 ms per call

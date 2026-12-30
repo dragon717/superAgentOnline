@@ -2,7 +2,7 @@
 
 Super Agent Online is a single-player Unreal Engine 5.9 project for Mac and Apple Vision Pro. Explore Aincrad’s first floor, meet its residents, and use gestures and spells to change the world. AetherForge builds characters from shared rules and individual recipes.
 
-[统一知识库](docs/wiki/知识库.md) · [中英文术语](docs/wiki/渲染与角色术语.md) · [开发进度与复验](TODO.md) · [项目文档](docs/wiki/README.md)
+[统一知识库](docs/wiki/知识库.md) · [中英文术语](docs/wiki/渲染与角色术语.md) · [复验手册](docs/wiki/复验手册.md) · [Wiki](docs/wiki/README.md) · [构建清理](tools/acceptance/README.md)
 
 [UE 5.9 工程](Unreal/Aincrad/README.md) · [尺度 GM](Unreal/Aincrad/打开尺度GM.command) · [角色编辑器](Unreal/Aincrad/打开角色编辑器.command) · [角色与渲染实验](Unreal/Aincrad/Docs/渲染实验.md)
 

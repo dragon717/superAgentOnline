@@ -1,2 +1,0 @@
-Total time in Unreal Build Accelerator local executor: 24.85 seconds
-Result: Succeeded

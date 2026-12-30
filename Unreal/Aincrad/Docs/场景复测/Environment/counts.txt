@@ -1,4 +1,0 @@
-channel=0 source=133 plays=133 feet=96 water=82 locks=8 peak=0.861 energy=20.893 outcome=repelled
-channel=1 source=133 plays=68 feet=33 water=23 locks=8 peak=0.514 energy=2.740 outcome=repelled
-channel=2 source=133 plays=133 feet=96 water=82 locks=8 peak=0.861 energy=25.997 outcome=repelled
-channel=3 source=133 plays=68 feet=33 water=23 locks=8 peak=0.514 energy=2.740 outcome=repelled

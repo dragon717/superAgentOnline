@@ -62,4 +62,4 @@ build/release/af_bench --kind monster --mode texture --size 4096 --out out/carap
 | aetherforge_inspect | kind 加 Base64 AFG 配方 | 按类型重建、查边和顶点扇区、按视角输出图片 |
 | aetherforge_surface | kind 加 seed 或 Base64 AFT 配方 | 512 像素底色预览、物理范围检查和配方大小 |
 
-种子用十进制字符串，避免 JSON 客户端截断 64 位值。工具接口不自动修改服务器配置。源文件分工和选型见[架构与预算](Docs/架构与预算.md)，制作约束见[提示词](Docs/制作提示词.md)。
+种子用十进制字符串，避免 JSON 客户端截断 64 位值。工具接口不自动修改服务器配置。源文件分工和选型见[架构与预算](Docs/架构与预算.md)，[复验方法](Docs/架构与预算.md#如何复验)见同一手册。
