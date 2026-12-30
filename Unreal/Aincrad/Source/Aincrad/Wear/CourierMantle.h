@@ -220,6 +220,33 @@ struct CourierMantle {
             contact(f,q,pin.normal,gap);
         }
     }
+    // At the rounded strap a convex contact can pass through a triangle
+    // whose three corners are clear. Resolve the interior against the
+    // actual support. Spread each correction over the free barycentric
+    // weights so pinned seams and the centred clasp cannot slide.
+    void supportFaces(const Frame& f,std::vector<V>& points)const{
+        const double edge=.125*paper.thickness;
+        auto lift=[&](unsigned a,unsigned b,unsigned c){
+            V p=(points[a]+points[b]+points[c])/3.;
+            const double s=clip(1.-p.z/std::min(-.18,f.waist.z));
+            if(p.y<=0.||s<.15||s>.95)return;
+            const auto delta=p-f.waist*(1.-s);
+            const double seam=-1.21+2.08*((s-.011)/.909);
+            if(std::abs(std::atan2(delta.x,delta.y)-seam)>.58)return;
+            V hit=p;
+            if(contact(f,hit,{0.,1.,0.},edge)<=0.)return;
+            const double ma=pattern.vertices[a].mobile,mb=pattern.vertices[b].mobile,mc=pattern.vertices[c].mobile;
+            const double total=ma+mb+mc;
+            if(total<=0.)return;
+            const V step=(hit-p)*(3./total);
+            points[a]=points[a]+step*ma;points[b]=points[b]+step*mb;points[c]=points[c]+step*mc;
+        };
+        for(int panel:{0,2})for(int r=1;r<rows;++r)for(int i=1;i<cols;++i){
+            auto a=at(panel,i-1,r-1),b=at(panel,i,r-1),c=at(panel,i-1,r),d=at(panel,i,r);
+            // Both diagonals can occur under the two render subdivisions.
+            lift(a,b,c);lift(b,c,d);lift(a,b,d);lift(a,c,d);
+        }
+    }
     void elastic(bool reverse,double wet){
         constexpr double compliance[]={.000002,.000003,.000010,.00038,0.};
         for(size_t k=0;k<pattern.links.size();++k){
@@ -291,6 +318,7 @@ struct CourierMantle {
             weave(k<passes/2);
             if(k%4==3)project(f,pos);
         }
+        supportFaces(f,pos);
         for(size_t i=0;i<pos.size();++i)
             velocity[i]=bounded((pos[i]-predicted[i])/dt,1.75);
         last=f;++steps;
@@ -330,7 +358,7 @@ struct CourierMantle {
             display=pos;
             for(size_t i=0;i<pos.size();i++)
                 display[i]=display[i]+bounded(velocity[i]*clock,.008);
-            project(frame,display);
+            project(frame,display);supportFaces(frame,display);
         }
         shown=frame;stamp=time;return true;
     }

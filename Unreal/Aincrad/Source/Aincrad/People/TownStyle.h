@@ -30,19 +30,98 @@ inline double gauss(double q){return std::exp(-q*q);}
 // Head points are measured for each actor. The locomotion clip scale applies only to the body.
 inline double faceScale(const BodyPose&){return 1.;}
 inline V headPoint(const BodyPose& p,V local){return p.eyes+p.skull.world(local)*faceScale(p);}
+// The clip describes upper-arm centres, not the external shoulder surface.
+// Undo its measured rest pitch before placing landmarks from the upright
+// AF mannequin. Neither the card's head nor its collar uses the gait scale.
+struct ShoulderFrame {
+    const ShoulderProfile& fit;
+    const Dimensions& size;
+    Basis axes0;
+    V root,eye,pivot;
+    V rotor{};
+    double scalar=1.;
+    static Basis rest(){
+        auto axis=[](int i){
+            const auto* row=shoulderRest[i];return V{row[0],row[1],row[2]};
+        };
+        return {axis(0),axis(1),axis(2)};
+    }
+    ShoulderFrame(const BodyPose& p,Local id):fit(shouldersAF[int(id)]),size(dimensions[int(id)]),
+        axes0(p.chest.combine(rest())),root((p.shoulder[0]+p.shoulder[1])*.5){
+        eye=root+axes0.world({0.,fit.eyeForward,size.eyeZ-size.shoulderZ});
+        pivot=eye+axes0.world(joint());
+        const Basis r=axes0.inverse().combine(p.skull);
+        // One head-to-chest quaternion for the whole surface. Normalised
+        // rotation preserves girth where a blend of points would shrink it.
+        const double trace=1.+r.x.x+r.y.y+r.z.z;
+        if(trace>1.e-8){
+            scalar=.5*std::sqrt(trace);
+            rotor=V{r.y.z-r.z.y,r.z.x-r.x.z,r.x.y-r.y.x}/(4.*scalar);
+        }else{
+            const V axisX=r.x+V{1,0,0},axisY=r.y+V{0,1,0},axisZ=r.z+V{0,0,1};
+            const V axis=dot(axisX,axisX)>dot(axisY,axisY)?axisX:axisY;
+            rotor=unit(dot(axis,axis)>dot(axisZ,axisZ)?axis:axisZ);scalar=0.;
+        }
+    }
+    V joint()const{return {0.,fit.pivotY,fit.pivotZ};}
+    V world(V q)const{return root+axes0.world(q);}
+    void aim(BodyPose& p)const{
+        p.head=pivot;
+        p.eyes=pivot-p.skull.world(joint());
+        p.crown=p.eyes+p.skull.world({0.,-.063,size.crownZ-size.eyeZ});
+    }
+    // A jaw point remains rigid. Across the nape and below the chin,
+    // rotate the entire section about the same upper cervical pivot.
+    double neckShare(V local)const{
+        const double start=-fit.pivotZ*.78;
+        const double bottom=size.eyeZ-size.shoulderZ-fit.neck[3].height;
+        const double rear=smooth((-local.y-.009)/.029);
+        return rear*smooth((-local.z-start)/(bottom-start));
+    }
+    V transport(V v,double share)const{
+        const V r=rotor*(1.-share);
+        const double w=scalar+(1.-scalar)*share;
+        return axes0.world(v+cross(r,cross(r,v)+v*w)*(2./std::max(1.e-12,w*w+dot(r,r))));
+    }
+    V skin(const BodyPose& pose,V local)const{
+        const double share=neckShare(local);
+        const V centre=tailoring::between(headPoint(pose,joint()),pivot,share);
+        return centre+transport(local-joint(),share);
+    }
+    NeckSection sample(double h)const{
+        const auto& q=fit.neck;
+        const double f=std::clamp((q[0].height-h)*3./(q[0].height-q[3].height),0.,3.);
+        const int k=std::min(int(f),2);
+        const double u=f-k;
+        return {h,q[k].radiusX+(q[k+1].radiusX-q[k].radiusX)*u,
+            q[k].radiusY+(q[k+1].radiusY-q[k].radiusY)*u,
+            q[k].centreY+(q[k+1].centreY-q[k].centreY)*u};
+    }
+    V section(const BodyPose& p,double h,double x,double y)const{
+        const auto a=sample(h);
+        const V q{x*a.radiusX,y*a.radiusY+a.centreY-fit.eyeForward,h-(size.eyeZ-size.shoulderZ)};
+        return skin(p,q);
+    }
+    double slope(double x)const{
+        const double fraction=std::abs(x)/fit.halfSpan;
+        const double a=smooth((fraction-.32)/.23),b=smooth((fraction-.546)/.301);
+        return fit.inner+(fit.mid-fit.inner)*a+(fit.outer-fit.mid)*b;
+    }
+};
+inline void orientHead(BodyPose& p,Local id,Basis rotation){
+    p.skull=rotation;
+    ShoulderFrame(p,id).aim(p);
+}
 inline void stature(BodyPose& p,Local id,double yaw,double time){
     const auto& m=style(id);
     p.scale*=lady(id)?.937:.944;
     const V top=(p.shoulder[0]+p.shoulder[1])*.5;
-    const auto& ref=dimensions[int(id)];
     const double pitch[]={.059,.12,-.018,.123,.112,.086,.115,.206};
-    p.skull=axes(yaw+m.turn+.043*std::sin(time*1.17),pitch[int(id)]+.018*std::cos(.88*time+int(id)),m.tilt);
-    p.eyes=top+p.chest.z*ref.up+p.chest.y*ref.forward;
-    p.head=p.eyes+p.skull.world({0,-.061,-.077})*p.scale;
-    p.crown=p.eyes+p.skull.world({0,-.063,ref.crownZ-ref.eyeZ});
+    orientHead(p,id,axes(yaw+m.turn+.043*std::sin(time*1.17),pitch[int(id)]+.018*std::cos(.88*time+int(id)),m.tilt));
     p.neck=top+(p.chest.z*.024+p.chest.y*.015)*p.scale;
     for(int j:{0,1}){
-        const auto shift=(top-p.shoulder[j])*(lady(id)?.118:.072);
+        const auto radius=shouldersAF[int(id)].halfSpan;
+        const auto shift=top+unit(p.shoulder[j]-top)*radius-p.shoulder[j];
         p.shoulder[j]=p.shoulder[j]+shift;p.wrist[j]=p.wrist[j]+shift;p.elbow[j]=p.elbow[j]+shift;
     }
 }

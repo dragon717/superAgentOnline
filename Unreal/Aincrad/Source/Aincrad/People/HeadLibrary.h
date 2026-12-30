@@ -74,6 +74,7 @@ struct FaceBase {
         }
         const auto& part=detail[fine?0:1].face;
         const bool extend=continuousNeck(fine);
+        const ShoulderFrame bind(p,id);
         const auto start=uint32_t(mesh.vertices.size());
         mesh.vertices.reserve(start+part.points.size());
         afedit::Field af(proportions,control?&control->form:nullptr,int(id),&browSurface);
@@ -94,6 +95,13 @@ struct FaceBase {
             }
             v=v+V{delta.x,delta.y,delta.z};
             V point=headPoint(p,v*.001);
+            if(extend&&!q.kind&&v.z< -38.&&v.y< -12.){
+                const double weight=bind.neckShare(v*.001);
+                if(weight>0.){
+                    point=bind.skin(p,v*.001);
+                    n=p.skull.local(bind.transport(n,weight));
+                }
+            }
             if(blend>0.){
                 // Hide only the lower open seam inside the articulated neck.
                 const V neck=headPoint(p,{0,-.070,-.049});
@@ -195,6 +203,9 @@ struct ResidentHeads {
                 }
                 if(std::find(used.begin(),used.end(),false)!=used.end())return false;
                 lod.throat.read(lod.face,a.chin);
+                // Reject a broken AFH4 seam before replacing the active
+                // library. Never switch just one tier to an unrelated tube.
+                if(lod.throat.rim.empty())return false;
             }
             return true;
         }

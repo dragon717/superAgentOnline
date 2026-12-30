@@ -9,7 +9,6 @@ namespace ain::people::town {
 struct ResidentNeck {
     struct Site {uint16_t id;double x,y;};
     std::vector<Site> rim;
-    V centreMm{};
     static uint32_t key(uint16_t a,uint16_t b){
         return (uint32_t(std::min(a,b))<<16)|std::max(a,b);
     }
@@ -48,7 +47,6 @@ struct ResidentNeck {
         }
         const V centre=(hi+lo)*.5,radius=(hi-lo)*.5;
         if(radius.x<5.||radius.y<5.)return;
-        centreMm=centre;
         auto angle=[&](uint16_t i){
             const auto q=piece.points[i].point();
             return std::atan2((q.y-centre.y)/radius.y,(q.x-centre.x)/radius.x);
@@ -57,47 +55,54 @@ struct ResidentNeck {
         for(size_t i=0;i<ids.size();++i)
             if(!std::binary_search(exposed.begin(),exposed.end(),key(ids[i],ids[(i+1)%ids.size()])))return;
         rim.reserve(ids.size());
-        for(auto i:ids){auto a=angle(i);rim.push_back({i,std::cos(a),std::sin(a)});}
-    }
-    // The collar and skin use the same curve between skull and torso.
-    static V axis(const BodyPose& pose,V a,double t){
-        const V lower=pose.neck+pose.chest.world({0,.002,-.029})*pose.scale;
-        const double reach=std::clamp(dot(a-lower,pose.chest.z),.045,.21);
-        const V c1=a-pose.skull.z*(reach*.33),c2=lower+pose.chest.z*(reach*.30);
-        const double u=1.-t;
-        return a*(u*u*u)+c1*(3*t*u*u)+c2*(3*t*t*u)+lower*(t*t*t);
+        // A horizontal cut can cross consecutive triangles at virtually
+        // the same azimuth. Keep their order and assign a distinct arc to
+        // each original edge so no side of the first strip collapses.
+        std::vector<double> arc(ids.size()+1);
+        for(size_t i=0;i<ids.size();i++){
+            const V step=piece.points[ids[(i+1)%ids.size()]].point()-piece.points[ids[i]].point();
+            const V chord{step.x/radius.x,step.y/radius.y,step.z/std::max(radius.x,radius.y)};
+            arc[i+1]=arc[i]+std::max(.003,length(chord));
+        }
+        double offset=0.;
+        for(size_t i=0;i<ids.size();i++)
+            offset+=angle(ids[i])-2.*pi*arc[i]/arc.back();
+        offset/=double(ids.size());
+        for(size_t i=0;i<ids.size();i++){
+            const double a=offset+2.*pi*arc[i]/arc.back();
+            rim.push_back({ids[i],std::cos(a),std::sin(a)});
+        }
     }
     void extend(Mesh& mesh,uint32_t first,const BodyPose& pose,Local role,bool fine)const{
         if(rim.empty())return;
-        const auto& size=dimensions[int(role)];
+        const ShoulderFrame bind(pose,role);
         const uint32_t n=uint32_t(rim.size()),rings=fine?8u:6u;
         const auto added=uint32_t(mesh.vertices.size());
         auto index=[&](uint32_t row,uint32_t u){
             return row?added+(row-1)*n+u:first+rim[u].id;
         };
-        const V lower=pose.neck+pose.chest.world({0,.002,-.029})*pose.scale;
+        const auto* section=bind.fit.neck;
         mesh.vertices.reserve(added+rings*n);
         mesh.indices.reserve(mesh.indices.size()+6*n*rings);
         for(uint32_t j=1;j<=rings;++j){
             const double v=double(j)/rings;
+            const double under=smooth((v-.49)/.51);
+            const double h=section[0].height+(section[3].height-section[0].height)*v;
             for(uint32_t i=0;i<n;++i){
                 const Site& site=rim[i];
                 Vertex base=mesh.vertices[index(0,i)];
-                // Start at the actual posed ring, with its changes from AF
-                // and expression. End inside the shirt. Tangents follow the
-                // skull and chest, so turning does not slide either seam.
-                const V a=base.position;
-                const V radial={site.x*size.neckX,site.y*size.neckY,0};
-                const V finish=lower+pose.chest.world({radial.x*1.14,radial.y*1.12,0});
-                const double reach=std::clamp(dot(a-finish,pose.chest.z),.045,.21);
-                const V c1=a-pose.skull.z*(reach*.33)-pose.skull.world(radial)*.08;
-                const V c2=finish+pose.chest.z*(reach*.30)-pose.chest.world(radial)*.31;
-                const double u=1.-v;
-                const double scm=gauss((std::abs(site.x)-(.88-.58*v))/.18)*std::max(site.y,0.);
-                base.position=a*(u*u*u)+c1*(3*v*u*u)+c2*(3*v*v*u)+finish*(v*v*v)
-                              +pose.chest.world(radial)*(.20*scm*u*v);
-                base.normal=pose.chest.world({site.x,site.y,0});
-                base.color=tailoring::tint(base.color,.98+.05*v);
+                const V joint=bind.section(pose,h,site.x,site.y);
+                const V natural=bind.section(pose,section[0].height,site.x,site.y);
+                // Carry only the radial residual of the irregular cut.
+                // Copying its tangential offset would swap adjacent points
+                // on a tight ring during a compound tilt and turn.
+                const V direction=bind.axes0.world({site.x,site.y,0.});
+                const V correction=direction*dot(base.position-natural,direction);
+                const V seated=pose.neck+pose.chest.world({site.x*section[3].radiusX*1.21,
+                    site.y*section[3].radiusY*1.16,-.024*pose.scale});
+                base.position=tailoring::between(joint+correction*(1.-smooth(v/.66)),seated,under);
+                base.normal=direction;
+                base.color=tailoring::tint(base.color,.99+.04*v);
                 mesh.add(base);
             }
         }

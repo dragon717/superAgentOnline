@@ -37,7 +37,59 @@ static void inspectThroat(const town::FaceBase::Level& level,const Mesh& mesh,co
         if(i+n>=mesh.vertices.size())assert(dot(v.position-pose.neck,pose.chest.z)<-.01);
     }
 }
+// Measure the connected triangle strip in posed space, independently of
+// the animation weights. A plausible neutral pose can still pinch on a nod.
+struct CollarSweep {
+    size_t poses=0,triangles=0;
+    double minRatio=1.,maxRatio=1.,drift=0.;
+    void check(const town::FaceBase& model,town::Local id,const BodyPose& neutral,bool fine){
+        const auto& level=model.detail[fine?0:1];
+        const auto& rim=level.throat.rim;
+        const unsigned n=unsigned(rim.size()),first=unsigned(level.face.points.size());
+        const town::ShoulderFrame bind(neutral,id);
+        std::vector<double> reference;
+        Mesh mesh;
+        for(double yaw:{0.,.57,-.57,.97,-.97})for(double pitch:{0.,-.48,.38})for(double roll:{0.,-.16,.16}){
+            auto p=neutral;
+            town::orientHead(p,id,axes(yaw,pitch,roll));
+            drift=std::max(drift,length(town::headPoint(p,bind.joint())-bind.pivot));
+            mesh.clear();
+            model.apply(mesh,id,p,.75,.37,p.eyes+Y,0.,nullptr,fine);
+            auto at=[&](unsigned row,unsigned j){
+                const auto index=row?first+(row-1)*n+j:rim.at(j).id;
+                return mesh.vertices.at(index).position;
+            };
+            auto outward=[&](V a,V b,V c,unsigned j){
+                const V radial=bind.axes0.world({rim[j].x,rim[j].y,0.});
+                assert(dot(unit(cross(b-a,c-a)),radial)>.0);
+                ++triangles;
+            };
+            const size_t rows=(mesh.vertices.size()-first)/n;
+            for(unsigned row=0;row<=rows;++row){
+                V centre{};
+                for(unsigned j=0;j<n;++j)centre=centre+at(row,j)/n;
+                double area=0.;
+                for(unsigned j=0;j<n;++j){
+                    const unsigned next=(j+1)%n;
+                    const V a=at(row,j),b=at(row,next);
+                    area+=length(cross(a-centre,b-centre))*.5;
+                    if(!row)continue;
+                    const V u=at(row-1,j),v=at(row-1,next);
+                    assert(dot(u-a,bind.axes0.z)>0.);
+                    outward(u,a,b,j);outward(u,b,v,next);
+                }
+                if(reference.size()==row)reference.push_back(area);
+                assert(area>0.);
+                const double ratio=area/reference.at(row);
+                minRatio=std::min(minRatio,ratio);maxRatio=std::max(maxRatio,ratio);
+                assert(ratio>.95 && ratio<1.05);
+            }
+            ++poses;
+        }
+    }
+};
 int main(){
+    CollarSweep sweep;
     town::ResidentHeads heads;
     MotionLibrary library;
     auto art=readPerson("ResidentHeads"),clip=readPerson("Motion");
@@ -53,7 +105,8 @@ int main(){
         auto id=town::Local(i);
         const auto& ref=town::dimensions[i];
         auto b=library.sample(Motion::Idle,0,{},0,town::height(id),false);
-        town::stature(b,id,0,0);b.skull=axes(0.);
+        town::stature(b,id,0,0);
+        town::orientHead(b,id,axes(0.));
         const auto& shape=heads.models[i];
         assert(shape.ready());
         for(int level=0;level<2;level++){
@@ -76,8 +129,11 @@ int main(){
         for(int k=0;k<2;k++){
             Mesh face;shape.apply(face,id,b,0,0,{},0.,&s,k==0);
             inspectThroat(shape.detail[k],face,b);
+            sweep.check(shape,id,b,k==0);
             for(double yaw:{-.64,.53}){
-                auto turn=b;turn.skull=axes(yaw,-.13,.11);
+                auto turn=b;town::orientHead(turn,id,axes(yaw,-.13,.11));
+                assert(length(turn.head-b.head)<1.e-8);
+                assert(length(turn.eyes-turn.head)>0.075&&length(turn.eyes-b.eyes)>.022);
                 Mesh moved;shape.apply(moved,id,turn,1.6,.64,b.eyes+Y,0.,nullptr,k==0);
                 inspectThroat(shape.detail[k],moved,turn);
             }
@@ -131,5 +187,9 @@ int main(){
     }
     std::cout<<"Peak eye error "<<eyeError*1000<<" mm, max upright crown error "<<deviation*1000
              <<" mm, "<<fibres<<" guides, "<<branches<<" parented, including "<<flyaways<<" visible flyaways, maximum tip travel "<<largest<<" mm\n";
+    assert(sweep.poses==720 && sweep.drift<1.e-6);
+    std::cout<<"PASS "<<sweep.poses<<" articulated neck poses, "<<sweep.triangles
+        <<" outward triangles, area "<<sweep.minRatio<<".."<<sweep.maxRatio
+        <<", pivot drift mm "<<1000.*sweep.drift<<"\n";
     assert(eyeError<.0001 && deviation<.005 && largest<360.);
 }

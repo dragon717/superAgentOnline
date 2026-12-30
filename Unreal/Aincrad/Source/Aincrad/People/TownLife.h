@@ -145,10 +145,9 @@ struct Life {
             const auto previous=b.skull;
             auto dir=[&](V v){return wear::rotate(wear::rotate(v,up,-head),previous.x,lift);};
             b.skull={dir(previous.x),dir(previous.y),dir(previous.z)};
-            b.eyes=b.head+b.skull.world({0.,.061,.077})*s;
-            const auto& ref=dimensions[int(id)];
-            b.crown=b.eyes+b.skull.world({0,-.063,ref.crownZ-ref.eyeZ});
         }
+        // Recompose after both the torso turn and the independent gaze.
+        ShoulderFrame(b,id).aim(b);
         root=b.neck;rightward=b.chest.x;front=b.chest.y;up=b.chest.z;
     }
     void act(Motion move){

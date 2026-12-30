@@ -35,8 +35,7 @@ void portraitShot(Mesh& m,Person& actor,const town::ResidentHeads& heads,const C
     double yaw=.95*smooth((t-.33)/.39)-1.38*smooth((t-1.45)/.45)+.43*smooth((t-2.4)/.56);
     auto p=cast.clips.sample(Motion::Idle,0,{},0,town::height(id),false);
     town::stature(p,id,0.,0.);
-    p.skull=axes(yaw,.035,-.045*yaw);
-    p.eyes=p.head+p.skull.world({0.,.061,.077})*p.scale;
+    town::orientHead(p,id,axes(yaw,.035,-.045*yaw));
     portrait::State state;state.hairstyle(portrait::Soft);state.set(portrait::Wind,0);
     auto& cache=actor.hairFrame;
     town::Costume(m,p,id,t,true).make(&actor.mantle,cache.wind,cache.rain,&face);

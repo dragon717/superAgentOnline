@@ -14,13 +14,14 @@ struct Costume {
     bool fine;
     double scale;
     const Finish trim,outer,lining;
-    V throat{};
+    const ShoulderFrame bind;
     Costume(Mesh& dest,const BodyPose& pose,Local who,double stamp,bool detailed):
        cut{dest,pose,lady(who)?1:who==Local::Warden?0:2,detailed,pose.scale},
        p(pose),id(who),m(style(who)),time(stamp),fine(detailed),scale(pose.scale),
-       trim{afedit::workwear[int(who)]->trim,.40f,.54f},outer{m.coat,.75f},lining{m.shirt,.75f}{
-        throat=headPoint(p,{0.,-.085,-.124});
+       trim{afedit::workwear[int(who)]->trim,.40f,.54f},outer{m.coat,.75f},lining{m.shirt,.75f},bind(p,who){
         cut.bespoke=true;
+        cut.clavicle=bind.axes0;
+        cut.capHeight=bind.fit.outer+.008;
         cut.workwear=afedit::workwear[int(who)];
         cut.vambraces=who==Local::Scout||who==Local::Smith;
         cut.openRobe=who==Local::Bard;
@@ -171,9 +172,9 @@ struct Costume {
                 const double h=.771+.056*t-(.132+.128*row)*std::sin(pi*t);
                 return cloth(a,h,.056+.023*std::sin(pi*t));
             };
-            const int n=fine?18:9;
-            for(int i=0;i<n;++i)cut.rod(link(i/double(n)),link((i+1.)/n),.0038,trim);
-            if(fine)for(int i=1;i<n;i+=2)cut.pad(link(i/double(n)),p.chest,.006,.004,.005,trim,1.,6);
+            const int segments=fine?18:9;
+            for(int i=0;i<segments;++i)cut.rod(link(i/double(segments)),link((i+1.)/segments),.0038,trim);
+            if(fine)for(int i=1;i<segments;i+=2)cut.pad(link(i/double(segments)),p.chest,.006,.004,.005,trim,1.,6);
         }
     }
     double waistWidth()const{return lady(id)?.136:id==Local::Warden?.154:.168;}
@@ -188,7 +189,24 @@ struct Costume {
         const double fold=.006*std::sin(angle*9+3*t)*gauss((t-.14)/.32)+.0019*std::sin(angle*12+t*7)
                          +.0027*std::sin(t*41+angle*4)*chest+.0019*std::sin(angle*18+7*t)*smooth(t/.21);
         V local{x*(width+fold+air),y*(depth+fold+air),-.016*x*x*smooth((t-.69)/.27)};
-        return tailoring::between(p.waist,p.neck,t)+tailoring::between(p.pelvis.world(local),p.chest.world(local),f)*scale;
+        V result=tailoring::between(p.waist,p.neck,t)+tailoring::between(p.pelvis.world(local),p.chest.world(local),f)*scale;
+        // The courier has a separately simulated, measured shoulder
+        // yoke. Its shirt stays inside that support at all times.
+        if(t<=.49||id==Local::Courier)return result;
+        const double blend=smooth((t-.49)/.35);
+        const double turn=smooth((t-.786)/.214);
+        const auto& fit=bind.fit;
+        const double crest=fit.halfSpan+.016;
+        const double wx=crest+(fit.neck[3].radiusX+.011-crest)*turn;
+        const double wy=.094+(fit.neck[3].radiusY+.010-.094)*turn;
+        const double px=x*(wx+fold*.44+air*(1.-turn*.64));
+        const double py=y*(wy+fold*.53+air*(1.-turn*.48))+fit.neck[3].centreY;
+        const double edge=smooth((std::abs(px)-.71*fit.halfSpan)/(.39*fit.halfSpan));
+        const double rise=bind.slope(px)+.008-.014*y*y-.013*edge;
+        const double arc=std::max(0.,(.96-t)/.24);
+        const double drop=(.046+.029*y*y)*arc*arc;
+        const V goal=bind.world({px,py,rise-drop+air*(.23+.51*turn)});
+        return tailoring::between(result,goal,blend);
     }
     void collar(int n,bool loose){
         constexpr double tau=2*pi;
@@ -196,9 +214,6 @@ struct Costume {
         // The top follows the neck axis gently. The sewn lower edge belongs
         // to the chest. The inner return covers the seam from above.
         const auto& size=dimensions[int(id)];
-        const auto pivot=(p.shoulder[0]+p.shoulder[1])*.5;
-        const double low=dot(ResidentNeck::axis(p,throat,1.)-pivot,p.chest.z);
-        const double high=dot(throat-pivot,p.chest.z);
         const bool upright=id==Local::Warden||id==Local::Scout;
         const bool ivory=id==Local::Orchard||id==Local::Smith;
         const Finish facing=id==Local::Smith?Finish{0x642430,.75f}:ivory?Finish{0xe1cdb4,.73f}:
@@ -207,22 +222,17 @@ struct Costume {
         auto upperEdge=[&](double a,double t,double extra){
             const double x=std::sin(a),y=std::cos(a);
             const double notch=std::pow(std::max(0.,y),loose?5.:2.4);
-            const double stand=size.collarStand*(upright?.83:loose?.62:.57);
-            const double front=size.collarFront*(upright?.66:.23);
-            const double rise=stand+(front-stand)*notch;
-            const double depth=std::clamp((high-rise)/std::max(.064,high-low),.07,.97);
-            const double margin=(upright?.003:.0045)+extra;
-            const V aim=ResidentNeck::axis(p,throat,depth);
-            const V radial=p.chest.world({x*(size.neckX+margin),y*(size.neckY+margin+.002),0.});
-            const V target=aim+radial+p.chest.z*(rise-dot(aim-pivot,p.chest.z));
-            // Seat the lower fold on the shirt neckline, above the lapels.
-            const auto foot=cloth(a,.961,.008+extra);
+            const double rise=size.collarStand+(size.collarFront-size.collarStand)*notch;
+            const double margin=(upright?.007:loose?.009:.006)+extra;
+            const V neck=bind.section(p,rise,x,y);
+            const V target=neck+bind.axes0.world({x*margin,y*(margin+.002),0.});
+            const auto foot=cloth(a,.91,.004+extra);
             const double bulge=std::sin(pi*t)*(.003+.003*gauss(x/.52));
             return tailoring::between(foot,target,t)+p.chest.world({x*bulge,y*bulge,0.});
         };
         cut.cut(n,6,facing,[&](double u,double t){return upperEdge(u*tau,t,.003);});
         cut.cut(n,2,facing,[&](double u,double t){
-            return tailoring::between(upperEdge(u*tau,0.,.003),cloth(u*tau,.963,.0),t);
+            return tailoring::between(upperEdge(u*tau,0.,.003),cloth(u*tau,.91,.0),t);
         });
         if(id==Local::Potter || id==Local::Herbalist || id==Local::Bard){
             // One overfold travels around the back into the diagonal lapel.
@@ -275,7 +285,7 @@ struct Costume {
             for(double side:{-1.,1.}){
                 auto suspender=[&](double u,double t){
                     double a=side*(.385+.44*t+.073*(u-.5));
-                    return cloth(a,.641+.345*t,.018);
+                    return cloth(a,.641+.345*t,.005+.012*(1.-smooth((t-.16)/.74)));
                 };
                 cut.cut(4,17,leather,suspender,false);
                 auto buckle=suspender(.5,.078);
@@ -293,14 +303,15 @@ struct Costume {
                 auto strap=[&](double u,double t,double extra){
                     double f=crossed?1.36*t-.652:.585+.173*t;
                     const double a=pi-side*(f+.143*(u-.5));
-                    return cloth(a,.037+.908*t,.019+extra+(side>0.?0.:.005));
+                    return cloth(a,.037+.908*t,.005+extra+(side>0.?0.:.002));
                 };
                 cut.cut(4,21,rawhide,[&](double u,double t){return strap(u,t,.0);},false);
                 for(double edge:{.08,.92})cut.cut(1,18,cut.dark,[&](double u,double t){return strap(edge+.037*u,t,.003);},false);
                 auto shoulder=[&](double u,double t){
-                    const auto back=strap(u,1.,.0);
-                    const auto front=cloth(side*(.783+.091*(u-.5)),.946,.018);
-                    return tailoring::between(back,front,t)+p.chest.z*(.027*std::sin(t*pi)*scale);
+                    const double start=pi-side*((crossed?.708:.758)+.143*(u-.5));
+                    const double end=side*(.825+.073*(u-.5))+(side<0.?2.*pi:0.);
+                    const double lift=(.005+(side>0.?.0:.002))*(1.-t)+.005*t;
+                    return cloth(start+(end-start)*t,.945+.041*t-.051*std::sin(t*pi),lift);
                 };
                 cut.cut(4,9,rawhide,shoulder,false);
                 cut.pad(strap(.5,.056,.003),p.chest,.008,.004,.008,trim,1.,8);
@@ -434,8 +445,6 @@ struct Costume {
         }
     }
     void make(wear::CourierMantle* saved=nullptr,V wind={},double rain=0.,const FaceBase* owner=nullptr){
-        if(owner&&owner->continuousNeck(fine))
-            throat=headPoint(p,owner->detail[fine?0:1].throat.centreMm*.001);
         cut.dress();neck(owner);garment();
         if(id==Local::Bard)sash();
         if(id==Local::Herbalist)longSleeves();

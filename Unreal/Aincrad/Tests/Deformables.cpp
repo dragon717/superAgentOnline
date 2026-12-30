@@ -207,7 +207,7 @@ int main(int argc,char** argv){
             auto id=town::Local(i);
             if(mode=="quick"&&id!=town::Local::Courier)continue;
             auto b=poses.sample(Motion::Idle,0.,{},0.,town::height(id),false);
-            town::stature(b,id,0,0);b.skull=axes(0.);
+            town::stature(b,id,0,0);town::orientHead(b,id,axes(0.));
             for(int style:{portrait::Airy,portrait::Soft})for(bool gust:{true,false})
                 hair(heads.models[i],b,i,style,gust);
         }

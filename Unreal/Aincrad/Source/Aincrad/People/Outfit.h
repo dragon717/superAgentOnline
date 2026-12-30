@@ -29,7 +29,8 @@ struct Cutter {
     const af::garment::Workwear* workwear=nullptr;
     bool vambraces=false;
     bool openRobe=false,planted=false,drapedShoulder=false;
-    double groundZ=0.;
+    double groundZ=0.,capHeight=0.;
+    Basis clavicle{};
     // Tangents from the actual cut include pleats and folds. Average the duplicate UV seam.
     template<class F> void cut(int n,int m,Finish mat,F point,bool wrap=true){
         auto first=uint32_t(mesh.vertices.size());
@@ -674,13 +675,23 @@ struct Cutter {
                 Basis curve=orient(unit(between(fore,upper,q)),between(cuff.x,arm.x,q));
                 center=center+((p.neck-S)*(bespoke?.37:.50)-C.z*(.012*s))*smooth((t-1.80)/.52);
                 const V radial=curve.world({r*cos(a)*.96,r*sin(a)*(1+.085*sin(t*3)),0})*s;
-                if(workwear&&t>1.69){
-                    // Fold a rounded sleeve cap under the yoke. Its inner
-                    // end stays in the shirt as the forearm rises.
-                    const double weight=smooth((t-1.69)/.63);
-                    const V inner=p.neck+C.world({i?.082:-.082,.0,-.092})*s;
-                    const V anchor=between(center,inner,weight);
-                    return anchor+radial+C.z*(s*.046*std::sin(weight*pi));
+                if(workwear && t>1.56){
+                    // Sweep the same upper sleeve around the acromion and
+                    // into the yoke. Parallel transport keeps the material
+                    // angle continuous when the arm changes direction.
+                    const double v=sat((t-1.56)/.76),u=1.-v;
+                    const V in=clavicle.x*(i?-1.:1.);
+                    const V start=between(E,S,.56);
+                    const V high=S+clavicle.z*(capHeight-.027);
+                    const V end=between(S,(p.shoulder[0]+p.shoulder[1])*.5,.63)-clavicle.z*.012;
+                    const V centre=start*(u*u*u)+(high-in*.007)*(3.*u*u*v)+high*(3.*u*v*v)+end*(v*v*v);
+                    V tangent=unit(upper*(1.-smooth((v-.18)/.71))+in*smooth((v-.18)/.71));
+                    if(length(tangent)<.91)tangent=upper;
+                    const V spin=cross(upper,tangent);
+                    const V U=arm.x+cross(spin,arm.x)+cross(spin,cross(spin,arm.x))/std::max(1.e-6,1.+dot(upper,tangent));
+                    const Basis cap=orient(tangent,U);
+                    const double radius=std::max(.001,r+.004*std::sin(pi*v));
+                    return centre+cap.world({radius*cos(a)*.96,radius*sin(a)*(1.+.085*sin(t*3.)),0.})*s;
                 }
                 return center+radial;
             };
