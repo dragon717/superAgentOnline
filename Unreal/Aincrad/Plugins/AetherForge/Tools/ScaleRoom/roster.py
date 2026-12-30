@@ -27,21 +27,19 @@ def digest(p):
     with p.open('rb') as f:return hashlib.file_digest(f,'sha256').hexdigest()
 
 def revision(group):
-    required=[Path(__file__).resolve(),TOOLS/'Creatures/specimen.py']
+    sys.path.insert(0,str(TOOLS))
+    from native_inputs import sources
+    sys.path.pop(0)
+    required=[Path(__file__).resolve(),TOOLS/'native_inputs.py',TOOLS/'Creatures/specimen.py',CLAY/'scale_audit.py']
     if group=='travelers':
-        required.extend([HERE/'Travelers.cpp',TOOLS.parent/'CoreLib/include/af/Coat.h'])
-        required.extend(q for q in SRC.rglob('*.h') if 'Intermediate' not in q.parts)
-        required.extend([SRC/'Play/Draw.cpp',SRC/'Spatial/Space.cpp'])
+        required.extend(sources([HERE/'Travelers.cpp',SRC/'Play/Draw.cpp',SRC/'Spatial/Space.cpp'],
+                                [SRC,SRC/'Play']))
         required.extend(GAME/'Art/People'/(key+'.bin') for key in
                         ('AdaFace','AdaHair','SmithHair','Motion','Traveler0','Traveler1',
                          'Traveler0Left','Traveler0Right','Traveler1Left','Traveler1Right'))
     else:
-        required.extend((TOOLS/'Creatures').glob('*.py'))
-        required.append(TOOLS/'Creatures/ClothBake.cpp')
-        required.extend(SRC/'Wear'/f for f in ('Panel.h','Relax.h','Pattern.h','Protection.h'))
-        required.extend(SRC/'Deform'/f for f in ('NeDO.h','Weights.h'))
-        required.extend([SRC/'Spatial/Space.h',SRC/'Play/AF/TravelerCards.h',
-                         TOOLS.parent/'CoreLib/include/af/Coat.h'])
+        required.extend(p for p in (TOOLS/'Creatures').glob('*.py') if p.name!='game.py')
+        required.extend(sources([TOOLS/'Creatures/ClothBake.cpp'],[SRC]))
         required.extend(TOOLS/'Giants'/f for f in ('forms.py','cards.py'))
     h=hashlib.sha256()
     for path in sorted(set(required)):

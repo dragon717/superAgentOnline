@@ -32,18 +32,22 @@ def encode(obj):
 def signature():
     """Separate common dependencies from the eight literal card records."""
     common = sha256()
-    roots = (HERE, PLUGIN/'CoreLib', PLUGIN/'Examples', PLUGIN/'Tools/CharacterRoom', CLAY,
-             GAME/'Source/Aincrad/Play/AF', GAME/'Source/Aincrad/Wear', GAME/'Source/Aincrad/Deform',
-             CLAY.parent/'NeDO', GAME/'Validation/Atelier/Forms')
-    paths = [GAME/'Source/Aincrad/Spatial/Space.h', GAME/'Source/Aincrad/People/Performance.h',
-             *(GAME/'Source/Aincrad/Play'/name for name in
-               ('Breakage.h','Hands.h','LivingTree.h','Play.h','Water.h','WorldDestruction.h')),
-             PLUGIN/'Makefile', PLUGIN/'Tools/Character.cpp', *sorted((PLUGIN/'Tools').glob('*.h')),
-             GAME/'Art/People/Motion.bin', DIMENSIONS]
-    for root in roots:
-        paths.extend(sorted(p for p in root.rglob('*')
-                     if p.suffix in ('.py','.cpp','.h','.inl','.mm','.def') and p != SOURCE and p.is_file()))
-    for path in paths:
+    sys.path.insert(0,str(HERE.parent))
+    from native_inputs import sources
+    sys.path.pop(0)
+    src=GAME/'Source/Aincrad'
+    # The presentation tools, other character classes and their recipes
+    # share a repository, not a dependency on each other's output.
+    paths={HERE.parent/'native_inputs.py',PLUGIN/'Makefile',GAME/'Art/People/Motion.bin',DIMENSIONS}
+    for root in (HERE,PLUGIN/'Tools/CharacterRoom',CLAY,CLAY.parent/'NeDO',GAME/'Validation/Atelier/Forms'):
+        paths.update(root.rglob('*.py'))
+    paths.update(sources([*(PLUGIN/'CoreLib/src').glob('*.cpp'),PLUGIN/'Tools/Character.cpp'],
+                         [PLUGIN/'CoreLib/include',PLUGIN/'Examples',src/'Wear']))
+    paths.update(sources([CLAY/'ScaleCloth.cpp',HERE/'Reduce.cpp'],[src]))
+    # CharacterRoom/fields.py also reads this schema at run time.
+    paths.add(PLUGIN/'CoreLib/include/af/CharacterControls.def')
+    paths.discard(SOURCE)
+    for path in sorted(paths):
         common.update(path.relative_to(GAME).as_posix().encode()+b'\0')
         common.update(sha256(path.read_bytes()).digest())
     recipes = cards()

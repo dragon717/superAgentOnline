@@ -75,6 +75,33 @@ with (dst/name).open('rb') as before:
     before=snapshot()
     assert 'verified' in run()
     untouched(before,set())
+    # Only a boar's profile changes. This used to invalidate all eight
+    # residents and the three AF executables despite identical geometry.
+    boar=root/'Source/Aincrad/Play/AF/BoarCard.h'
+    originalBoar=boar.read_bytes()
+    boar.write_bytes(originalBoar+b'\n// Edit the independent M01 profile.\n')
+    assert 'verified' in run()
+    untouched(before,set())
+    boar.write_bytes(originalBoar)
+    # Checking both a direct and an included dependency prevents replacing
+    # the old directory scan with an incomplete list of files.
+    native = r"""
+import sys
+from pathlib import Path
+sys.path.insert(0,'Plugins/AetherForge/Tools/Residents')
+from cache import signature
+initial=signature()
+for item in ('Source/Aincrad/Wear/LayerContact.h',
+             'Source/Aincrad/Wear/A02/CourierPaper.inl',
+             'Plugins/AetherForge/CoreLib/include/af/CharacterControls.def'):
+    p=Path(item)
+    before=p.read_bytes()
+    p.write_bytes(before+b'\n')
+    assert signature()['common']!=initial['common'],item
+    p.write_bytes(before)
+assert signature()==initial
+"""
+    subprocess.run([sys.executable,'-B','-c',native],cwd=root,env=env,check=True)
     card=root/CARDS
     original=card.read_text()
     part=original.index('AF_CARD(1, "A02"')
@@ -108,7 +135,7 @@ with (dst/name).open('rb') as before:
                    cwd=root,env=env,check=True)
     for key,value in expected.items():
         assert digest(root/'reference/AF'/key)==value,key
-    print('PASS cold, warm, one card, concurrent repair, AFH4, full authoring parity (51 files)')
+    print('PASS cold, warm, separate animal, included headers, one card, concurrent repair, AFH4, full authoring parity (51 files)')
 
 if __name__=='__main__':
     if not __debug__:

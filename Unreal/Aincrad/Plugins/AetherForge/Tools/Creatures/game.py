@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import struct
+import sys
 import tempfile
 import time
 import zlib
@@ -22,10 +23,11 @@ HEADER=struct.Struct('<4s10I4f')
 
 
 def recipe_key():
-    paths=[*HERE.glob('*.py'),HERE/'ClothBake.cpp',HERE.parent/'Giants/forms.py',
-           HERE.parent/'Giants/cards.py',SRC/'Play/AF/TravelerCards.h',
-           HERE.parents[1]/'CoreLib/include/af/Coat.h',
-           SRC/'Spatial/Space.h',*(SRC/'Wear').glob('*.h'),*(SRC/'Deform').glob('*.h')]
+    sys.path.insert(0,str(HERE.parent))
+    from native_inputs import sources
+    sys.path.pop(0)
+    paths=[*HERE.glob('*.py'),HERE.parent/'Giants/forms.py',HERE.parent/'Giants/cards.py',
+           HERE.parent/'native_inputs.py',*sources([HERE/'ClothBake.cpp'],[SRC])]
     h=sha256()
     for p in sorted(set(paths)):
         h.update(p.relative_to(ROOT).as_posix().encode()+b'\0'+sha256(p.read_bytes()).digest())
