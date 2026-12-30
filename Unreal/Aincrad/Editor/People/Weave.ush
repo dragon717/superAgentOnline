@@ -1,0 +1,78 @@
+// Tr is measured on the sewing line, Fabric is (finish, absorbed rain).
+// Return pigment gain, change in roughness and two tangent-space slopes.
+float k=floor(Fabric.x+.5f);
+if(k<.5f)return float4(1.f,0.f,0.f,0.f);
+float wet=saturate(Fabric.y);
+float2 d=fwidth(Tr);
+float pixel=max(d.x,d.y);
+float fine=1.f-smoothstep(.00014f,.00046f,pixel);
+float yarn=1.f-smoothstep(.00036f,.0014f,pixel);
+float pile=1.f-smoothstep(.0019f,.009f,pixel);
+// Irregular bundles of fibres at a larger scale than individual threads.
+// Interpolate between four yarn cells without a repeating line pattern.
+float2 cell=Tr*(k==5.f?float2(146.f,124.f):float2(243.f,126.f));
+float2 grid=floor(cell),f=cell-grid;
+f=f*f*(3.f-2.f*f);
+float4 seed=dot(grid,float2(.21317f,.53269f))+float4(0.f,.21317f,.53269f,.74586f);
+seed-=floor(seed);
+seed*=seed+31.73f;
+seed*=seed+seed;
+seed-=floor(seed);
+float2 pair=seed.xz+(seed.yw-seed.xz)*f.x;
+float fleck=2.f*(pair.x+(pair.y-pair.x)*f.y)-1.f;
+float tuft=(k==5.f?.068f:k==3.f?.055f:k==1.f?.033f:.019f)*fleck*pile;
+float gain=1.f+tuft,rough=-tuft*.61f;
+float2 slope=tuft*float2(.53f,-.37f);
+if(yarn>0.f){
+    float warp=sin(Tr.x*6997.f+1.32f*fleck+.39f*sin(Tr.y*112.f));
+    float fill=sin(Tr.y*5937.f+.95f*fleck);
+    float slub=sin(2750.f*Tr.x+3.7f*fleck)*yarn;
+    if(k==1.f){
+        // Plain weave alternates the exposed thread at each crossing.
+        gain+=.058f*warp*fill*fine;
+        slope+=.046f*float2(warp,fill)*fine;
+    }else if(k==2.f){
+        float ridge=sin((Tr.x+.71f*Tr.y)*2830.f+.87f*fleck)*yarn;
+        gain+=.021f*ridge;
+        slope+=.053f*float2(ridge,.75f*ridge);
+    }else if(k==3.f){
+        gain+=.028f*slub;
+        slope+=.047f*float2(warp,fill)*fine;
+    }else if(k==4.f||k==6.f||k==7.f){
+        // Satin floats catch light along the length of the warp.
+        float glint=sin(4301.f*Tr.x+.89f*fill+.44f*fleck)*fine;
+        gain+=.023f*glint;
+        rough-=.043f*glint;
+        slope+=float2(.083f*glint+.013f*slub,.012f*fill*fine);
+        if(k==6.f)gain+=.054f*sin(2630.f*Tr.x+731.f*Tr.y)*yarn;
+    }else if(k==5.f){
+        float pores=sin(4354.f*Tr.y+1.89f*warp)*cos(5211.f*Tr.x+1.55f*fill)*fine;
+        gain+=.08f*pores;
+        slope+=float2(.092f*pores,.063f*fill*fine);
+        rough+=.092f*pores;
+    }else if(k==8.f){
+        float brush=sin(5392.f*Tr.y+.65f*fleck)*fine;
+        slope.y+=.029f*brush;
+        rough+=.037f*brush;
+    }
+}
+if(k==7.f){
+    float x=Tr.x*98.f+1.27f*sin(43.f*Tr.y);
+    float y=Tr.y*68.f+.58f*cos(x);
+    float damask=sin(x)*sin(y)+.46f*cos(2.f*y+x);
+    float motif=(smoothstep(.26f,.68f,damask)-.21f)*pile;
+    gain+=.122f*motif;
+    rough-=.144f*motif;
+    slope+=float2(.017f*motif,-.026f*motif);
+}else if(k==5.f){
+    float patina=sin(56.f*Tr.x+7.f*Tr.y+.61f*sin(77.f*Tr.y))*
+                 cos(48.f*Tr.y+12.f*Tr.x+.31f*fleck);
+    gain+=.059f*patina;
+    rough+=.061f*patina;
+}else if(k==9.f){
+    float grain=sin(526.f*Tr.x+3.f*sin(81.f*Tr.x+7.f*Tr.y)+.49f*fleck);
+    gain+=.049f*grain*pile;
+    slope.x+=.027f*grain*pile;
+}
+float absorb=k==5.f?.14f:k>=8.f?.018f:k==6.f?.044f:.22f;
+return float4(gain*(1.f-absorb*wet),rough-wet*(.074f+.53f*absorb),slope);

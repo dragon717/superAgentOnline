@@ -12,9 +12,10 @@ struct CourierDress {
     const a02::Trim trim;
     const double scale;
     using Finish=tailoring::Finish;
+    using Fibre=ClothFinish;
     using Mark=a02::Mark;
-    const Finish wool{a02::Trim::merlot,.87f},inside{0x63281e,.92f},
-                 binding{a02::Trim::antique,.56f,.27f},thread{a02::Trim::honey,.54f,.13f};
+    const Finish wool{a02::Trim::merlot,.87f,0,Fibre::Wool},inside{0x63281e,.82f,0,Fibre::Twill},
+                 binding{a02::Trim::antique,.56f,.27f,Fibre::Braid},thread{a02::Trim::honey,.54f,.13f,Fibre::Braid};
     CourierDress(tailoring::Cutter& c,const wear::CourierMantle& cloth):
         tool(c),mantle(cloth),trim(cloth.paper),scale(cloth.shown.scale){}
     struct Track {V p,n;double width;};
@@ -45,6 +46,7 @@ struct CourierDress {
                 mesh.add({cur.p+cur.n*height,cur.n,arc,.5*width,mat.rgb,mat.rough,mat.metal});
             }
             mesh.add({cur.p+half,unit(cur.n+side*rim),arc,width,mat.rgb,mat.rough,mat.metal});
+            for(size_t j=id;j<mesh.vertices.size();++j)tool.finish(mesh.vertices[j],mat);
             const uint32_t run=raised?3:2;
             if(k)for(uint32_t j=id;j<id+run-1;j++)mesh.quad(j-run,j,j+1,j+1-run);
             prev=cur;cur=next;
@@ -75,7 +77,7 @@ struct CourierDress {
                 q.y+=weight*std::cos(u*pi*.5)*(trim.cut.rear(panelId)?-.004:.26*axis.y);
                 return world(q);
             };
-            Finish facing=fold?wool:Finish{a02::Trim::ivory,.78f};
+            Finish facing=fold?wool:Finish{a02::Trim::ivory,.78f,0,Fibre::Plain};
             const auto first=tool.mesh.vertices.size();
             const int rows=tool.fine?12:7;
             tool.cut(n,rows,facing,[&](double u,double v){

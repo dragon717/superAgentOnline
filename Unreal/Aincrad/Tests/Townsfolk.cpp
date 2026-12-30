@@ -277,11 +277,60 @@ static void contactMeshes(const Cast& cast,const town::ResidentHeads& heads,int 
     }
 }
 
+// Material names survive to referenced vertices in the single resident
+// section. A change of weather cannot recolour the skin or change the cut.
+static void checkFinishes(const Cast& cast,const town::ResidentHeads& heads){
+    using F=ClothFinish;
+    std::array<size_t,unsigned(F::Glaze)+1> total{};
+    static_assert(sizeof(Vertex)==80);
+    auto controls=portrait::Controls::field();
+    for(int i=0;i<8;++i){
+        const auto id=town::Local(i);
+        const auto& head=heads.models[i];
+        for(bool fine:{false,true}){
+            Person person;person.hairFrame.rain=.6;
+            const auto field=[&]{
+                town::perform(cast,person,head,id,{},0.,.81,.81,Motion::Idle,{0.,1.88,1.56},fine,&controls.actors[i]);
+            };
+            field();
+            auto& mesh=person.parts[Fabric];
+            auto counts=decltype(total){};
+            for(auto index:mesh.indices){
+                const auto& v=mesh.vertices[index];
+                auto k=unsigned(v.finish);
+                assert(k<counts.size());
+                if(v.surface!=SurfaceGroup::Cloth)assert(v.finish==F::None);
+                if(v.finish==F::None)assert(!v.damp);
+                if(v.finish==F::Plain||v.finish==F::Twill||v.finish==F::Satin||
+                    v.finish==F::Wool||v.finish==F::Brocade)assert(v.damp==153);
+                ++counts[k];++total[k];
+            }
+            assert(counts[unsigned(F::Twill)]&&counts[unsigned(F::Leather)]&&counts[unsigned(F::Metal)]);
+            if(i==1||i==3||i==6)assert(counts[unsigned(F::Wool)]);
+            if(i==2||i==7)assert(counts[unsigned(F::Satin)]);
+            if(i==7)assert(counts[unsigned(F::Brocade)]&&counts[unsigned(F::Timber)]);
+            const auto painted=mesh.vertices;
+            controls.actors[i].value[portrait::Pigment]=0;
+            field();
+            assert(painted.size()==mesh.vertices.size());
+            for(auto k:mesh.indices){
+                const auto& v=mesh.vertices[k];
+                assert(v.finish==F::None&&!v.damp);
+                assert(length(v.position-painted[k].position)<1.e-8);
+            }
+            controls.actors[i].value[portrait::Pigment]=100;
+        }
+    }
+    for(auto amount:total)assert(amount>0);
+    std::cout<<"PASS "<<total.size()-1<<" surface finishes, rain and clay on both levels of eight residents\n";
+}
+
 int main(int argc,char** argv){
     Cast cast;
     assert(cast.load([](const char* name,auto& asset){return openModel(name,asset);}));
     town::ResidentHeads heads;assert(openModel("ResidentHeads",heads));
     if(argc==3&&std::string(argv[1])=="--contacts"){contactMeshes(cast,heads,std::stoi(argv[2]));return 0;}
+    if(argc==2&&std::string(argv[1])=="--finishes")checkFinishes(cast,heads);
     if(argc==2&&std::string(argv[1])=="--panels")checkPanels(cast,heads);
     if(argc==2&&std::string(argv[1])=="--fittings")FittingChecks{}.run(cast,heads);
     if(argc==2&&std::string(argv[1])=="--levels")checkMovingLevels(cast,heads);

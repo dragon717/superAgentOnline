@@ -6,6 +6,7 @@ namespace ain::people::town {
 // cards are in millimetres. Sample the finished stitch lines in metres.
 struct Bodice {
     using Finish=tailoring::Finish;
+    using Fibre=ClothFinish;
     using Cutter=tailoring::Cutter;
     Cutter& cut;
     const BodyPose& p;
@@ -112,6 +113,7 @@ struct Bodice {
         cut.pad(clasp+bind.axes0.y*.004,bind.axes0,.008,.004,.008,under,1.,8);
     }
     void pointCollar(Finish linen,Finish shadow,Finish trim,bool lace){
+        linen.fibre=shadow.fibre=Fibre::Plain;
         const auto& size=bind.size;
         const int count=cut.fine?18:10;
         auto fold=[&](double side,double u,double v){
@@ -155,6 +157,8 @@ struct Bodice {
         }
     }
     void vest(Finish dye,Finish trim,Finish binding){
+        dye.fibre=cut.openRobe?Fibre::Brocade:Fibre::Twill;
+        binding.fibre=Fibre::Braid;
         const int n=cut.fine?12:10,m=cut.fine?16:12;
         const double shoulderWidth=length(shoulder(1.,1.,1.)-shoulder(1.,1.,throat));
         const double facing=std::clamp(.001*paper.facing/shoulderWidth,.057,.22);
@@ -180,7 +184,7 @@ struct Bodice {
             return q+bias;
         };
         for(double side:{-1.,1.})for(double face:{-1.,1.}){
-            const auto finish=face<0.?Finish{tailoring::tint(dye.rgb,.93),dye.rough}:dye;
+            const auto finish=face<0.?Finish{tailoring::tint(dye.rgb,.93),dye.rough,dye.metal,dye.fibre}:dye;
             cut.cut(n,m,finish,[&](double u,double v){return point(side,face,u,v,0.);},false);
             auto path=[&](double u,double v,double air){return point(side,face,u,v,air);};
             // Front fold or centre-back seam and the shaped facing at the armhole.
@@ -211,6 +215,7 @@ struct Bodice {
         for(double h:{-.084,1.084})cut.rod(back(-.15,h,.013),back(.15,h,.013),.0024,trim);
     }
     void wrapNeck(Finish outer,Finish inner,Finish gold){
+        outer.fibre=Fibre::Twill;inner.fibre=Fibre::Plain;
         auto edge=[&](double side,double u,double v,double air){
             const double arc=.378-.772*std::pow(v,1.11)+.155*(u-.5);
             const double x=side*arc;
@@ -272,7 +277,8 @@ struct Bodice {
                         else{
                             const double shade=1.+.014*std::sin(18.*u+row*.56);
                             index=mesh.add({location,{},u*.245,.39*double(row)/top,
-                                tailoring::tint(paper.sleeve,shade),.78f});
+                                tailoring::tint(paper.sleeve,shade),cut.wool.rough});
+                            cut.finish(mesh.vertices.back(),cut.wool);
                         }
                         if(!j&&column==0)centre[part][row]=index;
                         if(!part&&row==top)shoulderSeam[column]=index;

@@ -11,7 +11,7 @@ struct VOut {
     float4 p [[position]];
     float3 n;
     float value;
-    float dist;float3 uv;float4 pigment;
+    float dist;float3 uv;float4 pigment;float3 location;
 };
 struct Surface { float4 normal [[color(0)]]; float depth [[color(1)]];float4 reflectance [[color(2)]]; };
 vertex VOut castView(uint i [[vertex_id]],const device Point* points [[buffer(0)]],constant View& v [[buffer(1)]]){
@@ -20,7 +20,7 @@ vertex VOut castView(uint i [[vertex_id]],const device Point* points [[buffer(0)
     float z=mix((d-.015f)/36.f,d*1.0004002f-.015006f,v.forward.w);
     VOut o;
     o.p=float4(dot(q,v.right.xyz)/v.right.w,dot(q,v.up.xyz)/v.up.w,z,w);
-    o.uv=x.attributes.xyz; o.n=x.n.xyz;
+    o.uv=x.attributes.xyz; o.n=x.n.xyz;o.location=x.p.xyz;
     o.dist=d;o.value=x.p.w;
     uint rgb=uint(max(0.f,x.attributes.w));
     float3 linear=float3((rgb>>16)&255u,(rgb>>8)&255u,rgb&255u)*(1.f/255.f);
@@ -36,7 +36,7 @@ float2 readSource(uint2 coord,uint4 map,device const uchar* bytes){
     return float2(bytes[p],bytes[p+1])*(1.f/255.f);
 }
 float2 sampleSource(float3 uv,device const uint4* data){
-    if(uv.z<-.5f)return float2(1.f); // analytic resident eye, no atlas lookup
+    if(uv.z<-.5f)return float2(1.f); // analytic eye or resident textile
     auto m=data[uint(round(uv.z))];
     if(!m.x) return float2(1.f,1.f);
     float2 coord=fract(uv.xy)*float2(m.yz)-0.5f;
@@ -45,6 +45,9 @@ float2 sampleSource(float3 uv,device const uint4* data){
     float2 f=fract(coord);
     return mix(mix(readSource(at,m,bytes),readSource(at+uint2(1,0),m,bytes),f.x),
                mix(readSource(at+uint2(0,1),m,bytes),readSource(at+1,m,bytes),f.x),f.y);
+}
+inline float4 woven(float2 Tr,float2 Fabric){
+    return float4(1.f,0.f,0.f,0.f); // AF_WEAVE
 }
 fragment Surface clay(VOut o [[stage_in]],device const uint4* data [[buffer(0)]]){
     float2 map=sampleSource(o.uv,data);
@@ -67,7 +70,22 @@ fragment Surface clay(VOut o [[stage_in]],device const uint4* data [[buffer(0)]]
         o.pigment.rgb*=1.f+response;
         s.normal.xyz=normalize(s.normal.xyz+response*float3(.42f,.09f,.065f));
     }
-    if(o.uv.z<-.5f){
+    if(o.uv.z< -1.5f){
+        const float code=-o.uv.z-1.f,kind=floor(code+.5f);
+        const float4 grain=woven(o.uv.xy,float2(kind,4.f*(code-kind)));
+        o.pigment.rgb*=pow(max(.03f,grain.x),1.f/2.18f);
+        o.pigment.a=clamp(o.pigment.a+grain.y,.10f,.98f);
+        float3 dx=dfdx(o.location),dy=dfdy(o.location);
+        float2 u=dfdx(o.uv.xy),v=dfdy(o.uv.xy);
+        float det=u.x*v.y-u.y*v.x;
+        if(abs(det)>1.e-17f){
+            const float3 tu=dx*v.y-dy*u.y,tv=dy*u.x-dx*v.x;
+            const float3 n=s.normal.xyz;
+            const float3 a=tu-n*dot(n,tu),b=tv-n*dot(n,tv);
+            s.normal.xyz=normalize(n+sign(det)*(a*rsqrt(max(1.e-27f,dot(a,a)))*grain.z+
+                b*rsqrt(max(1.e-27f,dot(b,b)))*grain.w));
+        }
+    }else if(o.uv.z<-.5f){
         // Use the same iris-local coordinates as Editor/People/build_resident_finish.py.
         // The fitting room stores base colour in sRGB until the lighting pass.
         const float2 q=o.uv.xy;
@@ -83,7 +101,7 @@ fragment Surface clay(VOut o [[stage_in]],device const uint4* data [[buffer(0)]]
         o.pigment.rgb=pow(mix(white,dye,iris),float3(1.f/2.18f));
         o.pigment.a=.51f; // dielectric
     }
-    float textile=smoothstep(.68f,.9f,o.pigment.a)*float(o.uv.z<.5f);
+    float textile=smoothstep(.68f,.9f,o.pigment.a)*float(o.uv.z>-.5f && o.uv.z<.5f);
     float weave=.033f*cos(904.f*o.uv.x)*cos(829.f*o.uv.y)+.016f*cos(672.f*(o.uv.x+.68f*o.uv.y));
     o.pigment.rgb*=1.f+weave*textile;
     if(o.pigment.a<.01f)o.pigment.a=.798f;
@@ -202,7 +220,7 @@ inline float3 tone(texture2d<float,access::read> pigment,uint2 xy,constant View&
     float4 textile=pigment.read(xy);
     if(textile.w<.087f)return saturate(textile.rgb+.089f);
     float gloss=1.f-textile.w;
-    float metal=1.-smoothstep(.34f,.53f,textile.w);
+    float metal=value.w<-.5f?saturate(-value.w-1.f):1.-smoothstep(.34f,.53f,textile.w);
     float3 reflect=pow(max(textile.xyz,float3(.017f)),float3(2.18f));
     float3 cold=float3(.71f,.846f,1.08f),warm=float3(1.064f,.99f,.898f);
     float3 irradiance=.175f+.14f*sky*cold+.199f*fill*cold+.877f*key*warm+rim*float3(.27f,.312f,.39f);

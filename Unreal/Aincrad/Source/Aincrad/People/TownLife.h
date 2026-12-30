@@ -19,7 +19,7 @@ struct Life {
     double s;
     V root,rightward,front,up;
     tailoring::Cutter tool;
-    const Finish dark{0x372326,.56f},wood{0x88482b,.61f},pale{0xe8cba0},gold{0xd2a05d,.32f,.73f},
+    const Finish dark{0x372326,.56f},wood{0x88482b,.61f,0,ClothFinish::Timber},pale{0xe8cba0},gold{0xd2a05d,.32f,.73f},
                  bronze{0x885333,.41f,.61f},black{0x1e242e,.42f,.58f},silver{0xbecad5,.34f,.75f};
     double mood=.3,pulse=.0,observation=0.;
     Form forms[2]{Form::Sword,Form::Sword};
@@ -396,7 +396,7 @@ struct Life {
     }
     void ceramic(){
         const V c=ceramicBase;
-        const Finish clay{0xcc8656,.49f},glaze{0x223b79,.237f,.1f};
+        const Finish clay{0xcc8656,.49f,0,ClothFinish::Glaze},glaze{0x223b79,.237f,.1f,ClothFinish::Glaze};
         const int n=fine?40:20;
         lathe(c,b.chest,n,{{.001,.0},{.048,.0},{.052,.009},{.049,.014},{.076,.038},{.084,.067},
                  {.083,.09},{.073,.113},{.057,.122},{.058,.135}},clay);
@@ -432,7 +432,7 @@ struct Life {
     void herbs(){
         const V bottle=bottleBase;
         lathe(bottle,b.chest,16,{{.013,.009},{.014,-.015},{.031,-.031},{.037,-.046},{.033,-.069},
-              {.022,-.076},{.003,-.077}},Finish{0x8bdac2,.29f,.16f});
+              {.022,-.076},{.003,-.077}},Finish{0x8bdac2,.29f,.16f,ClothFinish::Glaze});
         lathe(bottle,b.chest,16,{{.011,.024},{.013,.024},{.013,.012},{.017,.008}},wood);
         lathe(bottle,b.chest,16,{{.016,.009},{.017,.003}},gold);
         tool.pad(bottle+front*.032-up*.049,b.chest,.011,.005,.013,pale,.51);
@@ -493,11 +493,11 @@ struct Life {
             return B(std::cos(a)*(.148*f+air),h,.182*std::sin(a));
         };
         int n=fine?48:24;
-        tool.cut(n,11,{0x71341f,.54f},[&](double u,double v){
+        tool.cut(n,11,{0x71341f,.54f,0,ClothFinish::Timber},[&](double u,double v){
             V plate=shell(u*2*pi,.041,0.);
             return tailoring::between(body-base.y*.079,plate,std::sin(v*pi*.5))+base.y*(.015*std::sin(v*2*pi));
         });
-        tool.cut(n,8,{0xc5924d,.58f},[&](double u,double v){
+        tool.cut(n,8,{0xc5924d,.58f,0,ClothFinish::Timber},[&](double u,double v){
             double q=2*pi*u;V edge=shell(q,.066,0.);
             return tailoring::between(B(0,.072,0),edge,.0005+.9995*v);
         });

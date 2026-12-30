@@ -86,6 +86,7 @@ struct FResidentScene {
             a.Color=FLinearColor::FromSRGBColor(rgb).ToFColor(false);
             a.UV0=FVector2D(v.u,v.v);a.UV1=FVector2D(double(v.rough),double(v.metal));
             a.UV2=FVector2D(static_cast<uint8>(v.surface),.01*v.response);
+            a.UV3=FVector2D(static_cast<uint8>(v.finish),v.damp/255.);
             a.Tangent=FProcMeshTangent(FVector::ZeroVector,false);
             section.SectionLocalBox+=a.Position;verts.Add(a);
         }

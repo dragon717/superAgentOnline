@@ -16,6 +16,9 @@ g.start('M_ResidentField',True)
 uv=node('TextureCoordinate')
 props=node('TextureCoordinate',coordinate_index=1)
 kind=node('TextureCoordinate',coordinate_index=2)
+fabric=node('TextureCoordinate',coordinate_index=3)
+grain=custom((here/'Weave.ush').read_text(encoding='utf-8'),dict(Tr=uv,Fabric=fabric),4)
+setout(custom('return normalize(float3(Grain.zw,1.));',dict(Grain=grain)),'NORMAL')
 finish=param('FieldFinish')
 sun=param('FieldSun')
 edge=param('FieldEdge')
@@ -23,12 +26,7 @@ edge=param('FieldEdge')
 # UV0 is cloth distance in metres, iris-local XY, or octahedral fibre direction.
 base=custom('''
 float k=Style.x;
-if(k<.5) {
-    float flux=sin(Tr.x*3100.+sin(Tr.y*119.))*cos(Tr.y*2540.);
-    float coarse=sin(Tr.y*228.+sin(Tr.x*190.))*sin(Tr.x*168.);
-    float fade=saturate(1.-length(fwidth(Tr))*195.);
-    return Dye*(1.+(1.-Props.y)*(flux*.16*fade+coarse*.075));
-}
+if(k<.5)return Dye*Grain.x;
 if (k<1.5) return Dye*float3(.89,.837,.81);
 if (k<2.5) {
     // Analytic iris coverage remains smooth at both mesh resolutions.
@@ -48,25 +46,32 @@ if (k<2.5) {
 if (k<3.5) return Dye*.72;
 if (k<4.5) return Dye*.88;
 return Dye;
-''',dict(Dye=node('VertexColor'),Tr=uv,Style=kind,Props=props))
+''',dict(Dye=node('VertexColor'),Tr=uv,Style=kind,Grain=grain))
 ao=custom('return saturate(1.-(Style.x>0.5?.10:.02)*K.z);',dict(Style=kind,K=finish),1)
 # Consume the shared colour transform once, after the local pigment model.
 graded=env.scene_base(base,ao,1.,param,g.uv1(1))
 setout(graded,'BASE_COLOR')
 setout(custom('''float v=2.*K.x-1.;
-float raw=Props.x;
-return clamp(lerp(raw,v<0.?.12:.97,abs(v)),.08,1.);''',dict(K=finish,Props=props),1),'ROUGHNESS')
+float raw=saturate(Props.x+Grain.y);
+return clamp(lerp(raw,v<0.?.12:.97,abs(v)),.08,1.);''',dict(K=finish,Props=props,Grain=grain),1),'ROUGHNESS')
 setout(g.uv1(1),'METALLIC')
 setout(custom('''float k=Style.x;
-float spec=k<.5?.47:k<1.5?.22:k<2.5?.24:k<3.5?.055:k<4.5?.11*Style.y:.29;
-return saturate(spec*Knob.y);''',dict(Style=kind,Knob=finish),1),'SPECULAR')
+float cloth=Fabric.x<.5?.43:Fabric.x<3.5?.28:Fabric.x<4.5?.49:Fabric.x<5.5?.35:.48;
+float spec=k<.5?cloth:k<1.5?.22:k<2.5?.24:k<3.5?.055:k<4.5?.11*Style.y:.29;
+return saturate(spec*Knob.y);''',dict(Style=kind,Knob=finish,Fabric=fabric),1),'SPECULAR')
 setout(custom('''float k=Style.x;
 float3 n=normalize(N);float3 h=normalize(Sun.xyz+V+.0001);
 float back=saturate(dot(n,-Sun.xyz)*.72+.28);
 float incidence=saturate(dot(n,Sun.xyz));
 float facing=saturate(dot(n,V));
 float rim=Edge.x*pow(1.-facing,2.4)*back;
-if (k<.5 || k>4.5) return Dye*.035+rim*float3(.085,.113,.14);
+if(k<.5){
+    float f=floor(Fabric.x+.5);
+    float fuzz=f==3.?.135:f==1.?.071:f==2.?.054:f==7.?.081:f==4.?.108:0.;
+    float grazing=pow(1.-facing,3.)*(.22+.78*incidence)*fuzz*(1.-.55*Fabric.y);
+    return Dye*.026+sqrt(max(Dye,.0))*grazing*K.y+rim*float3(.085,.113,.14);
+}
+if(k>4.5)return Dye*.035+rim*float3(.085,.113,.14);
 if(k<1.5) {
     float wrap=K.w*Style.y*.058*(1.-incidence);
     return Dye*(float3(.076,.068,.063)+float3(1.,.49,.31)*wrap)+rim*float3(.092,.055,.034);
@@ -86,5 +91,5 @@ float primary=exp(-pow(abs(d+.085)/.158,2.));
 float bounce=exp(-pow(abs(d-.19)/.28,2.));
 float3 gloss=primary*float3(.065,.060,.057)+sqrt(max(Dye,.0001))*.13*bounce;
 return Dye*.045+Style.y*(gloss*(.17+.83*incidence)*K.y+rim*float3(.10,.125,.16));
-''',dict(Style=kind,Tr=uv,Dye=graded,Sun=sun,Edge=edge,K=finish,N=node('PixelNormalWS'),V=node('CameraVectorWS'))),'EMISSIVE_COLOR')
+''',dict(Style=kind,Tr=uv,Dye=graded,Fabric=fabric,Sun=sun,Edge=edge,K=finish,N=node('PixelNormalWS'),V=node('CameraVectorWS'))),'EMISSIVE_COLOR')
 g.done()

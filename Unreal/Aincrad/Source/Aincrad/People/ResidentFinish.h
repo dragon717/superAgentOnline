@@ -25,7 +25,7 @@ inline void finishResident(Mesh& mesh,const BodyPose& p,const portrait::State& s
             if(v.surface==SurfaceGroup::Globe)v.color=0x525252;
             else if(!head || skin)v.color=hair?0x9f9e9e:0xbdbdbd;
             else v.color=0x303030;
-            v.rough=.64f;v.metal=0;
+            v.rough=.64f;v.metal=0;v.finish=ClothFinish::None;v.damp=0;
         }
         if(hair)v.rough=float(std::clamp(double(v.rough)+.22*(1.-light.sheen),.19,.95));
         if(!extra && !(skin&&light.wrap!=1.))continue;

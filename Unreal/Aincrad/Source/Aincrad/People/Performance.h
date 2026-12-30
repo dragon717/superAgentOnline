@@ -15,6 +15,9 @@ struct BodyPose {
 // The resident material receives this tag through UV2; all other actors
 // continue using their existing material slots and ordinary garment UVs.
 enum class SurfaceGroup:uint8_t {Cloth, Skin, Globe, BrowLash, Hair, Accessory};
+// UV3 in the resident shader carries this finish and absorbed rain.
+// Keep both bytes in the existing vertex tail, including on mobile.
+enum class ClothFinish:uint8_t {None,Plain,Twill,Wool,Satin,Leather,Braid,Brocade,Metal,Timber,Glaze};
 struct Vertex {
     V position{},normal{};
     double u=0,v=0;
@@ -22,6 +25,8 @@ struct Vertex {
     float rough=.64f,metal=0;
     SurfaceGroup surface=SurfaceGroup::Cloth;
     uint8_t response=100;
+    ClothFinish finish=ClothFinish::None;
+    uint8_t damp=0;
 };
 struct Mesh {
     std::vector<Vertex> vertices;

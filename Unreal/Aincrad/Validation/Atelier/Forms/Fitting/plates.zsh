@@ -14,6 +14,10 @@ cp "$here/Woven.metal" .
 if [[ "${1:-}" == residents ]];then
     view="${2:-tailoring}"
     case "$view" in neck|tailoring|hands|wind|full) ;; *) print -u2 'Expected neck, tailoring, hands, wind or full';exit 2;; esac
+    # Both UE and the resident proof use the same filtered yarn function.
+    awk -v lib="$root/Editor/People/Weave.ush" '/\/\/ AF_WEAVE$/ {
+        while ((getline line < lib)>0) { print line; ++n }; next
+    } {print} END {if (!n)exit 2}' "$here/Woven.metal" > Woven.metal
     render_residents(){
         local folder="$1" name="$2" caption="$3" model="$1/Source/Aincrad"
         local opts=(-std=c++17 -O3 -ffp-contract=off -Wall -Wextra -Werror -DAINCRAD_VISIONOS=1

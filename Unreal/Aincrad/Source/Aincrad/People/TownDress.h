@@ -7,6 +7,7 @@
 namespace ain::people::town {
 struct Costume {
     using Finish=tailoring::Finish;
+    using Fibre=ClothFinish;
     tailoring::Cutter cut;
     const BodyPose& p;
     Local id;
@@ -19,7 +20,8 @@ struct Costume {
     Costume(Mesh& dest,const BodyPose& pose,Local who,double stamp,bool detailed):
        cut{dest,pose,lady(who)?1:who==Local::Warden?0:2,detailed,pose.scale},
        p(pose),id(who),m(style(who)),time(stamp),fine(detailed),scale(pose.scale),
-       trim{afedit::workwear[int(who)]->trim,.40f,.54f},outer{m.coat,.75f},lining{m.shirt,.75f},bind(p,who){
+       trim{afedit::workwear[int(who)]->trim,.48f,.41f,Fibre::Braid},
+       outer{m.coat,.75f,0,Fibre::Twill},lining{m.shirt,.75f,0,Fibre::Plain},bind(p,who){
         cut.bespoke=true;
         cut.clavicle=bind.axes0;
         cut.capHeight=bind.fit.outer+.008;
@@ -30,10 +32,11 @@ struct Costume {
         if(who==Local::Courier)cut.courierSkin=m.skin;
         cut.withApron=who==Local::Smith||who==Local::Potter;
         cut.withPouch=who==Local::Courier||who==Local::Scout||who==Local::Orchard;
-        cut.hide={m.sash,.63f};cut.welt=trim;cut.skirt={m.panel,.73f};
-        cut.wool={cut.workwear->sleeve,.78f};
-        cut.shirt=lining;cut.brass={cut.workwear->trim,.41f,.58f};
-        cut.dark={tailoring::tint(cut.workwear->leather,.66),.71f};
+        cut.hide={m.sash,.61f,0,Fibre::Leather};cut.welt=trim;
+        cut.skirt={m.panel,.73f,0,cut.openRobe?Fibre::Brocade:Fibre::Twill};
+        cut.wool={cut.workwear->sleeve,.78f,0,who==Local::Warden?Fibre::Wool:Fibre::Plain};
+        cut.shirt=lining;cut.brass={cut.workwear->trim,.41f,.58f,Fibre::Metal};
+        cut.dark={tailoring::tint(cut.workwear->leather,.66),.71f,0,Fibre::Leather};
     }
     V upper(V local)const{return p.neck+p.chest.world(local)*scale;}
     V neckAxis(double t)const{
@@ -66,8 +69,8 @@ struct Costume {
     // the front of each arm free for a weapon or the telescope.
     void mantle(const Bodice& block){
         const bool guard=id==Local::Warden;
-        const Finish fabric{guard?0x243864u:0x253e30u,.83f};
-        const Finish hem{guard?0x9f7b42u:0xb79760u,.43f,.37f};
+        const Finish fabric{guard?0x243864u:0x253e30u,.86f,0,Fibre::Wool};
+        const Finish hem{guard?0x9f7b42u:0xb79760u,.52f,.31f,Fibre::Braid};
         auto cutBack=[&](double u,double v,double extra){
             const double k=2.*u-1.;
             const double wave=std::sin(17.*u+2.6*v)+.36*std::sin(39.*u-v);
@@ -244,7 +247,7 @@ struct Costume {
             return a+bind.axes0.z*(extra*.50*smooth((v-.745)/.21));
         };
         if(apron){
-            Finish leather{m.sash,.63f};
+            Finish leather{m.sash,.61f,0,Fibre::Leather};
             auto bib=[&](double u,double t,double f){return chart((u-.5)*(1.55-.627*t),t*.635,.012+f);};
             cut.cut(20,14,leather,[&](double u,double v){return bib(u,v,.0);},false);
             cut.cut(20,2,cut.dark,[&](double u,double v){return bib(u,.946+.054*v,.002);},false);
@@ -273,7 +276,7 @@ struct Costume {
             // Continue each shoulder strip over the same shoulder seam
             // to a real belt anchor. The smith wears a crossed back.
             const bool crossed=id==Local::Smith;
-            const Finish rawhide{m.sash,.65f};
+            const Finish rawhide{m.sash,.65f,0,Fibre::Leather};
             for(double side:{-1.,1.}){
                 auto strap=[&](double u,double t,double extra){
                     double f=crossed?1.525*t-.652:.585+.288*t;
@@ -330,7 +333,7 @@ struct Costume {
     }
     void carrier(Bodice& block){
         const bool post=id==Local::Courier;
-        const Finish leather{cut.workwear->body,.66f};
+        const Finish leather{cut.workwear->body,.66f,0,Fibre::Leather};
         for(double side:{-1.,1.})for(double face:{-1.,1.}){
             auto panel=[&](double u,double t,double lift){
                 const double taper=smooth((t-.37)/.25);
@@ -372,7 +375,7 @@ struct Costume {
     void sash(){
         // The two ribbon tails share the waist knot and follow the outer
         // left hip. The second tail rests on the first, with a shorter drop.
-        const Finish silk{0x872d3d,.73f};
+        const Finish silk{0x872d3d,.53f,0,Fibre::Satin};
         const V knot=p.waist+p.pelvis.world({-.125,.101,.001})*scale;
         for(int i=0;i<2;++i){
             auto bow=[&](double u,double v,double lift){
@@ -392,7 +395,7 @@ struct Costume {
         cut.pad(knot+p.pelvis.y*.016,p.pelvis,.024,.014,.028,{0x8a2c37,.42f},.86,9);
     }
     void longSleeves(){
-        const Finish silk{cut.workwear->sleeve,.82f},facing{0x5b7a82,.73f};
+        const Finish silk{cut.workwear->sleeve,.56f,0,Fibre::Satin},facing{0x5b7a82,.66f,0,Fibre::Twill};
         for(int j:{0,1}){
             V wrist=p.wrist[j],elbow=p.elbow[j],shoulder=p.shoulder[j];
             const double sign=j?1.:-1.;
