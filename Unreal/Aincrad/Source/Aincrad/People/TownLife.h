@@ -34,6 +34,7 @@ struct Life {
     static constexpr double dieHeight=.133,tongRadius=.006,tongSpread=.009;
     bool working=false,returnStride=false;
     double soleAdjustment[2]{};
+    tailoring::CutList* seams=nullptr;
     const ResidentBody* reaction=nullptr;
     const WindLoad* weather=nullptr;
     double now=0.,floorZ=0.;
@@ -605,7 +606,7 @@ struct Life {
         Costume costume(mesh,b,id,time,fine);
         if(!working&&id==Local::Bard)costume.cut.soundboard=&lute;
         actor.wardrobe.panels.begin(int(id),time,actor.hairFrame.wind,actor.hairFrame.rain);
-        costume.cut.motion=&actor.wardrobe.panels;
+        costume.cut.motion=&actor.wardrobe.panels;costume.cut.list=seams;
         costume.cut.returnStride=returnStride;
         for(int j:{0,1})costume.cut.soleAdjustment[j]=soleAdjustment[j];
         costume.cut.planted=!working;costume.cut.groundZ=floorZ;
@@ -629,8 +630,9 @@ struct Life {
         actor.clear();actor.pose=b;
         auto& mesh=actor.parts[Fabric];
         dress();
-        const auto palmStart=mesh.vertices.size();
+        const auto palmStart=mesh.vertices.size(),palmIndex=mesh.indices.size();
         hands();
+        if(seams)seams->push_back({tailoring::Cut::Hands,palmIndex,mesh.indices.size()});
         if(!working){
             if(id==Local::Scout)look=tailoring::between(look,eyepiece+b.skull.y*9.,observation);
             else if(id==Local::Smith)look=stock+Z*.133;

@@ -101,6 +101,7 @@ struct Performance {
     const portrait::State* controls;
     const WindLoad* wind;
     const FormLibrary::Form& form;
+    tailoring::CutList* seams=nullptr;
     BodyPose pose(Motion clip,double phase,V foot,double facing)const{
         auto p=cast.clips.sample(clip,phase,foot,facing,town::height(role),false);
         town::stature(p,role,facing,time);
@@ -123,7 +124,12 @@ struct Performance {
         const double face=routeYaw+std::remainder(yaw-routeYaw,2.*pi)*ramp(f.t,.85,.935);
         const V at=runThrough?path.through(f,secondsPast,duration):path.position(f);
         const double travelled=length(flat(at-path.from));
-        const Stride stride(at,face,travelled,town::height(role));
+        // Long cut panels restrict hip flexion. A shorter, quicker stride
+        // keeps the wearer moving without stretching a skirt across a sprint.
+        const auto& paper=*afedit::workwear[int(role)];
+        const bool apron=role==town::Local::Potter||role==town::Local::Smith;
+        const double coverage=std::max(apron?.68:0.,smooth((paper.hem-300.)/460.));
+        const Stride stride(at,face,travelled,town::height(role),coverage);
         const double phase=std::fmod(stride.phase+.931,1.);
         auto stand=pose(Motion::Idle,std::fmod(time/cast.clips.duration(Motion::Idle),1.),at,face);
         town::Life standing(cast,person,head,role,stand,time,detailed,at,face);
@@ -137,11 +143,11 @@ struct Performance {
         auto startPose=crossfade(standing.b,run,sprint,role);
         town::Life moving(cast,person,head,role,startPose,time,detailed,at,face);
         moving.weather=wind;moving.act(Motion::Walk);
-        moving.returnStride=true;
+        moving.returnStride=true;moving.seams=seams;
         for(auto& bend:moving.bend)bend+=float(.31*sprint);
         auto dest=pose(action,std::fmod(stamp/cast.clips.duration(action),1.),at,yaw);
         town::Life working(cast,person,head,role,dest,time,detailed,at,yaw);
-        working.weather=wind;
+        working.weather=wind;working.seams=seams;
         if(landing>0.){
             working.act(action);
             moving.b=crossfade(moving.b,working.b,landing,role);
@@ -174,7 +180,9 @@ struct Performance {
                 const V side=b.pelvis.x*(j?1.:-1.);
                 const V palm=b.wrist[j]+b.fingers[j]*.076;
                 const double close=smooth((b.waist.z+.13-palm.z)/.19);
-                const double shift=std::max(0.,.297*b.scale-dot(palm-b.waist,side))*close;
+                const bool pouch=!j&&(role==town::Local::Scout||role==town::Local::Orchard);
+                const double span=pouch?.423:.297;
+                const double shift=std::max(0.,span*b.scale-dot(palm-b.waist,side))*close*(1.-landing);
                 if(shift>.00001){
                     moving.reach(j,b.wrist[j]+side*shift,b.fingers[j],b.palm[j],moving.forms[j],moving.bend[j]);
                 }

@@ -1,5 +1,6 @@
 #pragma once
 #include "People/Performance.h"
+#include "People/GarmentSupport.h"
 #include "Wear/Panel.h"
 #include "../../../Plugins/AetherForge/CoreLib/include/af/Workwear.h"
 
@@ -21,6 +22,11 @@ inline uint32_t tint(uint32_t c,double f){
     auto channel=[&](int n){return uint32_t(std::min(255.,double(c>>n&255)*f+.5))<<n;};
     return channel(16)|channel(8)|channel(0);
 }
+// Optional cut ranges into the final indexed mesh. Used by the fitting
+// checks without adding any attributes to a rendered vertex.
+enum class Cut:uint8_t { Jacket, Bag, Legs, Soles, Hips, Letter, Hands, Apron, Boots, Count };
+struct CutSpan { Cut cut;size_t first,end; };
+using CutList=std::vector<CutSpan>;
 struct Cutter {
     Mesh& mesh;
     const BodyPose& p;
@@ -76,6 +82,10 @@ struct Cutter {
     Armscye opening[2]{};
     V fittedWaist{};
     Pose mail{};
+    CutList* list=nullptr;
+    void record(Cut panel,size_t first)const{
+        if(list)list->push_back({panel,first,mesh.indices.size()});
+    }
     V underYoke(int side,V point)const{
         if(!courierSkin)return point;
         // Fit the shirt inside the same shoulder capsule that carries the
@@ -361,9 +371,13 @@ struct Cutter {
     template<class Surface>void lower(Surface body,bool guard,bool lady,bool smith,int N,int L,Basis C,Basis P,V W,double width,double depth){
         const bool gown=lady&&(!workwear||!workwear->rolled());
         const auto coatStart=mesh.vertices.size();
+        GarmentSupport legs;
+        const double motionWeight=smooth(p.stride/.29);
+        if(workwear&&motionWeight>0.&&(gown||openRobe||withApron))legs.bind(p,guard,returnStride);
         const Finish pants{workwear?workwear->trouser:0x403b37u,.83f,0,Fibre::Twill};
         const Finish leather=workwear?Finish{workwear->leather,.59f,0,Fibre::Leather}:dark;
         // Linen breeches continue over the hips and meet the waistband under the coat.
+        const auto hipIndex=mesh.indices.size();
         cut(N,6,pants,[&](double u,double v){
             double a=2*pi*u,r=.002+.998*std::min(1.,sqrt(v*3.8));
             // Gather the underlayer into the skirt waistband. Keep the
@@ -373,6 +387,7 @@ struct Cutter {
             const double ry=.103+(depth-.009-.103)*gather;
             return between(p.hip-P.z*(.069*s),W,v)+P.world({rx*r*cos(a),ry*r*sin(a),0})*s;
         });
+        record(Cut::Hips,hipIndex);
         auto hem=[&](double a,double t,double extra){
             double x=cos(a),y=sin(a),f=1-t;
             double reach=std::max(.01,length(p.hip-W)/s);
@@ -489,7 +504,15 @@ struct Cutter {
                 const double gap=r*r-dot(delta,delta)+along*along;
                 if(gap>0.)reach=std::max(reach,std::sqrt(gap)-along);
             }
-            return fabric+axis*reach;
+            V result=fabric+axis*reach;
+            if(motionWeight>0.&&!gown&&!openRobe){
+                const V local=P.local(result-W);
+                const double high=smooth((-local.z-.027*s)/(.070*s));
+                const double out=1./std::sqrt(std::max(.00001,
+                    std::pow(local.x/(.197*s),2.)+std::pow(local.y/(.151*s),2.)));
+                if(out>1.)result=result+P.world({local.x,local.y,0.})*((out-1.)*high*motionWeight);
+            }
+            return result;
         };
         // A hip-length arming doublet, with a separate hanging back panel.
         // The fronts terminate above hip flexion. The leg defences articulate with the thighs.
@@ -530,11 +553,13 @@ struct Cutter {
             };
             const Finish jacketDye=workwear?Finish{workwear->body,.79f,0,Fibre::Twill}:wool;
             const int around=workwear?40:N;
+            const auto jacketIndex=mesh.indices.size();
             cut(around,workwear||fine?9:5,jacketDye,[&](double u,double v){return jacket(u,v,0);},false);
             cut(around,2,dark,[&](double u,double v){return jacket(u,.066*v,.002);},false);
             cut(around,1,dark,[&](double u,double v){return jacket(u,.026*(1-v),-.009*(1-v));},false);
             if(opening[0].n&&withPouch)cut(around,1,welt,[&](double u,double v){return jacket(u,.078+.017*v,.0035);},false);
             for(double j:{.0,.982})cut(2,6,hide,[&](double u,double v){return jacket(j+.018*u,v,.003);},false);
+            record(Cut::Jacket,jacketIndex);
         }
         if(guard){
             auto back=[&](double u,double v,double off){
@@ -553,11 +578,18 @@ struct Cutter {
                 const Finish edge{workwear->trim,.52f,.23f,Fibre::Braid};
                 const Finish facing{workwear->body,openRobe?.61f:.72f,0,openRobe?Fibre::Brocade:Fibre::Twill};
                 const int cross=44,down=18;
-                auto shell=[&](double u,double v,double lift){
+                auto resting=[&](double u,double v,double lift){
                     const double slit=openRobe?.045+.442*smooth((v-.12)/.86):0.;
                     const double a=pi*.5+slit+u*(2.*pi-2.*slit);
                     const double h=v-(openRobe?.056*v*v*std::pow(std::max(0.,std::sin(a)),3.):0.);
-                    const V free=hem(a,1.-h,lift);
+                    V free=hem(a,1.-h,lift);
+                    if(legs.ready){
+                        const double drop=workwear->hem*.001*h;
+                        const double reach=smooth(drop/(.172*s));
+                        const double flatZ=W.z-drop+(.006*std::cos(9.*a)+.018*std::sin(4.*a))*h*s;
+                        free.z+=(flatZ-free.z)*reach*motionWeight;
+                        free=legs.skirt(free,a,motionWeight*smooth(drop/(.107*s)),lift);
+                    }
                     if(!planted&&!returnStride)return free;
                     // During a stride the pelvis rolls faster than a long
                     // hem can follow. Fan the surplus length out along the
@@ -571,6 +603,9 @@ struct Cutter {
                     const auto out=unit(flat(P.world(radial(a))));
                     return free+Z*liftZ+out*(liftZ*.62);
                 };
+                LengthTable fabric;
+                fabric.measure([&](double u,double v){return resting(u,v,0.);},workwear->hem*.00106,motionWeight);
+                auto shell=[&](double u,double v,double lift){return resting(u,fabric.sample(u,v),lift);};
                 const auto loose=draped(Piece::Skirt,{16,10,.023,gown},shell);
                 auto panel=[&](double u,double v,double lift){
                     const V point=loose(u,v,lift);
@@ -579,6 +614,7 @@ struct Cutter {
                 };
                 // Full underskirt and two individually turned front facings
                 // for the apothecary. A musician's coat is split in front.
+                const auto jacketIndex=mesh.indices.size();
                 if(gown){
                     cut(cross,down,wool,[&](double u,double v){return panel(u,v,.0);});
                     cut(cross,1,edge,[&](double u,double v){return panel(u,.951+.009*v,.003);});
@@ -608,6 +644,7 @@ struct Cutter {
                         },12,edge,4.25);
                     }
                 }
+                record(Cut::Jacket,jacketIndex);
             }else if(gown){
                 auto full=draped(Piece::Skirt,{16,10,.023,true},
                     [&](double u,double v,double lift){return hem(2.*pi*u,v,lift);},true);
@@ -623,9 +660,10 @@ struct Cutter {
                 double advance=std::max(0.,dot(unit(p.knee[x>0]-p.thigh[x>0]),P.y));
                 const double span=(workwear&&lady)?.166:.184;
                 const double length0=(workwear&&lady)?.464:.505;
-                return W+P.world({sin(a)*(span+.029*round)+.015*f,
+                const V ready=W+P.world({sin(a)*(span+.029*round)+.015*f,
                    .144*cos(a)+round*(.047+.032*x*x)+ripple+off+.29*f*f*advance,
                    -length0*f+f*(.036*x*x+.009*sin(x*5)+.011*x)})*s;
+                return legs.bib(ready,.047+off,motionWeight*smooth(f/.18));
             };
             // The apron is carried by the front of the already sewn coat,
             // including its turned hem. Stamp that surface in pelvis space
@@ -640,10 +678,19 @@ struct Cutter {
                 if(pt.y<=0.||pt.z<-.419)continue;
                 const V uv=cell(pt.x,pt.z);
                 const int a=std::min(nx-2,int(uv.x)),b=std::min(nz-2,int(uv.y));
-                for(int r=b;r<=b+1;++r)for(int l=a;l<=a+1;++l)
-                    support[r][l]=std::max(support[r][l],pt.y);
+                // The turned hem crosses grid cells between its two
+                // endpoints. Carry its support to the neighbouring cell
+                // as well, so a coarse apron face cannot cut the fold.
+                for(int r=std::max(0,b-1);r<=std::min(nz-1,b+2);++r)
+                    for(int l=std::max(0,a-1);l<=std::min(nx-1,a+2);++l){
+                        const double gap=(r<b||r>b+1||l<a||l>a+1)?.004:0.;
+                        support[r][l]=std::max(support[r][l],pt.y-gap);
+                    }
             }
-            const auto freeApron=draped(Piece::Apron,{9,9,.021},bib,true);
+            LengthTable leatherLength;
+            leatherLength.measure([&](double u,double v){return bib(u,1.-v,.0);},(lady?.506:.554)*s,motionWeight);
+            auto field=[&](double u,double v,double lift){return bib(u,1.-leatherLength.sample(u,1.-v),lift);};
+            const auto freeApron=draped(Piece::Apron,{9,9,.021},field,true);
             auto apron=[&](double u,double v,double off){
                 const V base=freeApron(u,v,off);
                 const V q=P.local(base-W)/s,uv=cell(q.x,q.z);
@@ -652,8 +699,13 @@ struct Cutter {
                     return support[j][a]+(support[j][a+1]-support[j][a])*(uv.x-a);
                 };
                 const double depth=row(b)+(row(b+1)-row(b))*(uv.y-b)+.006+off;
-                return base+P.y*(s*std::max(0.,depth-q.y)*smooth(-q.z/.04));
+                const double reach=std::max(.0,-q.z);
+                const double lip=(smith?.030:.018)*motionWeight*smooth(reach/.135);
+                const double seam=(smith?.010:.003)*(1.-smooth(reach/.12));
+                const V supported=base+P.y*(s*std::max(0.,depth-q.y+lip+seam));
+                return legs.bib(supported,.038+off,motionWeight*smooth((1.-v)/.18));
             };
+            const auto apronIndex=mesh.indices.size();
             int strips=fine?32:24;
             cut(strips,fine?21:14,hide,[&](double u,double v){return apron(u,v,0);},false);
             cut(strips,2,dark,[&](double u,double v){return apron(u,.025*v,.002);},false);
@@ -683,6 +735,7 @@ struct Cutter {
                 cut(13,2,welt,[&](double u,double v){return apron(.17+.34*u,.65+.015*v+.016*u,.005+.009*sin(pi*u));},false);
                 for(double u:{.19,.49})pad(apron(u,.638+.016*u,.009),P,.006,.004,.006,brass);
             }
+            record(Cut::Apron,apronIndex);
             }
         }
         // Tied sashes use two bias folds. The turned hem, cord and pin
@@ -773,16 +826,17 @@ struct Cutter {
             mail.p=mail.p+n*(offset+.011*s);
         }
         if(withPouch){
+        const auto bagIndex=mesh.indices.size();
         const double ba=pouchStation(courierSkin!=0);
         Pose mount=pouchFrame(p,width,depth,courierSkin!=0);
-        if(courierSkin){
+        if(courierSkin||returnStride||motionWeight>0.){
             double support=0.;
             for(size_t j=jacketBegin;j<mesh.vertices.size();++j){
                 const auto q=mount.local(mesh.vertices[j].position);
                 if(std::abs(q.x)<.123*s&&std::abs(q.z)<.100*s)
-                    support=std::max(support,q.y+.057*s);
+                    support=std::max(support,q.y+(courierSkin?.057:.046)*s);
             }
-            mount.p=mount.p+mount.r.y*support;
+            mount.p=mount.p+mount.r.y*(support*(courierSkin||returnStride?1.:motionWeight));
         }
         const Basis bagB=mount.r;
         const double volume=courierSkin?1.39:1.;
@@ -814,6 +868,7 @@ struct Cutter {
             }
         }
         pad(bag+bagB.y*(.054*s*volume),bagB,.009*volume,.005,.009*volume,brass);
+        record(Cut::Bag,bagIndex);
         }
         for(int i=0;i<2;++i){
 
@@ -840,9 +895,11 @@ struct Cutter {
                 const double crown=planted||returnStride?(soleDepth-.087)*t*(!sole):0.;
                 return A+foot.world({x*(.058+.009*b-.009*cos(5*b))*round,y,h-soleDepth+crown})*s;
             };
+            const auto soleIndex=mesh.indices.size();
             cut(L,2,Finish{0x251e19},[&](double u,double t){return shoe(u,t,true);});
             cut(L,6,leather,[&](double u,double t){return shoe(u,t,false);});
             cut(L,1,dark,[&](double u,double t){return between(A-foot.z*(s*soleDepth),shoe(u,0,true),.001+.999*t);});
+            record(Cut::Soles,soleIndex);
             if(!gown&&!workwear){
                 const auto leg=draped(i?Piece::RightLeg:Piece::LeftLeg,{6,7,.004,true,true},
                     [&](double u,double t,double){
@@ -891,9 +948,12 @@ struct Cutter {
                 auto hose=[&](double a,double v){
                     return trouser(a,v)+travel(legPiece,a/(2.*pi),1.-v);
                 };
+                const auto legIndex=mesh.indices.size();
                 cut(18,22,pants,[&](double u,double v){return hose(u*2*pi,v);});
+                record(Cut::Legs,legIndex);
                 // Anchor stitching and buckles to the same shell at both
                 // distances. Smooth the vamp transition below the shin.
+                const auto bootIndex=mesh.indices.size();
                 cut(L,fine?12:7,leather,[&](double u,double t){
                     return boot(u*2*pi,t*(cuff+.048)-.048,0.);
                 });
@@ -909,6 +969,7 @@ struct Cutter {
                     }
                 }
                 if(fine)cut(2,10,hide,[&](double u,double t){return boot(4.68+u*.085,.015+t*(cuff-.029),.002);},false);
+                record(Cut::Boots,bootIndex);
             }else{
                 cut(L,10,dark,[&](double u,double t){return boot(u*2*pi,t*(lady?.54:1.01)-.08,0);});
                 for(double h:{.11,.73,.845})if(!lady||h<.4)cut(L,3,hide,[&](double u,double t){return boot(u*2*pi,h+t*.076,.004+.003*sin(t*pi));});

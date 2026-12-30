@@ -130,6 +130,58 @@ void stride(const Cast& cast,const town::ResidentHeads& heads,const birth::FormL
     }
     std::cout<<"PASS "<<total<<" consecutive stance samples without support drift"<<std::endl;
 }
+// Stream only the posed game surfaces selected by the cutting table.
+// The caller keeps NeDO history through the entire gait and changes LOD
+// only between takes. No re-meshing, quantisation or disposable proxies.
+void streamContacts(int ticks){
+    if(ticks<30||ticks>1800)throw std::invalid_argument("expected 30 to 1800 frames");
+    Cast library;
+    assert(library.load([](const char* name,auto& obj){auto bytes=read(name);return obj.load(bytes.data(),bytes.size());}));
+    town::ResidentHeads heads;
+    auto data=read("ResidentHeads");assert(heads.load(data.data(),data.size()));
+    birth::FormLibrary forms;
+    auto bind=read("ResidentForms");assert(forms.load(bind.data(),bind.size()));
+    auto gm=portrait::Controls::field();
+    constexpr double duration=8.;
+    constexpr int first=360;
+    for(int id=0;id<8;id++)for(bool fine:{true,false}){
+        Person actor;
+        const auto role=town::Local(id);
+        const birth::Route route{{},Y*(afedit::residents[id].fit.height*.00154)};
+        tailoring::CutList cuts;
+        std::array<std::vector<float>,int(tailoring::Cut::Count)> triangles;
+        for(int index=first-16;index<first+ticks;index++){
+            const double t=(index+.5)/60.;
+            const auto cue=birth::Frame::sample(t,{duration});
+            const double extra=std::max(0.,t-duration);
+            const V eye=route.through(cue,extra,duration)+Y*3.4+Z*1.43;
+            const birth::Performance shot{library,actor,heads.models[id],role,0.,(t+3.)*.87,t+3.,
+                                           Motion::Idle,eye,fine,&gm.actors[id],nullptr,forms.forms[id],&cuts};
+            cuts.clear();
+            shot.show(cue,route,eye,true,extra,duration);
+            if(index<first)continue;
+            assert(cue.light==1.);
+            const auto& m=actor.parts[Fabric];
+            for(auto& list:triangles)list.clear();
+            for(const auto& part:cuts){
+                assert(part.first<=part.end&&part.end<=m.indices.size()&&part.first%3==0&&part.end%3==0);
+                auto& out=triangles[size_t(part.cut)];
+                for(size_t j=part.first;j<part.end;j++){
+                    const auto p=m.vertices[m.indices[j]].position;
+                    out.insert(out.end(),{float(p.x),float(p.y),float(p.z)});
+                }
+            }
+            const uint32_t header[]={uint32_t(id),uint32_t(fine),uint32_t(index-first)};
+            std::cout.write(reinterpret_cast<const char*>(header),sizeof(header));
+            for(const auto& list:triangles){
+                const uint32_t count=uint32_t(list.size());
+                std::cout.write(reinterpret_cast<const char*>(&count),sizeof(count));
+                std::cout.write(reinterpret_cast<const char*>(list.data()),count*sizeof(float));
+            }
+            assert(std::cout.good());
+        }
+    }
+}
 void assembly(){
     Cast library;
     assert(library.load([](const char* name,auto& obj){auto bytes=read(name);return obj.load(bytes.data(),bytes.size());}));
@@ -201,4 +253,9 @@ void assembly(){
     }
 }
 }
-int main(){timeline();assembly();}
+int main(int argc,char** argv){
+    if(argc==3&&std::string(argv[1])=="--run-contacts"){
+        streamContacts(std::stoi(argv[2]));return 0;
+    }
+    timeline();assembly();
+}

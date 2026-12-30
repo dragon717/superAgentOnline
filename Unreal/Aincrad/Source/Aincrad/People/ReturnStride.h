@@ -8,16 +8,16 @@ namespace ain::people::rebuild {
 struct Stride {
     static constexpr double contact=.329;
     V root,front,right;
-    double scale,period,phase;
-    Stride(V at,double yaw,double distance,double stature):root(at),front(heading(yaw)),right(cross(front,Z)),
-        scale(stature),period(stature*2.218),phase(std::fmod(distance/period+.123,1.)){}
+    double scale,coverage,period,phase;
+    Stride(V at,double yaw,double distance,double stature,double drape):root(at),front(heading(yaw)),right(cross(front,Z)),
+        scale(stature),coverage(drape),period(stature*(2.218-.315*drape)),phase(std::fmod(distance/period+.123,1.)){}
     void fit(BodyPose& p)const{
         struct Leg { V foot,forward;double thigh,shin; } legs[2];
         const double half=.5*contact;
         const V relative=p.hip-root;
         const V axis=root+right*dot(relative,right)*.56+front*(dot(relative,front)*.096);
         const double bob=std::cos(4.*pi*(phase-half));
-        double height=root.z+scale*(.846-.042*bob);
+        double height=root.z+scale*(.846+.017*coverage-.042*bob);
         for(int j:{0,1}){
             auto& leg=legs[j];
             const double u=std::fmod(phase+(j?.5:0.),1.);
@@ -27,14 +27,14 @@ struct Stride {
             // Translate the ankle around the supporting edge so the shoe
             // does not slide as the heel rises. In flight the toe sweeps
             // back and the shin folds before the next heel strike.
-            const double pitch=u<=contact?
+            const double pitch=(1.-.42*coverage)*(u<=contact?
                 .174*(1.-smooth(u/.097))-.485*smooth((u-.192)/(contact-.192)):
-                -.485-.25*std::sin(pi*smooth(release/.69))+.659*smooth((release-.39)/.61);
+                -.485-.25*std::sin(pi*smooth(release/.69))+.659*smooth((release-.39)/.61));
             leg.forward=front*std::cos(pitch)+Z*std::sin(pitch);
             const double edge=pitch<0.?.189:-.079;
             const double low=.087*std::cos(pitch)-edge*std::sin(pitch);
             const double roll=(1.-std::cos(pitch))*edge-.087*std::sin(pitch);
-            const double lift=arc*arc*(.188+.081*std::cos(pi*release));
+            const double lift=arc*arc*(.188+.081*std::cos(pi*release))*(1.-.54*coverage);
             leg.foot=root+right*((j?1.:-1.)*(.094+.018*arc)*scale)+
                      front*((half-u+smooth(release))*period+roll*p.scale)+Z*(p.scale*low+lift*scale+.00045);
             leg.thigh=length(p.knee[j]-p.thigh[j]);

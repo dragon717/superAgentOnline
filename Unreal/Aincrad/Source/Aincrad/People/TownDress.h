@@ -375,10 +375,12 @@ struct Costume {
                     return tailoring::between(inside,base,v)+bow+mount.x*((u-.5)*.017*scale);
                 },false);
             }
+            const auto mailIndex=cut.mesh.indices.size();
             cut.pad(centre,mount,.067,.008,.044,{0xf1d9af,.84f},.28,10);
             for(double i:{-1.,1.})cut.rod(centre+mount.world({.061*i,.009,.038})*scale,
                 centre+mount.y*.009,.00143,{0xb39c72,.64f});
             cut.pad(centre+mount.y*.011,mount,.011,.004,.011,{0x862b20,.48f},1.,9);
+            cut.record(tailoring::Cut::Letter,mailIndex);
         }
     }
     void sash(){

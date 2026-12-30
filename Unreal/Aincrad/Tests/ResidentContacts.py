@@ -94,6 +94,49 @@ def review(binary, ticks, gale):
     print("PASS", ticks * 16, "poses with both hands and workwear clear of prop triangles")
 
 
+def running(binary, ticks):
+    """Independent contact pass for Tests/Reconstruction.cpp. Indices follow tailoring::Cut."""
+    names = ('jacket', 'bag', 'legs', 'soles', 'hips', 'letter', 'hands', 'apron', 'boots')
+    pairs = ((2,0),(2,5),(0,5),(0,1),(2,1),(4,0),(4,5),(6,5),(6,1),(6,2),(6,0),
+             (2,7),(7,0),(6,7),(8,7),(8,0),(3,0))
+    issues = []
+    tested = 0
+    with subprocess.Popen([str(Path(binary).resolve()), "--run-contacts", str(ticks)],
+                          cwd=Path(__file__).resolve().parents[1], stdout=subprocess.PIPE) as job:
+        for role in range(8):
+            for near in (1,0):
+                for k in range(ticks):
+                    assert struct.unpack("<3I",job.stdout.read(12)) == (role,near,k)
+                    parts=[]
+                    for name in names:
+                        size, = struct.unpack("<I",job.stdout.read(4))
+                        assert size % 9 == 0
+                        if not size:
+                            parts.append(None)
+                            continue
+                        xyz=np.frombuffer(job.stdout.read(size*4),'<f4').reshape(-1,3)
+                        assert np.isfinite(xyz).all() and xyz.size==size
+                        tri=np.arange(len(xyz)).reshape(-1,3)
+                        parts.append(BVHTree.FromPolygons(xyz.tolist(),tri.tolist(),all_triangles=True))
+                    required=[0,2,3,4,6,8]
+                    if role in (0,4):required.append(7)
+                    if role in (1,3,5):required.append(1)
+                    if role==1:required.append(5)
+                    assert all(parts[i] is not None for i in required)
+                    for i,j in pairs:
+                        if parts[i] is None or parts[j] is None:continue
+                        tested+=1
+                        contacts=parts[i].overlap(parts[j])
+                        if contacts:issues.append((role,near,k,names[i],names[j],len(contacts)))
+                print('Running',role,'near' if near else 'far',ticks,'poses',flush=True)
+        assert not job.stdout.read(1) and job.wait()==0
+    if issues:raise AssertionError((len(issues),issues[:16]))
+    print('PASS',16*ticks,'running poses and',tested,'surface pairs without triangle overlaps')
+
+
 if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1:]
-    review(args[0], int(args[1]) if len(args) > 1 else 96, "--wind" in args[2:])
+    if "--run" in args[2:]:
+        running(args[0],int(args[1]))
+    else:
+        review(args[0], int(args[1]) if len(args) > 1 else 96, "--wind" in args[2:])
