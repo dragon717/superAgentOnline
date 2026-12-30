@@ -62,7 +62,7 @@ import struct
 pagefile=root/'Field.regions'
 with pagefile.open('rb') as handle:
     magic,version,pages,_,length=struct.unpack('<IIIIQ',handle.read(24))
-    assert magic==0x524e4941 and version==2 and 0<pages<250000 and pagefile.stat().st_size==length
+    assert magic==0x524e4941 and version in (2,3) and 0<pages<250000 and pagefile.stat().st_size==length
 print('PASS regional data:',pages,'pages',length,'bytes')
 
 # A replaced executable can still be paired with stale geometry. Check the

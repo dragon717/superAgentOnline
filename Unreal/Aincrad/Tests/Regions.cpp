@@ -9,8 +9,108 @@ using namespace ain::play;
 using namespace ain::play::region_file;
 using ClockType=std::chrono::steady_clock;
 double ms(ClockType::time_point t){return std::chrono::duration<double,std::milli>(ClockType::now()-t).count();}
+// Check the wire format independently of the large authored world. Keep
+// legacy pages readable after a cache upgrade, including all collision bits.
+template<class Face>void indexedPage(){
+    const size_t vertex=sizeof(Face::a);
+    const size_t fields=sizeof(Face)-3*vertex;
+    std::vector<uint8_t> bytes;
+    auto push=[&](const void* p,size_t n){
+        const auto data=static_cast<const uint8_t*>(p);
+        bytes.insert(bytes.end(),data,data+n);
+    };
+    Face example{};
+    example.a.x=1.;example.b.y=-1.;example.c.z=.125;
+    example.piece=712;
+    const TableSize counts{3,1};push(&counts,sizeof(counts));
+    push(&example,3*vertex);push(reinterpret_cast<const uint8_t*>(&example)+3*vertex,fields);
+    const auto table=bytes.size();
+    for(int k=0;k<5;k++){
+        const Slots<uint8_t> tri{0,1,2,0};
+        push(&tri,sizeof(tri));
+    }
+    std::array<Face,5> out;
+    auto valid=[&]{return expand(bytes.data(),bytes.size(),out.data(),out.size());};
+    assert(valid());
+    for(auto& f:out)assert(!std::memcmp(&f,&example,sizeof(f)));
+    assert(!expand(bytes.data(),bytes.size()-1,out.data(),out.size()));
+    for(size_t at:{size_t(0),size_t(2),table,table+1,table+2,table+3}){
+        const auto old=bytes[at];
+        bytes[at]=255;assert(!valid());bytes[at]=old;
+    }
+    bytes.push_back(0);assert(!valid());
+    bytes.clear();
+    const TableSize compressed{3,1,4};push(&compressed,sizeof(compressed));
+    using Scalar=decltype(example.a.x);
+    const Scalar units[]={0,1,-1,.125};
+    push(units,sizeof(units));
+    const size_t links=bytes.size();
+    const uint16_t xyz[]={1,0,0,0,2,0,0,0,3};
+    push(xyz,sizeof(xyz));
+    push(reinterpret_cast<const uint8_t*>(&example)+3*vertex,fields);
+    for(int i=0;i<5;i++){
+        const Slots<uint8_t> tri{0,1,2,0};push(&tri,sizeof(tri));
+    }
+    std::array<uint8_t,3*vertex> work{};
+    auto decode=[&](size_t extent){return expand(bytes.data(),bytes.size(),out.data(),out.size(),work.data(),extent);};
+    assert(!decode(work.size()-1)&&decode(work.size()));
+    for(const auto& f:out)assert(!std::memcmp(&f,&example,sizeof(f)));
+    bytes[links]=4;assert(!decode(work.size()));
+    bytes[links]=1;bytes[4]=12;assert(!decode(work.size()));
+}
+
+void comparePack(const char* first,const char* second){
+    std::ifstream a(first,std::ios::binary|std::ios::ate),b(second,std::ios::binary|std::ios::ate);
+    assert(a&&b);
+    auto inspect=[](std::ifstream& f){
+        const uint64_t bytes=f.tellg();
+        Header header;
+        assert(f.seekg(0).read(reinterpret_cast<char*>(&header),sizeof(header)));
+        Regions world;
+        assert(world.open(bytes,[&](uint64_t at,void* dst,size_t count){
+            return bool(f.seekg(at).read(static_cast<char*>(dst),count));
+        }));
+        std::vector<RegionPage> pages(header.count);
+        assert(f.seekg(sizeof(header)).read(reinterpret_cast<char*>(pages.data()),pages.size()*sizeof(RegionPage)));
+        return std::make_pair(header,pages);
+    };
+    const auto pagesA=inspect(a),pagesB=inspect(b);
+    const auto& here=pagesA.second;
+    const auto& other=pagesB.second;
+    assert(here.size()==other.size());
+    std::vector<uint8_t> scratch;
+    auto read=[&](std::ifstream& f,const RegionPage& page,auto& records){
+        auto reader=[&](uint64_t at,void* dst,size_t size){return bool(f.seekg(at).read(static_cast<char*>(dst),size));};
+        assert(readPage(reader,page,records,scratch));
+    };
+    auto compare=[&](auto record){
+        using Row=decltype(record);
+        std::vector<Row> x,y;
+        size_t total=0;
+        for(size_t i=0;i<here.size();i++){
+            const auto& p=here[i];const auto& q=other[i];
+            assert(p.kind==q.kind && p.count==q.count && !std::memcmp(&p.box,&q.box,sizeof(Bounds)));
+            if((p.kind==Solid)!=std::is_same_v<Row,Facet>)continue;
+            read(a,p,x);read(b,q,y);
+            assert(!std::memcmp(x.data(),y.data(),x.size()*sizeof(Row)));
+            total+=x.size();
+        }
+        return total;
+    };
+    const auto collisions=compare(Facet{}),draws=compare(Paint{});
+    if(pagesA.first.version>=3)a.seekg(sizeof(uint32_t),std::ios::cur);
+    if(pagesB.first.version>=3)b.seekg(sizeof(uint32_t),std::ios::cur);
+    std::vector<char> x(std::istreambuf_iterator<char>(a),{}),y(std::istreambuf_iterator<char>(b),{});
+    assert(!x.empty()&&x==y);
+    std::printf("PASS %zu pages, %zu collisions, %zu paint triangles, %zu catalogue bytes identical\n",
+                here.size(),collisions,draws,x.size());
+}
+
 int main(int argc,char** argv){
-    assert(argc==2);
+    assert(argc==2||argc==3);
+    assert(tableChecksum(reinterpret_cast<const uint8_t*>("123456789"),9)==0xcbf43926u);
+    indexedPage<Facet>();indexedPage<Paint>();
+    if(argc==3)comparePack(argv[1],argv[2]);
     std::ifstream file(argv[1],std::ios::binary|std::ios::ate);
     uint64_t size=file.tellg(),bytes=0,calls=0;
     auto read=[&](uint64_t off,void* dst,size_t n){
@@ -132,6 +232,19 @@ int main(int argc,char** argv){
     }
     assert(ahead>0);
     printf("600 up, 600 down, %d north-only prefetch pages, hysteresis and teleport passed\n",ahead);
+    if(h.version>=3){
+        const auto& lastPage=pages.back();
+        const uint64_t end=lastPage.offset+(lastPage.packedBytes?lastPage.packedBytes:lastPage.count*sizeof(Paint));
+        for(const auto at:{end,end+12,end+16,size-1}){
+            Regions damaged;
+            auto faulty=[&](uint64_t off,void* dst,size_t n){
+                if(!read(off,dst,n))return false;
+                if(at>=off&&at-off<n)static_cast<uint8_t*>(dst)[at-off]^=1;
+                return true;
+            };
+            assert(!damaged.open(size,faulty));
+        }
+    }
     Regions bad;
     assert(!bad.open(size-1,read));
     auto corrupt=[&](uint64_t off,void* dst,size_t n){

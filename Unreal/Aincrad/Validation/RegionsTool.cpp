@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <fstream>
 #include <map>
+#include <unordered_map>
 using namespace ain;
 using namespace ain::play;
 using namespace ain::play::region_file;
@@ -140,6 +141,61 @@ void collect(bool replace) {
         }
     }
 }
+// Never weld by distance. A colour byte, a signed zero, an incision owner
+// and two slightly different stair heights must survive independently.
+template<size_t Width>struct PageTable {
+    using KeyBytes=std::array<uint8_t,Width>;
+    struct Hash {size_t operator()(const KeyBytes& b)const{return digest(b.data(),b.size());}};
+    std::unordered_map<KeyBytes,uint16_t,Hash> slots;
+    std::vector<KeyBytes> list;
+    explicit PageTable(size_t size){slots.reserve(size);list.reserve(size);}
+    uint16_t record(const void* ptr){
+        KeyBytes key;
+        std::memcpy(key.data(),ptr,Width);
+        auto result=slots.emplace(key,uint16_t(list.size()));
+        if(result.second)list.push_back(key);
+        return result.first->second;
+    }
+};
+template<class T>std::vector<uint8_t> packPage(const T* items,size_t count){
+    constexpr size_t xyz=sizeof(T::a),tail=sizeof(T)-3*xyz;
+    PageTable<xyz> nodes(count*2);
+    PageTable<tail> fields(count);
+    std::vector<FaceSlots> refs;refs.reserve(count);
+    for(size_t i=0;i<count;i++){
+        const auto& row=items[i];
+        const auto* props=reinterpret_cast<const uint8_t*>(&row)+3*xyz;
+        refs.push_back({nodes.record(&row.a),nodes.record(&row.b),nodes.record(&row.c),fields.record(props)});
+    }
+    TableSize n{uint16_t(nodes.list.size()),uint16_t(fields.list.size())};
+    constexpr size_t unitBytes=xyz/3;
+    PageTable<unitBytes> pool(n.points*2);
+    std::vector<uint16_t> positions;
+    positions.reserve(n.points*3);
+    for(const auto& v:nodes.list)for(int j=0;j<3;j++)positions.push_back(pool.record(v.data()+j*unitBytes));
+    size_t xyzBytes=xyz*n.points;
+    const size_t separate=pool.list.size()*unitBytes+positions.size()*2;
+    if(separate*5<xyzBytes*4){
+        n.scalars=uint16_t(pool.list.size());
+        xyzBytes=separate;
+    }
+    const size_t size=sizeof(n)+xyzBytes+n.attributes*tail+count*(n.small()?sizeof(Slots<uint8_t>):sizeof(FaceSlots));
+    if(size*4>count*sizeof(T)*3)return {};
+    std::vector<uint8_t> out(size);
+    auto* cursor=out.data();
+    auto emit=[&](const void* src,size_t bytes){std::memcpy(cursor,src,bytes);cursor+=bytes;};
+    emit(&n,sizeof(n));
+    if(n.scalars){
+        emit(pool.list.data(),unitBytes*n.scalars);
+        emit(positions.data(),positions.size()*2);
+    }else emit(nodes.list.data(),xyz*n.points);
+    emit(fields.list.data(),tail*n.attributes);
+    if(n.small())for(const auto& q:refs){
+        const Slots<uint8_t> v{uint8_t(q.a),uint8_t(q.b),uint8_t(q.c),uint8_t(q.properties)};
+        emit(&v,sizeof(v));
+    }else emit(refs.data(),sizeof(FaceSlots)*count);
+    return out;
+}
 template<class T>
 void append(std::ofstream& out, std::vector<RegionPage>& pages, Kind k, const std::vector<T>& src) {
     for (size_t start = 0; start < src.size(); start += capacity) {
@@ -154,8 +210,12 @@ void append(std::ofstream& out, std::vector<RegionPage>& pages, Kind k, const st
                 else p.box.extend(a);
             }
         }
-        p.checksum = digest(src.data() + start, sizeof(T) * p.count);
-        out.write(reinterpret_cast<const char*>(src.data() + start), sizeof(T) * p.count);
+        auto payload=packPage(src.data()+start,p.count);
+        p.packedBytes=uint32_t(payload.size());
+        const auto* data=payload.empty()?reinterpret_cast<const uint8_t*>(src.data()+start):payload.data();
+        const size_t length=payload.empty()?sizeof(T)*p.count:payload.size();
+        p.checksum=p.packedBytes?tableChecksum(data,length):digest(data,length);
+        out.write(reinterpret_cast<const char*>(data),length);
         pages.push_back(p);
     }
 }
@@ -220,6 +280,8 @@ int main(int argc, char** argv) {
     index.count=uint32_t(inventory.items.size());
     const size_t bytes=inventory.items.size()*sizeof(breakage::Piece);
     index.checksum=digest(inventory.items.data(),bytes);
+    const auto crc=tableChecksum(inventory.items.data(),bytes,tableChecksum(&index,sizeof(index)));
+    out.write(reinterpret_cast<const char*>(&crc),sizeof(crc));
     out.write(reinterpret_cast<const char*>(&index),sizeof(index));
     out.write(reinterpret_cast<const char*>(inventory.items.data()),bytes);
     printf("%u destructible components + %zu vegetation and rock instances\n",index.plantBase-1,placements.items.size());

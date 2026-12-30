@@ -1,6 +1,12 @@
 #pragma once
 #include "Play.h"
 #include <functional>
+#include <cstddef>
+#if defined(__ARM_FEATURE_CRC32)
+#include <arm_acle.h>
+#endif
+#include <cstring>
+#include <type_traits>
 #include <utility>
 
 namespace ain::play {
@@ -9,7 +15,7 @@ namespace region_file {
 // Little-endian macOS -> iOS/visionOS. No pointers, bools or ABI-sized lengths.
 enum Kind : uint32_t { Solid, Slab, Ground, Skyline, Structure, Detail, Leaves, Grass };
 struct Header {
-    uint32_t magic=0x524e4941, version=2, count=0, checksum=0;
+    uint32_t magic=0x524e4941, version=3, count=0, checksum=0;
     uint64_t bytes=0;
     V anchor=origin;
 };
@@ -32,7 +38,7 @@ struct RegionPage {
     uint64_t offset=0;
     uint32_t count=0, checksum=0;
     Kind kind=Solid;
-    uint32_t reserved=0;
+    uint32_t packedBytes=0;
 };
 struct Facet { V a,b,c; uint32_t piece=0,pad=0; }; // retain double precision at tread and slab edges
 struct Point { float x,y,z; V vec()const{return {x,y,z};} };
@@ -45,6 +51,101 @@ inline uint32_t digest(const void* src,size_t bytes){
     return h;
 }
 constexpr uint32_t capacity=1500;
+// IEEE CRC-32 for indexed pages. This is a corruption check on the local
+// file. The v2 hash stays in use for the legacy payload and save catalogue.
+inline uint32_t tableChecksum(const void* bytes,size_t length,uint32_t previous=0){
+    const auto* src=static_cast<const uint8_t*>(bytes);
+    uint32_t sum=~previous;
+#if defined(__ARM_FEATURE_CRC32) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+    while(length>=8){
+        uint64_t word;
+        std::memcpy(&word,src,sizeof(word));
+        sum=__crc32d(sum,word);src+=8;length-=8;
+    }
+    for(size_t i=0;i<length;i++)sum=__crc32b(sum,src[i]);
+#else
+    static constexpr auto lut=[]{
+        std::array<uint32_t,256> table{};
+        for(uint32_t i=0;i<256;i++){
+            uint32_t n=i;
+            for(int j=0;j<8;j++)n=n&1?(n>>1)^0xedb88320u:n>>1;
+            table[i]=n;
+        }
+        return table;
+    }();
+    for(size_t i=0;i<length;i++)sum=(sum>>8)^lut[(sum^src[i])&255u];
+#endif
+    return ~sum;
+}
+// v3 preserves the exact bytes of all three points and the tail of each
+// record (paint, shade, damage ID or collision ID/padding). Identical byte
+// strings share a slot within one page. The zero-size tag retains v2 layout.
+struct TableSize {
+    uint16_t points,attributes,scalars=0;
+    bool small()const{return points<=256 && attributes<=256;}
+};
+template<class Id>struct Slots {Id a,b,c,properties;};
+using FaceSlots=Slots<uint16_t>;
+static_assert(sizeof(TableSize)==6 && sizeof(FaceSlots)==8 && sizeof(Slots<uint8_t>)==4 && 9*capacity<=UINT16_MAX);
+
+template<class T,class Id>bool expandFaces(const TableSize& n,const uint8_t* point,
+        const uint8_t* prop,const uint8_t* slots,T* out,size_t count){
+    constexpr size_t xyz=sizeof(T::a),tail=sizeof(T)-3*xyz;
+    for(size_t i=0;i<count;i++){
+        Slots<Id> ix;
+        std::memcpy(&ix,slots+i*sizeof(ix),sizeof(ix));
+        if(ix.a>=n.points || ix.b>=n.points || ix.c>=n.points || ix.properties>=n.attributes)return false;
+        std::memcpy(&out[i].a,point+ix.a*xyz,xyz);
+        std::memcpy(&out[i].b,point+ix.b*xyz,xyz);
+        std::memcpy(&out[i].c,point+ix.c*xyz,xyz);
+        std::memcpy(reinterpret_cast<uint8_t*>(out+i)+3*xyz,prop+ix.properties*tail,tail);
+    }
+    return true;
+}
+// The optional scalar dictionary uses only exact IEEE bit patterns. Its
+// indices are always 16-bit. Face slots need only one byte on small pages.
+template<class T>bool expand(const uint8_t* data,size_t bytes,T* out,size_t count,
+                             uint8_t* work=nullptr,size_t workspace=0){
+    constexpr size_t xyz=sizeof(T::a),tail=sizeof(T)-3*xyz,unitBytes=xyz/3;
+    static_assert(std::is_trivially_copyable_v<T> && offsetof(T,b)==xyz && offsetof(T,c)==2*xyz);
+    if(bytes<sizeof(TableSize) || !count || count>capacity)return false;
+    TableSize n;
+    std::memcpy(&n,data,sizeof(n));
+    if(!n.points||!n.attributes||n.points>3*count||n.attributes>count||n.scalars>3*n.points)return false;
+    const size_t pointBytes=n.scalars?n.scalars*unitBytes+6*n.points:n.points*xyz;
+    const size_t indexBytes=n.small()?sizeof(Slots<uint8_t>):sizeof(FaceSlots);
+    if(bytes!=sizeof(n)+pointBytes+n.attributes*tail+count*indexBytes)return false;
+    const auto* point=data+sizeof(n);
+    const auto* prop=point+pointBytes;
+    const auto* slots=prop+n.attributes*tail;
+    if(n.scalars){
+        if(!work || workspace<xyz*n.points)return false;
+        const auto* ids=point+n.scalars*unitBytes;
+        for(size_t j=0;j<size_t(n.points)*3;j++){
+            uint16_t index;
+            std::memcpy(&index,ids+2*j,2);
+            if(index>=n.scalars)return false;
+            std::memcpy(work+j*unitBytes,point+index*unitBytes,unitBytes);
+        }
+        point=work;
+    }
+    return n.small()?expandFaces<T,uint8_t>(n,point,prop,slots,out,count):expandFaces<T,uint16_t>(n,point,prop,slots,out,count);
+}
+template<class Read,class T>
+bool readPage(const Read& reader,const RegionPage& page,std::vector<T>& faces,std::vector<uint8_t>& scratch){
+    if(!page.count || page.count>capacity)return false;
+    const size_t size=page.count*sizeof(T);
+    faces.resize(page.count);
+    if(!page.packedBytes)
+        return reader(page.offset,faces.data(),size) && digest(faces.data(),size)==page.checksum;
+    if(page.packedBytes>=size)return false;
+    const size_t storage=page.packedBytes+3*page.count*sizeof(T::a);
+    if(scratch.size()<storage)scratch.resize(storage);
+    return reader(page.offset,scratch.data(),page.packedBytes) &&
+        tableChecksum(scratch.data(),page.packedBytes)==page.checksum &&
+        expand(scratch.data(),page.packedBytes,faces.data(),faces.size(),
+               scratch.data()+page.packedBytes,scratch.size()-page.packedBytes);
+}
 }
 class Regions {
     using Reader=std::function<bool(uint64_t,void*,size_t)>;
@@ -52,6 +153,7 @@ class Regions {
     std::vector<region_file::RegionPage> pages;
     std::vector<unsigned char> live;
     std::vector<region_file::Paint> paint;
+    std::vector<uint8_t> staging;
     std::vector<RegionTri> output;
     std::vector<region_file::Facet> solids;
     std::vector<std::pair<double,int>> wanted;
@@ -73,9 +175,7 @@ class Regions {
         return it!=destroyed->end() && it->second.broken();
     }
     template<class T> bool load(const region_file::RegionPage& page,std::vector<T>& buffer){
-        buffer.resize(page.count);
-        size_t bytes=page.count*sizeof(T);
-        return readAt(page.offset,buffer.data(),bytes) && region_file::digest(buffer.data(),bytes)==page.checksum;
+        return region_file::readPage(readAt,page,buffer,staging);
     }
     template<class Add>
     bool loadVisualPage(int id,Add&& add){
@@ -154,7 +254,7 @@ public:
         using namespace region_file;
         Header h;
         if(readAt || !reader || bytes<sizeof(h) || !reader(0,&h,sizeof(h)) ||
-           h.magic!=Header{}.magic || h.version!=Header{}.version || h.bytes!=bytes ||
+           h.magic!=Header{}.magic || (h.version!=2&&h.version!=Header{}.version) || h.bytes!=bytes ||
            !(length(h.anchor-origin)<1e-9) || !h.count || h.count>250000)return false;
         uint64_t cursor=sizeof(h)+sizeof(RegionPage)*h.count;
         if(cursor>bytes)return false;
@@ -165,8 +265,20 @@ public:
         for(const auto& p:pages){
             if(p.offset!=cursor || !p.count || p.count>capacity || p.kind>Grass || !p.box.valid())return false;
             if(p.kind==Solid && &p!=pages.data()+visual++)return false;
-            cursor+=p.count*(p.kind==Solid?sizeof(Facet):sizeof(Paint));
+            const size_t raw=p.count*(p.kind==Solid?sizeof(Facet):sizeof(Paint));
+            if(p.packedBytes && (h.version==2 || p.packedBytes>=raw ||
+               p.packedBytes<sizeof(TableSize)+p.count*sizeof(Slots<uint8_t>)))return false;
+            cursor+=p.packedBytes?p.packedBytes:raw;
             if(cursor>bytes)return false;
+        }
+        // The original catalogue hash identifies v6 damage state. Keep
+        // that identity in the index and also cover the complete header
+        // (including plantBase and the ID) with the v3 integrity check.
+        uint32_t catalogueCRC=0;
+        if(h.version>=3){
+            if(cursor+sizeof(catalogueCRC)>bytes ||
+               !reader(cursor,&catalogueCRC,sizeof(catalogueCRC)))return false;
+            cursor+=sizeof(catalogueCRC);
         }
         if(!visual || visual==pages.size() || cursor+sizeof(breakage::IndexHeader)>bytes)return false;
         breakage::IndexHeader table;
@@ -177,8 +289,11 @@ public:
         if(cursor+n!=bytes)return false;
         catalogue->entries.resize(table.count);catalogue->plantBase=table.plantBase;
         catalogue->signature=table.checksum;
-        if(!reader(cursor,catalogue->entries.data(),n) ||
-            digest(catalogue->entries.data(),n)!=table.checksum)return false;
+        if(!reader(cursor,catalogue->entries.data(),n))return false;
+        if(h.version==2){
+            if(digest(catalogue->entries.data(),n)!=table.checksum)return false;
+        }else if(tableChecksum(catalogue->entries.data(),n,tableChecksum(&table,sizeof(table)))!=catalogueCRC)
+            return false;
         for(uint32_t i=0;i<table.count;i++){
             if(!catalogue->entries[i].valid())return false;
             catalogue->index(i+1);

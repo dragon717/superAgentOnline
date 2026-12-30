@@ -26,10 +26,9 @@ int main(){
         assert(read(sizeof(h),pages.data(),pages.size()*sizeof(rf::RegionPage)));
         std::vector<uint8_t> seen(index.plantBase);
         std::vector<rf::Paint> paint;std::vector<rf::Facet> solids;
+        std::vector<uint8_t> scratch;
         auto check=[&](const rf::RegionPage& page,auto& faces,int bit){
-            faces.resize(page.count);
-            const auto size=faces.size()*sizeof(faces.front());
-            assert(read(page.offset,faces.data(),size) && rf::digest(faces.data(),size)==page.checksum);
+            assert(rf::readPage(read,page,faces,scratch));
             for(const auto& face:faces)if(face.piece){
                 assert(face.piece<index.plantBase);
                 seen[face.piece]|=bit;
