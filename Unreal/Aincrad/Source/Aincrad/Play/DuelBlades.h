@@ -1,6 +1,13 @@
 #pragma once
 #include "Goldsmith.h"
 namespace ain::play::smith {
+// Measured along the axis from the centre of the wrapping towards
+// the pommel. The hand and the lathe use these same stations.
+struct NightHilt {
+    static constexpr double grip=.015,aspect=.81;
+    static constexpr double tip=.172,flare=.162,shoulder=.146;
+    static constexpr double inner=.018,outer=.024;
+};
 struct Blade:Bench {
     using Bench::Bench;
     bool ice()const{return hand.form==BladeForm::Glacial;}
@@ -66,9 +73,10 @@ struct Blade:Bench {
         mill(Z*.967,X,Y*.56,10,{{0,.013,mount},{.013,.014,mount},{.049,.004,old},{.061,0.,0}});
     }
     void night(){
-        binding(-.009,.096,.015,10,shade(Carbon,.28),shade(DarkWrap,.43),shade(Slate,.56));
+        using H=NightHilt;
+        binding(-.009,.096,H::grip,10,shade(Carbon,.28),shade(DarkWrap,.43),shade(Slate,.56));
         for(double z:{-.111,.083})collar(z,.02,.009,cold);
-        mill({},X,Y*.81,8,{{-.172,0.,cold},{-.162,.018,cold},{-.146,.024,steel},
+        mill({},X,Y*H::aspect,8,{{-H::tip,0.,cold},{-H::flare,H::inner,cold},{-H::shoulder,H::outer,steel},
              {-.138,.023,cold},{-.120,.018,dark},{-.113,.016,0.}});
         for(double d:{-1.,1.}){
             // A notched crescent and open return leave a sliver of sky in

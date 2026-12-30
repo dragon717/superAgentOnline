@@ -1,6 +1,7 @@
 #pragma once
 #include "People/PowerGrip.h"
 #include "People/Outfit.h"
+#include "Play/DuelBlades.h"
 namespace ain::people::town {
 // Every contact is defined in the same moving frame that builds a work
 // object. Distances and the thickness of a finger pad are world metres.
@@ -10,6 +11,7 @@ struct PropContact {
     Pose frame{};
     double radius=0.,scale=1.;
     V half{};
+    double aspect=1.;
     struct Sample { V normal;double gap; };
     Sample plane(V x)const{
         const V a=frame.local(x);
@@ -27,10 +29,33 @@ struct PropContact {
             planeAt(1.,.58,.0388);planeAt(1.,-.5,.0425);
             return p;
         }
+        if(type==Bar&&aspect!=1.){
+            // Use a tangent plane of the grip ellipse. The narrow side
+            // of a leather winding should not keep the palm in midair.
+            const double r=std::hypot(a.x,a.y/aspect);
+            if(r<1.e-9)return {frame.r.x,-radius};
+            const auto n=unit(frame.r.x*a.x+frame.r.y*(a.y/(aspect*aspect)));
+            return {n,dot(frame.r.x*a.x+frame.r.y*a.y,n)*(1.-radius/r)};
+        }
         if(type==Pommel){
-            const double r=std::hypot(a.x,a.z);
-            const V side=r>1.e-9?(frame.r.x*a.x+frame.r.z*a.z)/r:V{};
-            return {unit(frame.r.y+side*.31),(a.y-radius+.31*r)*.9551};
+            // The point, bevel and short side of the pommel are a
+            // bounded support. A palm can rest on the end while the
+            // finger pads curl below it on either side.
+            using H=smith::NightHilt;
+            constexpr double slope=(H::tip-H::flare)/H::inner;
+            constexpr double bevel=(H::flare-H::shoulder)/(H::outer-H::inner);
+            const double r=std::hypot(a.x,a.z/H::aspect);
+            const V side=r>1.e-9?(frame.r.x*a.x+frame.r.z*(a.z/(H::aspect*H::aspect)))/r:frame.r.x;
+            const V crown=frame.r.y+side*slope;
+            Sample hit{unit(crown),(a.y-radius+r*slope)/length(crown)};
+            const auto planeAt=[&](double up,double out,double limit){
+                const V n=frame.r.y*up+side*out;
+                const double gap=(up*a.y+out*r-limit)/length(n);
+                if(gap>hit.gap)hit={unit(n),gap};
+            };
+            planeAt(1.,bevel,radius+(H::flare-H::tip+bevel*H::inner)*scale);
+            planeAt(0.,1.,H::outer*scale);
+            return hit;
         }
         if(type==Strings){
             const double slope=.006/(half.z+.187);
@@ -86,6 +111,18 @@ struct PropContact {
                 V direction=frame.r.z*(dot(c.a,frame.r.z)<0.?-1.:1.);
                 grip.shaft={frame.p,tailoring::orient(direction,c.x)};
                 grip.solve(hand);
+            }
+        }
+        if(type==Pommel){
+            // Let the radial fingers rest against the shoulder of the
+            // cap. The smaller fingers stay relaxed beyond its width.
+            for(int base:{5,9}){
+                const V at=frame.local(hand.joints[base+3]);
+                const V radial=unit({at.x,0.,at.z});
+                const double radiusAtPad=smith::NightHilt::outer*scale+(base==5?.00693:.00976);
+                V goal=radial*radiusAtPad;
+                goal.y=std::max(at.y,radius-.038);
+                aimTip(hand,base,frame.at(goal));
             }
         }
         if(type==Card){

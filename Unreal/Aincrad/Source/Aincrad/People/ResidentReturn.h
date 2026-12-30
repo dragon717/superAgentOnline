@@ -181,7 +181,10 @@ struct Performance {
                 const V palm=b.wrist[j]+b.fingers[j]*.076;
                 const double close=smooth((b.waist.z+.13-palm.z)/.19);
                 const bool pouch=!j&&(role==town::Local::Scout||role==town::Local::Orchard);
-                const double span=pouch?.423:.297;
+                // The palm clears the full stack, including turned hems
+                // and rivets, as it passes the outside of the hip.
+                const double plate=role==town::Local::Warden?tailoring::Cutter::tassetAllowance:0.;
+                const double span=pouch?.423:.297+plate;
                 const double shift=std::max(0.,span*b.scale-dot(palm-b.waist,side))*close*(1.-landing);
                 if(shift>.00001){
                     moving.reach(j,b.wrist[j]+side*shift,b.fingers[j],b.palm[j],moving.forms[j],moving.bend[j]);

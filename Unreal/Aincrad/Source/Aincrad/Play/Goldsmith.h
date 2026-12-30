@@ -13,6 +13,7 @@ inline V spline(V a,V b,V c,V d,double t){
     return a*(u*u*u)+b*(3*u*u*t)+c*(3*u*t*t)+d*(t*t*t);
 }
 struct Row {double z,r,tone;};
+inline constexpr double wrapAspect=.89;
 struct Bench {
     Model& mesh;
     Pose frame;
@@ -109,7 +110,7 @@ struct Bench {
                 axial+=crease*std::sin(pi*sat(progress));
                 const double ease=smooth(progress/.060)*smooth((1.-progress)/.060);
                 double d=(radius+lift*ease)*(1.-.044*std::cos((axial-z)/half*pi));
-                return V{std::cos(a)*d,std::sin(a)*d*.89,axial};
+                return V{std::cos(a)*d,std::sin(a)*d*wrapAspect,axial};
             };
             const double base[]={0.,.075,.54,.864,.925,.978,1.};
             const double offset[]={.00048,.00108,.00163,.00156,.00182,.00175,.00048};

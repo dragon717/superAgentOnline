@@ -65,18 +65,22 @@ struct Bodice {
     }
     // The sleeve head and both plies use this same armhole curve. A
     // sleeveless layer is bound independently just inside its cut edge.
-    V upper(double side,double face,double u,double t,double out=0.)const{
-        const V base=waist(side,face,u,1.,out),top=shoulder(side,face,u,out);
-        const V seam=sleeveLine(side,face,t,out);
+    struct Line {V base,top;};
+    Line section(double side,double face,double u,double out)const{
+        return {waist(side,face,u,1.,out),shoulder(side,face,u,out)};
+    }
+    V curve(const Line& column,const Line& last,V seam,double face,double u,double t)const{
         const double a=.5-.5*std::cos(t*pi);
         const double blend=t+(a-t)*u*u;
-        V point=tailoring::between(base,top,blend);
-        V chord=tailoring::between(waist(side,face,1.,1.,out),shoulder(side,face,1.,out),blend);
+        V point=tailoring::between(column.base,column.top,blend);
+        const V chord=tailoring::between(last.base,last.top,blend);
         const double crown=std::sin(pi*t);
-        const double distance=1.-u;
-        const double curve=std::pow(u,3.);
-        point=point+(seam-chord)*curve;
-        return point+bind.axes0.y*(face*.011*crown*distance);
+        point=point+(seam-chord)*std::pow(u,3.);
+        return point+bind.axes0.y*(face*.011*crown*(1.-u));
+    }
+    V upper(double side,double face,double u,double t,double out=0.)const{
+        return curve(section(side,face,u,out),section(side,face,1.,out),
+                     sleeveLine(side,face,t,out),face,u,t);
     }
     // Coordinates common to the shirt, its folded placket and a separate
     // sleeveless outer pattern. The break is the underarm station.
@@ -286,17 +290,27 @@ struct Bodice {
                 const double face=part?-1.:1.;
                 const bool reverse=side*face>0.;
                 uint32_t previous[18]{};
+                // A vertical cut has one shoulder and waist station. Each
+                // horizontal cut has one armscye. Share them in this pose
+                // only, so edited patterns and the next pose stay live.
+                std::array<Line,17> lines;
+                for(int column=0;column<=across;++column)
+                    lines[column]=section(side,face,double(column)/across,0.);
                 for(int row=0;row<=top;++row){
                     uint32_t prior=0,acrossOld=0;
+                    const double t=row<=lower?.5*row/lower:.5+.5*(row-lower)/cap;
+                    const V rim=row>lower?sleeveLine(side,face,t*2.-1.):V{};
                     for(int column=0;column<=across;++column){
                         const double u=double(column)/across;
-                        const double t=row<=lower?.5*row/lower:.5+.5*(row-lower)/cap;
-                        const V location=this->part(side,face,u,t);
                         uint32_t index;
                         if(j&&column==0)index=centre[part][row];
                         else if(part&&column==across&&row<=lower)index=sideSeam[row];
                         else if(part&&row==top&&column>=neck)index=shoulderSeam[column];
                         else{
+                            const V rest=row<=lower?waist(side,face,u,t*2.,0.):
+                                curve(lines[column],lines[across],rim,face,u,t*2.-1.);
+                            const double a=.25*side*(face>0.?u:2.-u);
+                            const V location=rest+cut.travel(wear::Piece::Bodice,a,1.-t);
                             const double shade=1.+.014*std::sin(18.*u+row*.56);
                             index=mesh.add({location,{},u*.245,.39*double(row)/top,
                                 tailoring::tint(paper.sleeve,shade),cut.wool.rough});

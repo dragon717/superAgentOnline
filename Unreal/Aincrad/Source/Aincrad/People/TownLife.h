@@ -31,6 +31,7 @@ struct Life {
     V ceramicBase{},appleCentre{},bottleBase{},bouquet{},hammerGrip{},tongsGrip{},swordGrip{},swordDir{};
     Pose paper{},lute{};
     double luteReach=0.;
+    static constexpr double swordScale=.91;
     static constexpr double dieHeight=.133,tongRadius=.006,tongSpread=.009;
     bool working=false,returnStride=false;
     double soleAdjustment[2]{};
@@ -194,11 +195,12 @@ struct Life {
             target=target+(goal-point);
         }
     }
-    void graspBar(int j,V where,V axis,V inward,double radius,float curl=.83f){
+    void graspBar(int j,V where,V axis,V inward,double radius,float curl=.83f,
+                  double contactDepth=.0205,double pitch=0.){
         axis=unit(axis);
         inward=unit(inward-axis*dot(axis,inward));
-        const V along=unit(cross(axis,inward))*(j?-1.:1.);
-        palmTarget(j,where-inward*(radius*1.105+.0205),along,inward,Form::Staff,curl);
+        const V along=unit(cross(axis,inward)*(j?-1.:1.)+axis*pitch);
+        palmTarget(j,where-inward*(radius*1.105+contactDepth),along,inward,Form::Staff,curl);
         touch[j]={PropContact::Bar,{where,tailoring::orient(axis,inward)},radius,s};
     }
     void prepareProp(){
@@ -257,10 +259,16 @@ struct Life {
         case Local::Warden:{
             swordGrip=offset(-.044,.354,-.32);
             swordDir=unit(-up+front*.169);
-            graspBar(0,swordGrip,-swordDir,rightward-front*.12,.0155);
-            palmTarget(1,swordGrip-swordDir*.165+rightward*.037+front*.021,-rightward+front*.16,
-                       -up,Form::Sword,.152f);
-            touch[1]={PropContact::Pommel,{swordGrip,Basis{rightward,-swordDir,cross(rightward,-swordDir)}},.1577,1.};
+            using H=smith::NightHilt;
+            const double wrap=swordScale*H::grip+.00185;
+            graspBar(0,swordGrip,-swordDir,rightward+front*.112,wrap,.86f,.017,.112);
+            touch[0].frame.r=tailoring::orient(-swordDir,rightward);
+            touch[0].aspect=smith::wrapAspect;
+            const double cap=swordScale*H::tip+.00068;
+            palmTarget(1,swordGrip-swordDir*(cap+.0118)+rightward*.016+front*.014,-rightward+front*.11,
+                       swordDir,Form::Sword,.385f);
+            touch[1]={PropContact::Pommel,{swordGrip,Basis{rightward,-swordDir,cross(rightward,-swordDir)}},
+                      cap,swordScale};
             break;
         }
         case Local::Bard:{
@@ -597,7 +605,7 @@ struct Life {
             auto rgb=(byte(color.r)<<16)+(byte(color.g)<<8)+byte(color.b);
             V n=unit(cross(tri.b-tri.a,tri.c-tri.a));
             auto start=uint32_t(dest.vertices.size());
-            for(V v:{tri.a,tri.b,tri.c})dest.add({h+(v-h)*.91,n,0,0,rgb,.38f,float(color.metal)});
+            for(V v:{tri.a,tri.b,tri.c})dest.add({h+(v-h)*swordScale,n,0,0,rgb,.38f,float(color.metal)});
             dest.tri(start,start+1,start+2);
         }
     }

@@ -26,6 +26,13 @@ struct Costume {
         cut.clavicle=bind.axes0;
         cut.capHeight=bind.fit.outer+.008;
         cut.workwear=afedit::workwear[int(who)];
+        if(who==Local::Warden){
+            const auto& fit=afedit::residents[int(who)].fit;
+            cut.forearmSize=.0005*std::max(fit.forearm[0],fit.forearm[1]);
+            cut.bicepSize=.0005*std::max(fit.upperArm[0],fit.upperArm[1]);
+            cut.steel={0xa4a2b0,.305f,.82f,Fibre::Metal};
+            cut.iron={0x666476,.385f,.73f,Fibre::Metal};
+        }
         cut.vambraces=who==Local::Scout||who==Local::Smith;
         cut.openRobe=who==Local::Bard;
         cut.drapedShoulder=who==Local::Scout;
@@ -75,10 +82,11 @@ struct Costume {
             const double k=2.*u-1.;
             const double wave=std::sin(17.*u+2.6*v)+.36*std::sin(39.*u-v);
             if(guard){
-                const V collar=upper({.06+.151*u,-.052-.037*std::sin(pi*u),.018-.035*u});
-                const V high=upper({.028+.291*u,-.184+.04*u+.017*wave,-.171+.026*u});
+                const V collar=tailoring::between(cut.capeAnchor[0],cut.capeAnchor[1],u)
+                    -bind.axes0.y*(.014*std::sin(pi*u));
+                const V high=upper({.038+.271*u,-.20+.035*u+.013*wave,-.171+.026*u});
                 const V low=p.hip+p.pelvis.world({.016+.431*u,
-                    -.237+.074*u+.046*wave-extra,
+                    -.261+.08*u+.038*wave-extra,
                     -.557+.317*u-.094*std::sin(pi*u)+.028*wave})*scale;
                 const double turn=1.-v;
                 const V shoulder=tailoring::between(collar,high,std::min(1.,v/.24));
@@ -114,12 +122,26 @@ struct Costume {
         auto panel=cut.draped(wear::Piece::Cape,guard?wear::PanelFit{11,13,.134}:
             wear::PanelFit{13,8,.034},cutBack);
         const int n=fine||guard?40:22,m0=fine||guard?18:10;
+        const tailoring::Cutter::Patch backing{cut.mesh,cut.mesh.vertices.size(),n,m0};
         cut.cut(n,m0,fabric,[&](double u,double v){return panel(u,v,0.);},false);
-        for(double a:{.885,.963})cut.cut(n,1,hem,[&](double u,double v){return panel(u,a+.019*v,.004);},false);
-        for(double edge:{.0,.989})cut.cut(1,m0,hem,[&](double u,double v){return panel(edge+.011*u,v,.004);},false);
+        auto embroidery=[&](double u,double v){
+            return guard?backing.at(u,v,-.0026):panel(u,v,.004);
+        };
+        for(double a:{.885,.963})cut.cut(n,1,hem,[&](double u,double v){return embroidery(u,a+.019*v);},false);
+        for(double edge:{.0,.989})cut.cut(1,m0,hem,[&](double u,double v){return embroidery(edge+.011*u,v);},false);
         if(guard){
-            if(fine)for(double side:{.088,.901})
-                cut.sprig([&](double u,double v){return panel(side+.254*u,.86-.56*v,.006);},13,hem);
+            // Work from both lower corners. Each thread is on the actual
+            // draped triangle, including where the cloth turns edge-on.
+            for(double u:{.065,.933})cut.stud(backing.at(u,.006,-.002),-bind.axes0.y,.006*scale,cut.brass);
+            for(double side:{.09,.91}){
+                cut.sprig([&](double u,double v){return backing.at(side+.277*u,.863-.491*v,-.0036);},12,trim,1.1);
+                cut.palmette([&](double u,double v){
+                    return backing.at(side+(.075*u+(side<.5?1.:-1.)*.122)*(.75+.32*v),.879-.159*v,-.004);
+                },trim);
+            }
+            for(int j=0;j<10;++j)cut.cut(1,9,trim,[&](double u,double v){
+                return backing.at((j+v)*.1,.934+.022*std::sin(2.*pi*v)+.005*(u-.5),-.0035);
+            },false);
             return;
         }
         // Embroider the compass on the actual curved back rather than on
@@ -171,24 +193,35 @@ struct Costume {
         cut.pad(pin+p.chest.y*.007,p.chest,.014,.007,.017,{0x437464,.38f,.35f},.7,10);
     }
     void breastplate(const Bodice& shirt){
-        const Finish silver{0xb1b4c2,.31f,.79f},blued{0x596781,.43f,.53f};
-        const Finish white{0xd4d5db,.32f,.74f};
+        const Finish silver{0x9593a4,.335f,.78f},blued{0x50485e,.43f,.53f};
+        const Finish white{0xb6b0b5,.32f,.74f};
         // Fit the rigid shell over the gambeson. The front and back
         // rise to the collar, cutting away from each armhole independently.
-        auto shell=[&](double u,double v,double lift){
-            const double a=(u-.5)*2.*pi;
-            const double x=std::sin(a),y=std::cos(a);
-            const double armhole=std::atan2(std::abs(x),std::abs(y))/(pi*.5);
-            const double carve=smooth((armhole-.455)/.519);
+        // One meridian per strip of the cuirass. All courses use the
+        // same armhole boundary and the same station on the gambeson.
+        constexpr int columns=56;
+        const int n=fine?columns:32,rows=fine?19:13;
+        struct Meridian {double side,front,u,top,ridge;};
+        std::array<Meridian,columns+1> form;
+        for(int j=0;j<=n;j++){
+            const double a=(double(j)/n-.5)*2.*pi,x=std::sin(a),y=std::cos(a);
+            const double u=std::atan2(std::abs(x),std::abs(y))/(pi*.5);
+            const double carve=smooth((u-.455)/.519);
             const double top=.921-.435*carve+.052*std::pow(x,2.)-.028*std::max(0.,y);
-            const double ridge=std::exp(-98.*a*a)*.023*std::sin(v*pi);
-            const double flare=.008+.009*std::sin(pi*v)+ridge;
+            form[j]={x>=0.?1.:-1.,y>=0.?1.:-1.,u,top,std::exp(-98.*a*a)*.023};
+        }
+        const tailoring::Cutter::Patch harness{cut.mesh,cut.mesh.vertices.size(),n,rows};
+        cut.cut(n,rows,silver,[&](double u,double v){
+            const auto& meridian=form[int(u*n+.5)];
+            const double crest=std::sin(v*pi);
+            const double flare=.008+.009*crest+meridian.ridge*crest;
             const double shingle=.0065*std::sin(v*6.*pi+.45)*smooth((.58-v)/.24);
-            const V point=shirt.around(a,.016+(top-.016)*v,.018+flare+shingle+lift);
-            return point+bind.axes0.z*((.008+lift)*smooth((v-.76)/.24));
-        };
-        const int n=fine?56:32;
-        cut.cut(n,fine?19:13,silver,[&](double u,double v){return shell(u,v,0.);});
+            const V point=shirt.part(meridian.side,meridian.front,meridian.u,.016+(meridian.top-.016)*v,.018+flare+shingle);
+            return point+bind.axes0.z*(.008*smooth((v-.76)/.24));
+        });
+        // This cut winds from the centre back towards the wearer's
+        // left. Negative normal offset is the exterior of the breast.
+        auto face=[&](double u,double v,double relief){return harness.at(u,v,-relief);};
         // Rolled collar and lower lames follow the same arris. Gold
         // follows the finished metal edge rather than a straight torso belt.
         for(int j=0;j<4;++j){
@@ -196,7 +229,7 @@ struct Costume {
                 const double a=(u-.5)*2.*pi;
                 const double point=std::max(.0,std::cos(a));
                 const double base=j<3?.101+.138*j+.12*std::abs(std::sin(a))*point:.955;
-                return shell(u,base+.019*t,.0025+extra);
+                return face(u,base+.019*t,.0025+extra);
             };
             cut.cut(n,1,blued,[&](double u,double v){return roll(u,v,.0);});
             cut.cut(n,1,j==3?trim:white,[&](double u,double v){return roll(u,1.+v,.002);});
@@ -206,16 +239,37 @@ struct Costume {
                 auto blade=[&](double u,double v,double extra){
                     const double x=.5+side*(.003+v*(.115-.014*tier));
                     const double extent=.414+.118*tier+.176*std::sin(v*pi*.75);
-                    return shell(x,extent+.041*u*std::sin(pi*v)+.005*u,.004+extra);
+                    return face(x,extent+.041*u*std::sin(pi*v)+.005*u,.004+extra);
                 };
                 cut.cut(2,14,blued,[&](double u,double v){return blade(u,v,.0);},false);
                 cut.cut(1,14,trim,[&](double u,double v){return blade(.31+.30*u,v,.0025);},false);
             }
         }
-        auto attach=[&](double u,double v){
-            return shell(u,v,.004);
-        };
-        const V pin=attach(.586,.934);
+        // A chased centre rib divides two sets of upturned leaves.
+        cut.palmette([&](double u,double v){return face(.5+.045*u,.649+.281*v,.007);},cut.brass);
+        for(double side:{-1.,1.}){
+            cut.cut(1,10,cut.brass,[&](double u,double v){
+                return face(.5+side*(.002+.0018*u),.177+.52*v,.006);
+            },false);
+            cut.sprig([&](double u,double v){
+                return face(.5+side*(.023+.143*v+.038*u),.868+.034*std::sin(pi*v)+.149*u,.005);
+            },9,cut.brass);
+        }
+        for(double side:{-1.,1.}){
+            const V buckle=face(.5+side*.116,.837,.006);
+            const V stud=cut.shoulderStud[side>0.];
+            const V band=unit(cross(stud-buckle,bind.axes0.y));
+            auto attachment=[&](double u,double v,double lift){
+                const double swell=.012*std::sin(pi*v);
+                return tailoring::between(buckle,stud,v)+bind.axes0.y*(swell+lift)+band*((u-.5)*.018);
+            };
+            cut.cut(2,6,cut.dark,[&](double u,double v){return attachment(u,v,.0);},false);
+            for(double a:{.046,.888})cut.cut(1,5,trim,[&](double u,double v){
+                return attachment(a+.066*u,v,.0013);
+            },false);
+            for(V bolt:{buckle,stud})cut.stud(bolt,bind.axes0.y,.0052*scale,cut.brass);
+        }
+        const V pin=face(.586,.934,.011);
         cut.pad(pin,p.chest,.029,.018,.029,trim,.77,11);
         cut.pad(pin+p.chest.y*.014,p.chest,.016,.009,.018,{0x577296,.29f,.55f},.83,9);
         for(int j=0;j<8;++j){
@@ -223,16 +277,20 @@ struct Costume {
             V axis=p.chest.x*std::cos(a)+p.chest.z*std::sin(a);
             cut.rod(pin+p.chest.y*.009+axis*.02,pin+p.chest.y*.009+axis*(j%2?.033:.048),.003,trim);
         }
-        const V side=p.shoulder[1]+bind.axes0.world({.076,.073,-.062});
+        const V side=cut.shoulderStud[1]+bind.axes0.world({.029,.011,-.016});
         for(int row=0;row<2;++row){
             auto link=[&](double t){
                 const double curve=std::sin(pi*t);
                 return tailoring::between(pin,side,t)+bind.axes0.world({.022*curve,(.082+.017*row)*curve,
-                    -(.116+.049*row)*curve});
+                    -(.083+.047*row)*curve});
             };
-            const int steps=fine?20:12;
-            for(int k=0;k<steps;k++)cut.rod(link(k/double(steps)),link((k+1.)/steps),.0031,trim);
-            if(fine)for(int k=1;k<steps;k+=2)cut.pad(link(k/double(steps)),p.chest,.0043,.0029,.0044,trim,1.,6);
+            // Sweep one continuous cord through the clasp. Alternating
+            // twists pick up the light without gaps between cylinders.
+            cut.cut(6,fine?37:20,cut.brass,[&](double u,double v){
+                const auto frame=tailoring::orient(link(v+.001)-link(v-.001),bind.axes0.y);
+                const double a=2.*pi*u,r=.0035+.00072*std::cos(2.*a+37.*pi*v);
+                return link(v)+frame.world({r*std::cos(a),r*std::sin(a),0.});
+            });
         }
     }
     void apronDress(Bodice& shirt){

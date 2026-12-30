@@ -390,6 +390,26 @@ int main(int argc,char** argv){
                 double gap=life.headOfHammer.z-life.stock.z-(life.dieHeight+.079)*life.s;
                 assert(gap>=-.0001&&gap<=.294);
             }
+            if(actor==town::Local::Warden&&m==Motion::Idle){
+                const auto& cap=life.touch[1];
+                const auto& shaft=life.touch[0];
+                assert(cap.type==town::PropContact::Pommel&&shaft.type==town::PropContact::Bar);
+                // At equal distance the narrow side sits farther from the
+                // wrap. Check both the finger posture and the contact hull.
+                assert(shaft.plane(shaft.frame.at({0.,.020,0.})).gap>
+                       shaft.plane(shaft.frame.at({.020,0.,0.})).gap+.001);
+                const auto& lower=current.fingers[0].joints;
+                for(int root:{5,9,13,17}){
+                    const auto a=shaft.frame.local(lower[root]),z=shaft.frame.local(lower[root+3]);
+                    assert(a.x<-.018&&z.x>.010);
+                }
+                const auto& top=current.fingers[1].joints;
+                for(int root:{5,9}){
+                    const auto a=cap.frame.local(top[root]),z=cap.frame.local(top[root+3]);
+                    assert(a.y-z.y>.024&&z.y<cap.radius-.019);
+                    assert(cap.plane(top[root+3]).gap>.003);
+                }
+            }
             if(actor==town::Local::Courier&&m==Motion::Idle){
                 const auto& finger=current.fingers[1].joints;
                 const auto forearm=unit(b.wrist[1]-b.elbow[1]);
