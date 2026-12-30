@@ -25,9 +25,11 @@ void actorSurface(const Mesh& mesh,Geometry& g){
 // Produce one half-width movie per source revision. Use identical input
 // clips, AFH4, hair settings, illumination and camera for the two halves.
 int main(int argc,char** argv){
-    if(argc<3||argc>4){std::cerr<<"ResidentFilm <Art/People> <caption> [neck|tailoring]\n";return 1;}
+    if(argc<3||argc>4){std::cerr<<"ResidentFilm <Art/People> <caption> [neck|tailoring|hands|wind|full]\n";return 1;}
     const bool close=argc==4&&std::string(argv[3])=="neck";
     const bool fitting=argc==4&&std::string(argv[3])=="tailoring";
+    const bool hands=argc==4&&std::string(argv[3])=="hands";
+    const bool wind=argc==4&&std::string(argv[3])=="wind";
     Portrait room(argv[1]);town::ResidentHeads heads;
     if(!room.read("ResidentHeads",heads))return 2;
     const auto controls=portrait::Controls::field();
@@ -49,13 +51,19 @@ int main(int argc,char** argv){
         frame.type(card.name,442,62,34,0xffffff,.2,false,true);
         frame.type(close?"肩颈与转头":activity[i],702,60,25,0xd1e1dc,.12);
         frame.type("AF     /     第一层居民",43,1052,23,0x1c5151,.41,false,true);
-        frame.type(close?"肩线跟拍     ·     30 fps":"同机位环视     ·     30 fps",618,1052,22,0x435d61,.37);
+        frame.type(close?"肩线跟拍     ·     30 fps":hands?"手与道具     ·     30 fps":
+                   wind?"无风／阵风／停风     ·     30 fps":"同机位环视     ·     30 fps",547,1052,22,0x435d61,.37);
         size_t peak=0;
         for(int n=-12;n<count;n++){
             const double t=n/30.,at=1.07+.283*(i%4)+t;
+            // Keep the work cycle intact while wind rises and drops.
+
             auto b=room.cast.clips.sample(Motion::Idle,std::fmod(at/d,1.),{},0.,town::height(id),false);
             town::stature(b,id,0.,at);
-            person.hairFrame.wind={.7*std::sin(2.4*t),-.42,.03};
+            if(wind){
+                const double gust=smooth((t-.9)/.25)*(1.-smooth((t-3.36)/.21));
+                person.hairFrame.wind=V{3.35,-3.94,.17}*gust;
+            }else person.hairFrame.wind={.7*std::sin(2.4*t),-.42,.03};
             town::Life(room.cast,person,head,id,b,at,true).play(Motion::Idle,b.eyes+play::Y*1.9,&controls.actors[i]);
             if(n<0)continue;
             g.clear();
@@ -85,6 +93,31 @@ int main(int argc,char** argv){
                 c.center={0.,.054,height*(.524+.197*detail)};
                 c.eye=c.center+V{std::sin(angle),std::cos(angle),.073}*4.65;
                 c.shadowSpan=c.span*.99;c.radius=.069-detail*.018;
+            }
+            if(hands){
+                const auto& actual=person.pose;
+                const auto hold=[&](int j){
+                    const auto& f=person.fingers[j].joints;
+                    return f[0]*.20+f[9]*.48+f[8]*.32;
+                };
+                const bool single=i==1||i==5;
+                const V center=single?hold(1):(hold(0)+hold(1))*.5;
+                const double zoom=smooth(phase/.23)*(1.-smooth((phase-.79)/.21));
+                const double span=single?.45:i==4?.84:i==2||i==7?.745:.562;
+                const double angle=(i==7||i==2?-1.:1.)*(.34-1.25*std::sin(phase*pi*1.27));
+                const V upper=actual.neck-actual.chest.z*.14+actual.chest.y*.17;
+                c.center=upper+(center-upper)*zoom;
+                c.span=1.24+(span-1.24)*zoom;
+                c.eye=c.center+V{std::sin(angle),std::cos(angle),.087+.14*zoom}*4.45;
+                c.shadowSpan=c.span*1.15;c.floor=0;c.radius=.042;
+            }
+            if(wind){
+                const bool rear=i==0||i==1||i==3||i==4||i==6;
+                const double angle=(rear?pi:0.)+(i==2?.79:i==6?-.54:.31);
+                c.span=i==2||i==6?1.64:1.48;
+                c.center={0.,.026,height*.632};
+                c.eye=c.center+V{std::sin(angle),std::cos(angle),.065}*4.35;
+                c.shadowSpan=height*1.09;c.floor=0;c.radius=.055;
             }
             camera.paint(g,c,tile);
             frame.insert(tile,0,95);

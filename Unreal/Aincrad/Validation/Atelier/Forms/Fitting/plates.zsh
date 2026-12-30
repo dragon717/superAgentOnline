@@ -13,7 +13,7 @@ cp "$here/Woven.metal" .
 # guide solver. Optional baseline is a local commit, never a remote fetch.
 if [[ "${1:-}" == residents ]];then
     view="${2:-tailoring}"
-    case "$view" in neck|tailoring|full) ;; *) print -u2 'Expected neck, tailoring or full';exit 2;; esac
+    case "$view" in neck|tailoring|hands|wind|full) ;; *) print -u2 'Expected neck, tailoring, hands, wind or full';exit 2;; esac
     render_residents(){
         local folder="$1" name="$2" caption="$3" model="$1/Source/Aincrad"
         local opts=(-std=c++17 -O3 -ffp-contract=off -Wall -Wextra -Werror -DAINCRAD_VISIONOS=1

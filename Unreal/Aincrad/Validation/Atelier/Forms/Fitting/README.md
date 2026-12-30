@@ -46,8 +46,28 @@ python3 Validation/Atelier/Forms/Fitting/pack_hands.py "$FITTED_GLB_DIR" "$HAND_
 zsh Validation/Atelier/Forms/Fitting/plates.zsh residents full
 zsh Validation/Atelier/Forms/Fitting/plates.zsh residents neck 1bf7696
 zsh Validation/Atelier/Forms/Fitting/plates.zsh residents tailoring e47149e
+zsh Validation/Atelier/Forms/Fitting/plates.zsh residents hands 524b724
+zsh Validation/Atelier/Forms/Fitting/plates.zsh residents wind 524b724
 ```
 
-最后一项是可选的本地基线提交。给出时，在本批次的独立目录编译该版本与当前源码。两边读取同一套当前 AFH4、动作、手部和机位，因此只能比较裁剪和摆姿代码。基线须与当前资产接口兼容。省略时只输出当前版本。文件在命令末尾打印的 `LocalProof/Atelier/Field-*/Residents-*.mp4`。脚本检查完整解码和 1,440 帧。
+最后一项是可选的本地基线提交。给出时，在本批次的独立目录编译该版本与当前源码。两边读取同一套当前 AFH4、动作、手部和机位，可对照剪裁、握持、动态和衣料着色。人物、道具和机位都以米为单位。基线须与当前资产接口兼容。省略时只输出当前版本。文件在命令末尾打印的 `LocalProof/Atelier/Field-*/Residents-*.mp4`。脚本检查完整解码和 1,440 帧。
 
 `Townsfolk --fittings` 检查衣片在真实网格上共用同一圈袖窿索引、缝线两侧面朝向和袖山吃势。另有八组变化肩宽和纸样的试穿。`Townsfolk --levels` 复查完整动作的远近轮廓。两项复验需用本轮编译的 `Townsfolk`，并从 UE 工程目录运行。
+
+### 握持和活动衣片
+
+在第一层绕到居民正前方和手侧，看制陶师的手掌托住壶底、药师的手指环住瓶颈、铁匠的锤头落在工件上、卫队长的双手露在胸甲外、乐师从下方托住琴颈。退远再走近。受击或搬运时看双手能否自然离开工作道具，回到原位后重新握持。信使受击护住信，和普通递信分开看。
+
+手片用同一只手的骨骼和蒙皮，远景只合并沿网格相邻的点。手指先适应器物，掌面再检查接触。琴颈的正面按琴弦高度算，背面按指板算。拨弦手的衣袖碰到琴沿后向外折回。录像中的手部机位会依次跟两手中点或递物手，左右画面分别跟各自的动作。
+
+`wind` 固定机位，保留原动作。每个六秒片段约 0.9 秒起风，3.36 秒开始停风。沿袖山、腰节和后领向下看，检查放开后的余摆。刺绣和折边读同一块布的位移。胸甲、扣件和武器保留独立硬表面。
+
+在工程根目录 `Unreal/Aincrad`，以下命令使用 `Validation/check_vr.zsh` 编译的本轮测试程序。若设置了 `SAO_TEST_DIR`，将路径换成对应目录。
+
+```zsh
+LocalProof/VisionTests/Townsfolk --panels
+/Applications/Blender.app/Contents/MacOS/Blender --background --factory-startup --disable-autoexec \
+  --python-exit-code 1 --python Tests/ResidentContacts.py -- LocalProof/VisionTests/Townsfolk 116
+```
+
+第一项对照每块裁片的 NeDO 接受记录与实际可见顶点，复测同一时刻重复读、时间回退和长间隔重置。第二项把衣片、左手、右手和道具的三角面逐帧送入 Blender 的包围体层次结构（BVH），检查运动中的面相交。每位居民每档采样 116 次，依次覆盖待机和说话，叠加风和雨。支撑手最近的已引用顶点到道具表面的间隙，近景上限 4 毫米，远景上限 5 毫米。空手打印 0。结果只覆盖采样时刻，不能代替观察角色能否拿稳、手势是否自然和动作之间是否滑移。
