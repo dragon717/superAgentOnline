@@ -1,5 +1,6 @@
 """Layouts for the fixed scale comparison prints. All source PNGs remain available."""
 from atelier import *
+import shutil
 ANGLES=[0,-45,-90,-135,180,135,90,45]
 LABELS=['正面','左前 45°','左侧 90°','左后 135°','背面','右后 135°','右侧 90°','右前 45°']
 def sheet(path,w,h,cols,entries,bar=34,white=0):
@@ -11,14 +12,12 @@ def sheet(path,w,h,cols,entries,bar=34,white=0):
         config+='\t'+str(file)+'\t'+label
     subprocess.run([W/'Build/Sheets'],input=config+'\n',text=True,check=True)
 def art():
-    base=UE/'Design/Residents/FirstFloor'
-    for i,code in enumerate(CODES):
-        name,edges,num=('OriginalWomen',[0,383,767,1154,1536],i) if i in (0,3) else ('CourierApothecary',[0,768,1536],i-1) if i<4 else ('Townsmen',[0,445,884,1329,1774],i-4)
-        left,right=edges[num:num+2]
-        target=W/'Reference'/(code+'.png')
-        if not target.exists() or os.getenv("REFRESH_PANELS"):
-            height=1024 if i<4 else 887
-            subprocess.run(["ffmpeg","-v","error","-y","-i",base/(name+".png"),"-vf",f"format=rgb24,crop={right-left}:{height}:{left}:0:exact=1","-frames:v","1",target],check=True)
+    source = UE / 'Design/Residents/FirstFloor/Portraits'
+    target = W / 'Reference'
+    target.mkdir(parents=True, exist_ok=True)
+    for code in CODES:
+        shutil.copyfile(source / (code+'.png'), target / (code+'.png'))
+
 def legacy():
     art()
     root=W/'Pre'
