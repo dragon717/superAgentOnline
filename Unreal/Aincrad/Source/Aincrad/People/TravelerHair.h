@@ -125,16 +125,19 @@ struct TravelerHair {
         const double y=.132+.022*bust+.012*belt+.024*layer;
         const double tilt=smooth((root-src.z)/.17);
         const double sign=src.x<0.?-1.:1.;
-        const double f=std::clamp(std::abs(v.x)/x,.0,.984);
+        const double f=std::clamp(std::abs(src.x*.71+v.x*.29)/x,.0,.984);
         const double target=y*std::sqrt(std::max(0.,1.-f*f));
         const double shoulder=smooth((src.z-1.038)/.217);
         const double guide=(.119+.027*shoulder+.021*layer)*smooth((1.357-src.z)/.148);
         const double contact=std::max(target,guide*(1.-.18*belt));
         // The face-side strands can slide tangentially. Move them along
         // their own side of the shirt, never across the neck or under the belt.
-        const double approach=smooth((v.y+.091)/.097)*attachment;
-        if(v.y>=contact || approach<.0001 || std::abs(v.x)>x+.031)return position;
-        const double retreat=std::min(.148,contact-v.y);
+        const double lateral=smooth((x+.079-std::abs(v.x))/.102);
+        const double torso=smooth((dot(pose.chest.z,pose.pelvis.z)-.55)/.45);
+        const double approach=smooth((v.y+.116)/.151)*attachment*lateral*(.63+.37*torso);
+        if(v.y>=contact || approach<.0001)return position;
+        const double clearance=contact-v.y;
+        const double retreat=.167*std::tanh(clearance/.167);
         return position+pose.chest.world({-sign*.075*tilt*retreat,retreat,0.})*approach;
     }
     static portrait::Point mm(V v){return {v.x*1000.,v.y*1000.,v.z*1000.};}
