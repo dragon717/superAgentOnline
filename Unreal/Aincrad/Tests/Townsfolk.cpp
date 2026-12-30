@@ -171,7 +171,7 @@ static void checkPanels(const Cast& cast,const town::ResidentHeads& heads){
             return garment;
         };
         const V wind{2.1,-3.8,.31};
-        auto& state=actor.panels;
+        auto& state=actor.wardrobe.panels;
         for(int k=0;k<24;++k)outfit(state,actor.mantle,k/30.,wind);
         auto actual=outfit(state,actor.mantle,.8,wind);
         auto same=outfit(state,actor.mantle,.8,wind);

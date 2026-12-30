@@ -1,5 +1,6 @@
 #pragma once
 #include "Performance.h"
+#include "People/Scalp.h"
 #include "Play/ResidentStrands.h"
 
 namespace ain::people {
@@ -7,6 +8,7 @@ namespace ain::people {
 // guides. Use a continuous strip of guide curves across its back and retain
 // the authored position of each strand relative to that strip.
 struct TravelerHair {
+    Scalp crown;
     static constexpr int width=11,rows=portrait::knots;
     static constexpr double root=1.345,drop=.56,dt=1./60.;
     struct Strip {

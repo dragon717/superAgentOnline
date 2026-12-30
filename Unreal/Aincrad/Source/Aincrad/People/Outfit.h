@@ -165,7 +165,7 @@ struct Cutter {
         V W=p.waist;
         double width=opening[0].n?fittedWaist.x:lady?.136:smith?.174:.154;
         double depth=opening[0].n?fittedWaist.y:lady?.099:smith?.126:.111;
-        auto body=[&](double a,double t,double offset){
+        auto unbound=[&](double a,double t,double offset){
             double x=cos(a),y=sin(a),h=smooth(t*2.2);
             V center=between(W,p.neck,t);
             double chest=sin(pi*t), shoulder=smooth((t-.5)/.29);
@@ -185,6 +185,12 @@ struct Cutter {
             V local{x*(rx+d),y*(ry+d),-.024*x*x*taper};
             if(!guard)local.z+=.017*x*x*exp(-58*(t-.77)*(t-.77));
             return center+between(P.world(local),C.world(local),h)*s;
+        };
+        if(!bespoke&&motion)motion->solve(Piece::Bodice,{12,7,.004,true,true},
+            [&](double u,double v){return unbound(2.*pi*u,1.-v,0.);});
+        auto body=[&](double a,double t,double offset){
+            const auto point=unbound(a,t,offset);
+            return bespoke?point:point+travel(Piece::Bodice,a/(2.*pi),1.-t);
         };
         if(!bespoke)standardUpper(body,N,C,guard,lady,smith);
         lower(body,guard,lady,smith,N,L,C,P,W,width,depth);
@@ -272,7 +278,7 @@ struct Cutter {
         if(guard){
             // A single bias-cut wrap. The throat follows the head, the trailing end
             // is anchored below the left clavicle. Diagonal folds converge at the tuck.
-            auto wrap=[&](double a,double t){
+            auto scarf=[&](double a,double t){
                 double x=cos(a),y=sin(a),front=std::max(0.,y);
                 double tuck=exp(-9*(1-cos(a-2.42)));
                 double v=smooth((t-.74)/.26),b=smooth(t/.19);
@@ -290,6 +296,9 @@ struct Cutter {
                 V high=p.eyes+p.skull.world({x*r,-.082+y*r*.95,-.10-.035*front-.011*x-.033*v+pleat*.4-.012*std::max(0.,-y)})*s;
                 return between(low,high,smooth((t-.52)/.32));
             };
+            if(motion)motion->solve(Piece::Cape,{12,7,.011,true},
+                [&](double u,double v){return scarf(2.*pi*u,1.-v);});
+            auto wrap=[&](double a,double t){return scarf(a,t)+travel(Piece::Cape,a/(2.*pi),1.-t);};
             cut(fine?52:20,fine?26:9,Finish{0x6e6050,.92f},[&](double u,double t){return wrap(2*pi*u,t);});
             cut(fine?52:20,1,Finish{0x574939,.91f},[&](double u,double v){
                 double a=2*pi*u;
@@ -567,8 +576,10 @@ struct Cutter {
                     }
                 }
             }else if(gown){
-                cut(sections,fine?16:7,skirt,[&](double u,double v){return hem(2*pi*u,v,0);});
-                cut(sections,2,Finish{0x224542},[&](double u,double v){return hem(2*pi*u,.032*v,.003);});
+                auto full=draped(Piece::Skirt,{16,10,.023,true},
+                    [&](double u,double v,double lift){return hem(2.*pi*u,v,lift);},true);
+                cut(sections,fine?16:7,skirt,[&](double u,double v){return full(u,v,0.);});
+                cut(sections,2,Finish{0x224542},[&](double u,double v){return full(u,.032*v,.003);});
             }
             if(withApron){
             auto bib=[&](double u,double v,double off){
@@ -724,11 +735,15 @@ struct Cutter {
             cut(L,2,Finish{0x251e19},[&](double u,double t){return shoe(u,t,true);});
             cut(L,6,leather,[&](double u,double t){return shoe(u,t,false);});
             cut(L,1,dark,[&](double u,double t){return between(A-foot.z*(s*soleDepth),shoe(u,0,true),.001+.999*t);});
-            if(!gown&&!workwear)cut(L,12,Finish{0x403b37},[&](double u,double t){
-                double a=u*2*pi,r=.063+.016*t+.006*sin(4*t)+.003*sin(19*t+3*sin(a));
-                Basis trouser=orient(between(calf.z,thigh.z,smooth(t*4)),thigh.x);
-                return between(K,H,t*1.01-.04)+trouser.world({r*cos(a),1.1*r*sin(a),0})*s;
-            });
+            if(!gown&&!workwear){
+                const auto leg=draped(i?Piece::RightLeg:Piece::LeftLeg,{6,7,.004,true,true},
+                    [&](double u,double t,double){
+                        const double a=u*2*pi,r=.063+.016*t+.006*sin(4*t)+.003*sin(19*t+3*sin(a));
+                        const Basis trouser=orient(between(calf.z,thigh.z,smooth(t*4)),thigh.x);
+                        return between(K,H,t*1.01-.04)+trouser.world({r*cos(a),1.1*r*sin(a),0})*s;
+                    });
+                cut(L,12,Finish{0x403b37},[&](double u,double t){return leg(u,t,0.);});
+            }
             if(guard){
                 // Three overlapped, leather-backed tassets sit on each moving thigh.
                 for(int row=0;row<3;++row){
@@ -1008,7 +1023,8 @@ struct Cutter {
 };
 } // namespace ain::people::tailoring
 namespace ain::people {
-inline void outfit(Mesh& out,const BodyPose& p,int variant,bool detailed){
-    tailoring::Cutter{out,p,variant,detailed,p.scale}.dress();
+inline void outfit(Mesh& out,const BodyPose& p,int variant,bool detailed,wear::Panels* motion=nullptr){
+    tailoring::Cutter value{out,p,variant,detailed,p.scale};
+    value.motion=motion;value.dress();
 }
 }

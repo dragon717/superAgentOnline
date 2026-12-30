@@ -1,5 +1,6 @@
 #pragma once
 #include "Performance.h"
+#include "People/Scalp.h"
 #include <cstring>
 #include <cmath>
 
@@ -11,6 +12,7 @@ private:
     struct Layer {
         std::vector<StrandVertex> vertices;
         std::vector<uint32_t> indices;
+        Scalp::Binding groom;
     };
     Layer lod[2];
 public:
@@ -34,17 +36,20 @@ public:
             layer.indices.resize(ni);
             if(!read(layer.vertices.data(),sizeof(StrandVertex)*nv)||!read(layer.indices.data(),ni*4)) return false;
             for(auto i:layer.indices) if(i>=nv) return false;
-            for(const auto& v:layer.vertices){
+            for(unsigned i=0;i<nv;++i){
+                const auto& v=layer.vertices[i];
                 const float n=v.nx*v.nx+v.ny*v.ny+v.nz*v.nz;
                 if(!(n>.98f && n<1.02f && v.x*v.x+v.y*v.y+v.z*v.z<.25f
                     && v.u>=0 && v.u<1 && v.v>=0 && v.v<1)) return false;
+                layer.groom.add(i,{v.x,v.y,v.z});
             }
         }
         if(size) return false;
         *this=std::move(fresh);
         return true;
     }
-    void draw(Mesh& out,const BodyPose& p,bool detailed) const {
+    void draw(Mesh& out,const BodyPose& p,bool detailed,Scalp* hair=nullptr,
+              int variant=0,double now=0.,V wind={},double wet=0.) const {
         const auto& layer=lod[detailed?0:1];
         const uint32_t base=uint32_t(out.vertices.size());
         out.vertices.reserve(base+layer.vertices.size());
@@ -52,6 +57,10 @@ public:
         for(const auto& v:layer.vertices){
             const V pos=p.eyes+p.skull.world(V{v.x,v.y,v.z}*p.scale);
             out.add({pos,p.skull.world({v.nx,v.ny,v.nz}),v.u,v.v,v.rgb,.55f,0});
+        }
+        if(hair){
+            hair->advance(layer.groom,{p.eyes,p.skull},p.scale,variant+2,now,wind,wet);
+            hair->place(out,base,layer.groom);
         }
         for(auto index:layer.indices) out.indices.push_back(base+index);
     }

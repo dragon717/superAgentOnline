@@ -42,6 +42,7 @@ struct Traveler {
     static_assert(sizeof(Header)==244 && sizeof(Point)==40 && sizeof(Shape)==20);
     Header info{};
     TravelerHair::Binding fall;
+    Scalp::Binding crown;
     std::vector<Point> points;
     std::vector<uint32_t> triangles;
     std::vector<Shape> shapes;
@@ -87,6 +88,21 @@ struct Traveler {
         for(unsigned k=1;k<=61;k++){
             auto take=bank.find(k);
             if(!take || take.clip.hz!=60)return false;
+        }
+        // Hair and face positions share a single rest frame. Measure the
+        // support from this head, not a long-hair threshold on the other role.
+        V low{4.,4.,4.},high{-4.,-4.,-4.};
+        const V eyes=vec(h.rest.eyes);
+        for(const auto& v:points)if(v.part==1){
+            const auto q=vec(v.pos)-eyes;
+            low={std::min(low.x,q.x),std::min(low.y,q.y),std::min(low.z,q.z)};
+            high={std::max(high.x,q.x),std::max(high.y,q.y),std::max(high.z,q.z)};
+        }
+        crown={};crown.fit(low,high);
+        for(unsigned k=0;k<points.size();++k)if(points[k].part==2){
+            const auto src=vec(points[k].pos);
+            const double share=h.role?smooth((src.z-TravelerHair::root-.009)/.053):1.;
+            crown.add(k,src-eyes,share);
         }
         if(h.role)fall.build(points,triangles);
         info=h;return true;
@@ -203,7 +219,11 @@ inline void Traveler::draw(Mesh& mesh,SkinFrame frame,const BodyPose& p,double f
         }
         mesh.add({pos,unit(n),fabric?src.x:0.,fabric?src.z:0.,v.rgb,v.rough/255.f,v.metal/255.f});
     }
-    if(hair && info.role)hair->transfer(fall,mesh,start,floorZ,now);
+    if(hair){
+        if(info.role)hair->transfer(fall,mesh,start,floorZ,now);
+        hair->crown.advance(crown,{p.eyes,p.skull},1.,int(info.role),now,wind,wet);
+        hair->crown.place(mesh,start,crown);
+    }
     for(const auto& s:shapes){
         auto& at=mesh.vertices[start+s.index].position;
         at=at+p.skull.world(vec(s.delta))*frame.expression[s.code];

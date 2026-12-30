@@ -535,8 +535,8 @@ struct Life {
         auto& mesh=actor.parts[Fabric];
         Costume costume(mesh,b,id,time,fine);
         if(!working&&id==Local::Bard)costume.cut.soundboard=&lute;
-        actor.panels.begin(int(id),time,actor.hairFrame.wind,actor.hairFrame.rain);
-        costume.cut.motion=&actor.panels;
+        actor.wardrobe.panels.begin(int(id),time,actor.hairFrame.wind,actor.hairFrame.rain);
+        costume.cut.motion=&actor.wardrobe.panels;
         costume.cut.planted=!working;costume.cut.groundZ=floorZ;
         costume.make(&actor.mantle,actor.hairFrame.wind,actor.hairFrame.rain,&face);
     }

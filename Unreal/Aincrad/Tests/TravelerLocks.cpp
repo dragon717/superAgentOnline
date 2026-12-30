@@ -95,10 +95,89 @@ void inspectFall(const Cast& cast,const Traveler& actor,int take,bool verify){
     }
 }
 }
+// Compare posed surface positions, including fixed roots and both LOD reads.
+// The reference omits just the crown displacement on the identical frame.
+static void checkCrownAndShirt(const Cast& cast,int role){
+    Traveler actor;assert(read(role?"Traveler1":"Traveler0",actor));
+    Traveler::SkinFrame frame;assert(actor.sample(1,.37,{},.23,frame));
+    const auto& b=frame.pose;
+    const V gust{3.18,-2.01,.16};
+    auto distance=[](const Mesh& a,const Mesh& b){
+        assert(a.vertices.size()==b.vertices.size()&&a.indices==b.indices);
+        double peak=0.;
+        for(auto k:a.indices)peak=std::max(peak,length(a.vertices[k].position-b.vertices[k].position));
+        return peak;
+    };
+    std::vector<bool> active(actor.points.size());
+    for(auto& a:actor.crown.visible)active[a.vertex]=true;
+    assert(actor.crown.visible.size()>100);
+    auto pose=[&](Scalp& state){
+        Mesh m;
+        actor.draw(m,frame,b,0.,0);
+        state.place(m,0,actor.crown);
+        return m;
+    };
+    Scalp none;auto original=pose(none);
+    auto run=[&](int hz){
+        Scalp g;
+        for(int k=0;k<=hz;k++)g.advance(actor.crown,{b.eyes,b.skull},1.,role,double(k)/hz,gust,.3);
+        assert(g.steps==61);
+        auto strong=pose(g);
+        const double travel=distance(strong,original);
+        assert(travel>.0005&&travel<.020);
+        unsigned accepted=0,roots=0;
+        for(const auto& rod:g.guides){
+            assert(length(rod.offset[0])<1.e-9);
+            for(auto& step:rod.solve.history)if(nedo::squared(step.applied)>0.)++accepted;
+        }
+        assert(accepted);
+        for(unsigned k=0;k<actor.points.size();++k)if(!active[k]){
+            assert(length(strong.vertices[k].position-original.vertices[k].position)<1.e-9);
+            if(actor.points[k].part==2)++roots;
+        }
+        assert(roots>10);
+        g.advance(actor.crown,{b.eyes,b.skull},1.,role,1.,-gust,0.);
+        assert(g.steps==61&&distance(strong,pose(g))==0.);
+        for(int k=1;k<=hz*2;k++)g.advance(actor.crown,{b.eyes,b.skull},1.,role,1.+double(k)/hz,{},.3);
+        const double settled=distance(pose(g),original);
+        assert(settled<travel*.65);
+        g.advance(actor.crown,{b.eyes,b.skull},1.,role,.2,{},.3);
+        Scalp reset;reset.advance(actor.crown,{b.eyes,b.skull},1.,role,.2,{},.3);
+        assert(g.steps==1&&distance(pose(g),pose(reset))==0.);
+        std::cout<<"crown "<<role<<" "<<hz<<"Hz roots "<<roots<<" exposed "<<actor.crown.visible.size()
+                 <<" trained "<<accepted<<" gust mm "<<travel*1000.<<" rest mm "<<settled*1000.<<std::endl;
+        return strong;
+    };
+    auto baseline=run(60);
+    for(int hz:{30,90,120})assert(distance(baseline,run(hz))<.00001);
+    Person live;live.wardrobe.enabled=true;live.wardrobe.wind=gust;
+    for(int i=0;i<=18;i++)assert(cast.player(live,actor,1,.37,{},.23,double(i)/30.,true));
+    const auto& suit=live.wardrobe;
+    assert(live.fall.crown.steps==37&&suit.solver.optimizer.accepted);
+    for(auto& sleeve:suit.solver.sleeves)for(auto& section:sleeve)assert(section.relax.accepted);
+    const Basis soles[]={frame.bones[17].r,frame.bones[29].r};
+    auto dress=[&](wear::PlayerDress state){
+        Mesh m;
+        assert(state.place(m,live.pose,role,.6,true,soles));
+        return m;
+    };
+    const Mesh sewn=dress(suit);
+    for(auto key:{wear::Piece::Bodice,wear::Piece::LeftLeg,wear::Piece::RightLeg}){
+        auto off=suit;
+        auto& cut=off.panels.cuts[size_t(key)];
+        assert(cut.neural.accepted&&cut.steps==37);
+        for(auto& p:cut.field)p.displacement={};
+        const double delta=distance(sewn,dress(off));
+        std::cout<<"traveler "<<role<<" cloth "<<int(key)<<" visible mm "<<delta*1000.<<std::endl;
+        assert(delta>.00005&&delta<.009);
+    }
+}
+
 int main(int argc,char** argv){
     Traveler actor;Cast cast;assert(read("Traveler1",actor));
     assert(cast.load([](const char* key,auto& asset){return read(key,asset);}));
     const bool verify=argc<2 || std::string(argv[1])!="--measure-only";
+    for(int role:{0,1})checkCrownAndShirt(cast,role);
     checkLining(cast,verify);
     for(int take:{55,10,7,51,52})inspectFall(cast,actor,take,verify);
 }

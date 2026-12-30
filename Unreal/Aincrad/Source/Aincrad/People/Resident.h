@@ -53,7 +53,6 @@ struct Person {
     HairFrame hairFrame;
     TravelerHair fall;
     wear::CourierMantle mantle;
-    wear::Panels panels;
     std::array<Mesh,PartCount> parts;
     BodyPose pose;
     Finger fingers[2];
@@ -70,6 +69,7 @@ struct Cast {
     // as three compact groups so the alternate camera can still animate it.
     struct Head {
         Mesh parts[3];
+        Scalp::Binding hair;
         std::vector<Traveler::Shape> deltas;
         bool load(const void* data,size_t n){
             Traveler t;
@@ -89,6 +89,8 @@ struct Cast {
                 if(part && t.points[b].part==part && t.points[c].part==part)
                     parts[part-1].tri(index[a],index[b],index[c]);
             }
+            hair={};
+            for(unsigned j=0;j<parts[1].vertices.size();++j)hair.add(j,parts[1].vertices[j].position);
             for(auto delta:t.shapes)if(t.points[delta.index].part==1){
                 delta.index=index[delta.index];deltas.push_back(delta);
             }
@@ -166,17 +168,26 @@ struct Cast {
         if(!valid)return;
         const int who=variant==1?1:0;
         const double t=now+(who?3.81:0.);
-        if(!out.wardrobe.place(out.parts[Fabric],p,variant,now,detailed))
-            outfit(out.parts[Fabric],p,variant,detailed);
+        if(!out.wardrobe.place(out.parts[Fabric],p,variant,now,detailed)){
+            out.wardrobe.panels.begin(16+variant,now,out.wardrobe.wind,out.wardrobe.rain);
+            outfit(out.parts[Fabric],p,variant,detailed,&out.wardrobe.panels);
+        }
         if(who){
             ada.draw(out.parts[Complexion],out.parts[Eye],p,t,expression,
                 .072*std::sin(1.32*t)+.04*std::sin(2.61*t),.038*std::sin(t*1.07),detailed,closure,.045,gaze);
-            adaHair.draw(out.parts[Locks],p,detailed);
+            adaHair.draw(out.parts[Locks],p,detailed,&out.fall.crown,variant,now,
+                         out.wardrobe.wind,out.wardrobe.rain);
             const double lift=Face::browLift(t,expression);
             for(auto& v:out.parts[Locks].vertices)if(v.u>.56&&v.u<.79)v.position=v.position+p.skull.z*(lift*p.scale);
         }else{
             hero.apply(out,p,t,expression,closure,variant==2);
-            if(variant==2)smithHair.draw(out.parts[Locks],p,detailed);
+            if(variant==2)smithHair.draw(out.parts[Locks],p,detailed,&out.fall.crown,
+                variant,now,out.wardrobe.wind,out.wardrobe.rain);
+            else{
+                out.fall.crown.advance(hero.hair,{p.eyes,p.skull},p.scale,variant+2,now,
+                                       out.wardrobe.wind,out.wardrobe.rain);
+                out.fall.crown.place(out.parts[Locks],0,hero.hair);
+            }
         }
         hands(out,p,gear,side,t,now,who);
     }

@@ -58,6 +58,7 @@ struct PlayerDress {
     bool enabled=false;
     Harness kit{};
     Cloth solver;
+    Panels panels;
     V wind{};
     double rain=0.,floorZ=0.,last=-1.;
     int wearer=-1;
@@ -74,8 +75,9 @@ struct PlayerDress {
                 draft.back+=.027;draft.front+=.022;
             }
             if(!solver.cut(draft))return false;
-            last=now-Cloth::dt;wearer=variant;
+            panels=Panels{};last=now-Cloth::dt;wearer=variant;
         }
+        panels.begin(32+3*variant+int(kit.layer),now,wind,rain);
         auto cage=Support::forPose(src,lady,kit,floorZ);
         solver.advance(cage,std::max(0.,now-last),wind,rain);
         if(!solver.ready)solver.step(cage,wind,rain);
@@ -84,11 +86,13 @@ struct PlayerDress {
             // The fitted travelers already include the cloth underlayer and
             // ankle pivots. Cut and dress their own body rather than padding it.
             Tailor cut(dest,src,solver,kit,detailed);cut.floorZ=floorZ;
-            cut.poseSoles=true;
+            cut.tool.motion=&panels;cut.poseSoles=true;
             for(int j:{0,1})cut.footFrames[j]=soles[j];
             limbsBegin=cut.clothes();limbsEnd=dest.vertices.size();
             for(int j:{0,1})solePush[j]=cut.solePush[j];
-            Armour plates(dest,src,solver,kit,detailed);plates.make();
+            Armour plates(dest,src,solver,kit,detailed);
+            if(kit.layer==Layer::Quilted)plates.tool.motion=&panels;
+            plates.make();
             return true;
         }
         BodyPose visual=src;
@@ -103,14 +107,20 @@ struct PlayerDress {
             visual.toe[j]=visual.ankle[j]+axis*(.11*src.scale);
         }
         Tailor t(dest,visual,solver,kit,detailed);t.floorZ=floorZ;
+        t.tool.motion=&panels;
         t.tool.pad(visual.hip,visual.pelvis,solver.pattern.cut.waistX,.115,.126,t.dye.pants,.88,16);
         t.strap(visual.neck-visual.chest.z*.066,visual.head,visual.chest.x,.05,.002,t.dye.lining);
         for(int j:{0,1}){
             auto a=visual.thigh[j],k=visual.knee[j],p=visual.ankle[j];
             auto frame0=frame(k-a,visual.pelvis.x);
-            t.patch(15,7,t.dye.pants,[&](double u,double v){
+            const auto leg=j?Piece::RightLeg:Piece::LeftLeg;
+            auto thigh=[&](double u,double v){
                 double r=average(.085,.055,v)+.004*std::sin(2*pi*v);
                 return between(a,k,v)+frame0.world(play::radial(u*tau))*(r*visual.scale);
+            };
+            panels.solve(leg,{6,7,.004,true,true},thigh);
+            t.patch(15,7,t.dye.pants,[&](double u,double v){
+                return thigh(u,v)+panels.sample(leg,u,v);
             },true);
             t.tool.pad(k,frame0,.057,.058,.061,t.dye.pants,.97,12);
             t.strap(k,between(k,p,.804),visual.pelvis.x,.047,.006,t.dye.pants);
@@ -118,7 +128,9 @@ struct PlayerDress {
                     visual.chest.y,.061,.011,t.dye.shell);
         }
         limbsBegin=t.clothes();limbsEnd=dest.vertices.size();
-        Armour plates(dest,visual,solver,kit,detailed);plates.make();
+        Armour plates(dest,visual,solver,kit,detailed);
+        if(kit.layer==Layer::Quilted)plates.tool.motion=&panels;
+        plates.make();
         return true;
     }
 };

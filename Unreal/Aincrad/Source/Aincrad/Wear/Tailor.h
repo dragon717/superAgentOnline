@@ -107,7 +107,7 @@ struct Tailor {
             d.aboveHip+lift-.008*std::cos(angle)};
         return overLining(b.hip+b.pelvis.world(local+cloth.belt.offset(local)),extra*.74);
     }
-    V upper(double angle,double t,double allowance)const{
+    V torso(double angle,double t,double allowance)const{
         t=clip(t);
         const double a=std::sin(angle),f=std::cos(angle),high=ease((t-.62)/.328);
         const double chest=ease((t-.158)/.46),collar=ease((t-.833)/.167);
@@ -127,6 +127,11 @@ struct Tailor {
         V delta={a*(rx+lift),f*(ry+lift)+.009*std::sin(t*pi),-.016*a*a*high+.008*collar};
         V root{a*d.waistX,f*d.waistY+d.centre,d.aboveHip};
         return overLining(at+r.world(delta)+b.pelvis.world(cloth.belt.offset(root))*(1.-ease(t/.58)),allowance);
+    }
+    V upper(double angle,double t,double allowance)const{
+        const auto q=torso(angle,t,allowance);
+        if(!tool.motion)return q;
+        return overLining(q+tool.travel(Piece::Bodice,angle/tau,1.-t),allowance);
     }
     V hemSample(int p,double u,double v)const{
         const int m=d.rows-1,w=d.guides-1;
@@ -231,6 +236,10 @@ struct Tailor {
         }
     }
     void blouse(){
+        // The blouse closes around the chest, pinned between collar and
+        // belt. Outer and lining keep one set of warp and weft lengths.
+        if(tool.motion)tool.motion->solve(Piece::Bodice,{12,7,.004,true,true},
+            [&](double u,double v){return torso(u*tau,1.-v,0.);});
         const int m=fine?28:13;
         // The lining follows the shell tessellation at the open collar.
         // Matching stations along both hemlines prevent a dark lining
@@ -395,7 +404,7 @@ struct Tailor {
         if(!poseSoles)return;
         const V knee=b.knee[j],thigh=b.thigh[j],ankle=b.ankle[j];
         const V upper=unit(thigh-knee),lower=unit(knee-ankle);
-        auto column=[&](double u,double fraction){
+        auto shape=[&](double u,double fraction){
             const double a=tau*u,t=average(-.236,.758,fraction);
             const double joint=ease((t+.119)/.265);
             const Basis f=frame(unit(between(lower,upper,joint)),b.pelvis.x);
@@ -407,6 +416,9 @@ struct Tailor {
             V pt=centre+f.world({w*std::sin(a),(denim+.003)*std::cos(a),0.});
             return pt;
         };
+        const auto key=j?Piece::RightLeg:Piece::LeftLeg;
+        if(tool.motion)tool.motion->solve(key,{6,7,.004,true,true},shape);
+        auto column=[&](double u,double v){return shape(u,v)+tool.travel(key,u,v);};
         patch(N/2,19,dye.pants,column,true);
         if(fine)piping(19,[&](double v){return column(j?.25:.75,v);},.00113,dye.pants);
     }
