@@ -59,14 +59,26 @@
   },
   "controls": {
     "ScaleGM/RenderLab.wasm": "6b027318d4b540afe8c6d48a053d55d326b66d182a1f68cc7fe8c7e39d708839",
-    "ScaleGM/ResidentDesk.wasm": "91ac0cc85d53350bf9a0ee90fdb498118772e25c6cc40f8a6d90dd0049a7c43c"
+    "ScaleGM/ResidentDesk.wasm": {
+      "file": "7b0e8c9617e4e3d457d9d58d080c5a0b7390b46794624e86f07927979e9bd760",
+      "previous": [
+        "91ac0cc85d53350bf9a0ee90fdb498118772e25c6cc40f8a6d90dd0049a7c43c",
+        "8477d7a80a8a2e008260f2d2bd3426c1a1793d14a67adb1ee549f7f6ced32a80"
+      ]
+    }
   },
   "score": {
     "Art/Score/clock-music.wav": "bb1c67abc2e464f8029a9a1cfa22fcdc137766b3d22948be6c57daf37ebabb6d",
     "Art/Score/clock-air.wav": "ca0bef78a9b9a45e225b87d4f73ba6b3de11e93e8d3c738d2fa9e7a0a5e3f4e0"
   },
   "boar": {
-    "ScaleGM/wildlife/Boar.glb": "39fa152f9981b1bf3cbc060dacffa2ec554163090b6589e59c274dbba99b30d1"
+    "ScaleGM/wildlife/Boar.glb": {
+      "file": "39fa152f9981b1bf3cbc060dacffa2ec554163090b6589e59c274dbba99b30d1",
+      "previous": [
+        "106a3eb1fc937537609e4709121be4234fc0fe367c5c2d0b9337dcc36e56778f",
+        "788ce36c483ff10308b424ad5073cb9f38b8d301e18610c8a4244e4e3a006b46"
+      ]
+    }
   },
   "fluid": {
     "Editor/Volumetrics/T_Gas.png": {

@@ -22,6 +22,7 @@ def sha(path):
 def matches(path, ref):
     if not path.is_file():return False
     if isinstance(ref,str):return sha(path)==ref
+    if 'previous' in ref:return sha(path)==ref['file']
     if sha(path) in (ref['file'],ref['baked']):return True
     # Alternative PNG encoders may change DEFLATE blocks. Never accept a
     # different colour channel, alpha byte, orientation or dimension.
@@ -135,7 +136,11 @@ def ensure(group, repair=False):
                 raise ValueError(f'Unexpected link at {name}')
             if matches(path,ref):
                 continue
-            if path.exists() and not repair:
+            previous = sha(path) if path.exists() else None
+            # Roll forward only a specifically reviewed predecessor. Reuse
+            # this exact digest when protecting edits made during the build.
+            known = isinstance(ref,dict) and previous in ref.get('previous',())
+            if previous and not (repair or known):
                 # An artist may be in the middle of a re-import. The local
                 # package is never silently overwritten by an older recipe.
                 if group in ('showroom','head'):
@@ -150,7 +155,7 @@ def ensure(group, repair=False):
                     print(f'LOCAL unrecorded package {name}. Keep the original or use --capture after review.',file=sys.stderr)
                     continue
                 raise RuntimeError(f'Local changes in {name}. Inspect them before using --repair {group}.')
-            missing[name] = sha(path) if path.exists() else None
+            missing[name] = previous
         if not missing:
             print(f'{group}: read {len(expected)} in {monotonic()-start:.3f}s')
             return
