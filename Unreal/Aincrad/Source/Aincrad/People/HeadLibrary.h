@@ -28,7 +28,7 @@ struct HeadPiece {
     }
 };
 struct FaceBase {
-    struct Level {HeadPiece face,hair;CourierNeck throat;};
+    struct Level {HeadPiece face,hair;ResidentNeck throat;};
     Level detail[2];
     bool mantle=false;
     std::vector<portrait::Guide> guides;
@@ -37,8 +37,8 @@ struct FaceBase {
     float eye=0,lip=0,width=0,chin=0,optic=0,irisRadius=1;
     uint32_t pigment=0;
     V globe[2]{};
-    bool continuousNeck(Local id,bool fine)const{
-        return id==Local::Courier&&!detail[fine?0:1].throat.rim.empty();
+    bool continuousNeck(bool fine)const{
+        return !detail[fine?0:1].throat.rim.empty();
     }
     bool ready()const{return !detail[0].face.triangles.empty() && !guides.empty();}
     // Procedural social cues use the same field as manual edits. Releasing
@@ -73,7 +73,7 @@ struct FaceBase {
             state.set(portrait::PullLeft,0);state.set(portrait::PullRight,0);
         }
         const auto& part=detail[fine?0:1].face;
-        const bool extend=continuousNeck(id,fine);
+        const bool extend=continuousNeck(fine);
         const auto start=uint32_t(mesh.vertices.size());
         mesh.vertices.reserve(start+part.points.size());
         afedit::Field af(proportions,control?&control->form:nullptr,int(id),&browSurface);
@@ -125,7 +125,7 @@ struct FaceBase {
             }
         }
         part.append(mesh,start);
-        if(extend)detail[fine?0:1].throat.extend(mesh,start,p,fine);
+        if(extend)detail[fine?0:1].throat.extend(mesh,start,p,id,fine);
     }
 };
 
@@ -194,7 +194,7 @@ struct ResidentHeads {
                     if(id)used[id-1]=true;
                 }
                 if(std::find(used.begin(),used.end(),false)!=used.end())return false;
-                if(Local(role)==Local::Courier)lod.throat.read(lod.face);
+                lod.throat.read(lod.face,a.chin);
             }
             return true;
         }

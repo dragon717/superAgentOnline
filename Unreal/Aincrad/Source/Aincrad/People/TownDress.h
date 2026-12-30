@@ -32,7 +32,7 @@ struct Costume {
         return tailoring::between(base,top,t)+p.chest.y*(.004*std::sin(t*pi));
     }
     void neck(const FaceBase* owner=nullptr){
-        if(owner&&owner->continuousNeck(id,fine))return;
+        if(owner&&owner->continuousNeck(fine))return;
         const auto& size=dimensions[int(id)];
         const int first=int(cut.mesh.vertices.size());
         // The root blends into the shoulders. Each pair of ridges follows

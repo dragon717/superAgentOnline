@@ -2,11 +2,40 @@
 #include <cassert>
 #include <fstream>
 #include <iostream>
+#include <map>
 using namespace ain;
 using namespace ain::people;
 static std::vector<unsigned char> readPerson(const char* name){
     std::ifstream file(std::string("Art/People/")+name+".bin",std::ios::binary);
     assert(file);return {std::istreambuf_iterator<char>(file),{}};
+}
+// Verify an actual shared-edge seam, not two surfaces that happen to
+// overlap at rest. The level switch may change the number of rim vertices.
+static void inspectThroat(const town::FaceBase::Level& level,const Mesh& mesh,const BodyPose& pose){
+    const auto& rim=level.throat.rim;
+    assert(!rim.empty());
+    const size_t n=rim.size(),first=level.face.points.size();
+    assert(mesh.vertices.size()>first&&(mesh.vertices.size()-first)%n==0);
+    std::map<uint32_t,int> use;
+    for(size_t i=0;i<n;++i)use[town::ResidentNeck::key(rim[i].id,rim[(i+1)%n].id)]=0;
+    for(size_t k=0;k<mesh.indices.size();k+=3){
+        for(int l=0;l<3;++l){
+            auto a=mesh.indices[k+l],b=mesh.indices[k+(l+1)%3];
+            if(a>=first||b>=first)continue;
+            auto hit=use.find(town::ResidentNeck::key(uint16_t(a),uint16_t(b)));
+            if(hit!=use.end())++hit->second;
+        }
+    }
+    assert(use.size()==n);
+    for(const auto& link:use)assert(link.second==2);
+    for(size_t i=first;i<mesh.vertices.size();++i){
+        const auto& v=mesh.vertices[i];
+        const auto& last=mesh.vertices[i<first+n?rim[i-first].id:i-n];
+        double interval=length(last.position-v.position);
+        assert(interval>.0001&&interval<.06);
+        assert(v.surface==SurfaceGroup::Skin&&length(v.normal)>.99);
+        if(i+n>=mesh.vertices.size())assert(dot(v.position-pose.neck,pose.chest.z)<-.01);
+    }
 }
 int main(){
     town::ResidentHeads heads;
@@ -46,6 +75,12 @@ int main(){
         double crown[2]={0,0};
         for(int k=0;k<2;k++){
             Mesh face;shape.apply(face,id,b,0,0,{},0.,&s,k==0);
+            inspectThroat(shape.detail[k],face,b);
+            for(double yaw:{-.64,.53}){
+                auto turn=b;turn.skull=axes(yaw,-.13,.11);
+                Mesh moved;shape.apply(moved,id,turn,1.6,.64,b.eyes+Y,0.,nullptr,k==0);
+                inspectThroat(shape.detail[k],moved,turn);
+            }
             for(auto& v:face.vertices)crown[k]=std::max(crown[k],v.position.z);
             deviation=std::max(deviation,std::abs(crown[k]-ref.crownZ));
         }
