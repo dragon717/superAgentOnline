@@ -53,8 +53,8 @@ def surface_color(m,p,n,card):
     elif m in ('claw','ivory','copper'):q*=(.96+.08*np.sin(a*.43+b*.45+h*.32))[:,None]
     return q
 
-def evaluate(c,out,near,proof=False):
-    start=time.monotonic();model=Saurian(c,near)
+def prepare(c,near):
+    model=Saurian(c,near)
     r=skeleton(c)
     def parts():
         for (tag,tone,bone),pieces in model.parts.items():
@@ -68,16 +68,26 @@ def evaluate(c,out,near,proof=False):
     lowest=min(p[:,2].min() for pieces in model.parts.values() for p,f in pieces)
     crown=max(p[:,2].max() for (key,_,_),pieces in model.parts.items() if key=='Hide' for p,f in pieces)
     factor=c.height/float(crown-lowest)*.001
+    return model,r,list(parts()),factor,float(lowest)
+
+
+def dress(model,r,regions,factor,lowest):
+    drape=Drape(model,r,skin,animation(r,factor,lowest),factor)
+    cloth=[]
+    for (tag,tone,v,f,nrm,rgb,ids,weights),(_,_,bone) in zip(regions,model.parts):
+        joints,values=drape.bind(tag,bone,v,ids,weights)
+        cloth.append((tag,tone,v,f,nrm,rgb,joints,values))
+    return drape,cloth
+
+
+def evaluate(c,out,near,proof=False):
+    start=time.monotonic()
+    model,r,regions,factor,lowest=prepare(c,near)
     name='M02'+('' if near else '-view')+'.glb'
-    regions=list(parts())
     meta=dict(units='m',stance='T',crownMm=c.height)
-    b,n=pack(out/name,regions,r,factor,float(lowest),meta,skinned=False)
+    b,n=pack(out/name,regions,r,factor,lowest,meta,skinned=False)
     if near:
-        drape=Drape(model,r,skin,animation(r,factor,float(lowest)),factor)
-        cloth=[]
-        for (tag,tone,v,f,nrm,rgb,ids,weights),(_,_,bone) in zip(regions,model.parts):
-            joints,values=drape.bind(tag,bone,v,ids,weights)
-            cloth.append((tag,tone,v,f,nrm,rgb,joints,values))
+        drape,cloth=dress(model,r,regions,factor,lowest)
         extra=dict(meta,anatomicalJoints=len(r.rest),clothJoints=len(drape.rig.rest)-len(r.rest),NeDO=drape.report)
         print('NeDO',json.dumps(extra,sort_keys=True),flush=True)
         pack(out/'M02-rig.glb',cloth,drape.rig,factor,float(lowest),extra,clip=(drape.times,drape.tracks))

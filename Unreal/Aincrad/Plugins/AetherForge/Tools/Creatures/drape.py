@@ -19,11 +19,13 @@ SRC=HERE.parents[3]/'Source/Aincrad'
 
 def samples(model,rig,weights,times):
     # Preserve forward root motion when computing relative airflow.
-    # A 1.24 s stride has 74.4 solver ticks. Five strides span exactly 372
-    # ticks. Sample all five phases of that grid for a periodic cache.
+    # A walking stride spans 74.4 solver ticks and a run spans 43.2.
+    # Settle over all five phases, then average measured cycles. Fast
+    # changes of direction carry residual vibration across more strides.
     duration=float(times[-1])
-    cycle=5
-    ticks=np.arange(int(np.ceil(2*cycle*duration*60))+1)/60.
+    cycle=15 if rig.running else 5
+    settle=5
+    ticks=np.arange(int(np.ceil((settle+cycle)*duration*60))+1)/60.
     poses=[step(rig,t/duration)[1] for t in ticks]
     rest=np.array(list(rig.rest.values()))
     axes=np.array([[pose[name][1] for name in rig.rest] for pose in poses])
@@ -38,7 +40,7 @@ def samples(model,rig,weights,times):
         move=np.einsum('fkqj,kq->fkj',shift[:,ids],wt)
         carried=(np.einsum('fkij,kj->fki',basis,source)+move)*.001
         air=np.broadcast_to(np.array([.72,-.41,.03]),(len(ticks),1,3))
-        block.extend(struct.pack('<4I2d',w,h,len(ticks),int(closed)+2*int(both),space,1./60.))
+        block.extend(struct.pack('<4I2d',w,h,len(ticks),int(closed)+2*int(both)+4*int(rig.running and category=='wrap'),space,1./60.))
         block.extend(np.ascontiguousarray(np.concatenate([air,carried],axis=1),dtype='<f8').tobytes())
     with tempfile.TemporaryDirectory(prefix='af-drape-') as tmp:
         runner=Path(tmp)/'bake'
@@ -46,7 +48,7 @@ def samples(model,rig,weights,times):
                         '-I'+str(SRC),HERE/'ClothBake.cpp','-o',runner],check=True)
         result=subprocess.run([runner],input=block,stdout=subprocess.PIPE,check=True).stdout
     offset=0
-    play=(np.arange(cycle,2*cycle)[:,None]*duration+times)*60.
+    play=(np.arange(settle,settle+cycle)[:,None]*duration+times)*60.
     lower=np.floor(play).astype(int)
     fraction=(play-lower)[...,None,None]
     for category,bone,chart,space,closed,both in model.charts:

@@ -12,6 +12,14 @@ struct PanelFit {
     int columns,rows;
     double play;     // available space away from the fitted surface, m
     bool cylinder=false,twoEnds=false;
+    // Remaining room behind the lining after fitting the moving body.
+    // Negative means the chart has no prescribed inside surface.
+    double inward=-1.;
+    static PanelFit wrap(int w,int h,double span){
+        // A 27 mm swing allowance on the wrap leaves 3 mm for inward
+        // motion once the lining and the interpolated thigh are included.
+        return {w,h,span,true,false,span/9.};
+    }
 };
 struct Panel {
     static constexpr double dt=1./60.;
@@ -115,7 +123,19 @@ struct Panel {
             auto& node=field[i];
             const auto& pin=pattern.vertices[i];
             const double space=fit.play*(fit.twoEnds?1.:.12+.88*pin.v);
-            const V d=bounded(x[i]-node.previous,space*pin.mobile);
+            V d=bounded(x[i]-node.previous,space*pin.mobile);
+            if(fit.inward>=0. && pin.mobile){
+                const int col=int(i)%w,row=int(i)/w;
+                const int west=col?col-1:fit.cylinder?w-1:0;
+                const int east=col+1<w?col+1:fit.cylinder?0:w-1;
+                const V across=field[at(east,row)].previous-field[at(west,row)].previous;
+                const V down=field[at(col,std::min(h-1,row+1))].previous-field[at(col,row-1)].previous;
+                const V outside=unit(cross(across,down));
+                // Correct velocity as well as position. Keep tangential
+                // sliding and the full outward NeDO displacement.
+                const double clearance=dot(d,outside)+fit.inward;
+                if(clearance<0.)d=d-outside*clearance;
+            }
             node.speed=bounded(d-node.displacement,.024);
             node.displacement=d;
             x[i]=node.previous+d;
@@ -124,7 +144,7 @@ struct Panel {
     }
     template<class Chart>void solve(PanelFit spec,Chart chart,double time,V air,double rain){
         const bool changed=spec.columns!=fit.columns||spec.rows!=fit.rows||
-            spec.twoEnds!=fit.twoEnds||spec.cylinder!=fit.cylinder||fit.play!=spec.play;
+            spec.twoEnds!=fit.twoEnds||spec.cylinder!=fit.cylinder||fit.play!=spec.play||fit.inward!=spec.inward;
         if(changed)build(spec);
         const double elapsed=time-stamp;
         for(size_t i=0;i<field.size();++i){

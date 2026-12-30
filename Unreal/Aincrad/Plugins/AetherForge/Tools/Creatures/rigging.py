@@ -7,6 +7,9 @@ from specimen import Rig
 
 def skeleton(c):
     r=Rig()
+    r.running=c.running
+    r.stride=1380. if r.running else 637.
+    r.cycle=.72 if r.running else 1.24
     r.joint('pelvis',[0,0,995])
     r.joint('spine',[0,-19,1193],'pelvis')
     r.joint('chest',[0,-25,1455],'spine')

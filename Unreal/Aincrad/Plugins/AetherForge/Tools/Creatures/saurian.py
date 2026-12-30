@@ -19,6 +19,7 @@ class Card:
     plates: int = 5
     seed: int = 711
     side: int = -1
+    running: bool = False
 
     def __post_init__(self):
         if not (740<=self.height<=22000 and .82<=self.chest<=1.25 and .75<=self.reach<=1.35 and

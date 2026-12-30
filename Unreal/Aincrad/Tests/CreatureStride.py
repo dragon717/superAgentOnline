@@ -34,14 +34,14 @@ class Figure:
         assert np.isfinite(a).all()
         return a.reshape(access['count'],-1)
 
-    def pose(self):
+    def pose(self,period=1.24):
         g=self.scene
         joints=g['skins'][0]['joints']
         assert joints==list(range(len(joints)))
         inverse=self.array(g['skins'][0]['inverseBindMatrices']).reshape(-1,4,4).transpose(0,2,1)
         anim=g['animations'][0]
         times=self.array(anim['samplers'][0]['input']).ravel()
-        assert times.shape==(49,) and np.all(np.diff(times)>0.) and abs(times[-1]-1.24)<1.e-6
+        assert times.shape==(49,) and np.all(np.diff(times)>0.) and abs(times[-1]-period)<1.e-6
         frames=len(times)
         local=np.tile(np.eye(4),(frames+1,len(joints),1,1))
         parent=np.full(len(joints),-1)
@@ -88,7 +88,9 @@ def verify(directory,card,proof=False):
     assert all(a['accepted']>0 and a['peakMm']>0 and 0.<=a['seamMm']<2. for a in extra['NeDO'].values())
     anatomy=list(skeleton(card).rest)
     assert [v['name'] for v in g['nodes'][:base]]==anatomy
-    world,skin,parent=file.pose()
+    world,skin,parent=file.pose(.72 if card.running else 1.24)
+    assert abs((world[0,0,2,3]-world[-1,0,2,3])/(card.height*.001)
+               - (1.38 if card.running else .637)/1.95)<.06
     assert len(parent)==base+extra['clothJoints'] and (parent[base:]<base).all()
     # A planted foot remains still in world space during the entire support
     # interval. This includes the second landing of the phased left foot.
@@ -96,7 +98,7 @@ def verify(directory,card,proof=False):
     for shift,side in [(.5,'L'),(0.,'R')]:
         foot=world[:,anatomy.index('toe'+side),:3,3]
         phase=(np.arange(49)/48.+shift)%1.
-        keep=(phase[1:]<=.617)&(phase[1:]>phase[:-1])
+        keep=(phase[1:]<=(.392 if card.running else .617))&(phase[1:]>phase[:-1])
         worst=max(worst,float(np.linalg.norm(np.diff(foot,axis=0)[keep],axis=1).max()))
     assert worst<.00001,worst
     reference=Figure(directory/'M02.glb')
@@ -147,9 +149,10 @@ def verify(directory,card,proof=False):
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('--from-asset',type=Path)
+    parser.add_argument('--run',action='store_true',help='Validate the travelling entry rig')
     args=parser.parse_args()
-    if args.from_asset:verify(args.from_asset,Card())
+    if args.from_asset:verify(args.from_asset,Card(running=args.run))
     else:
-        for card in [Card(),Card(height=7310.,reach=.87,chest=1.13,muzzle=1.15,horn=.56,tail=1.28,plates=7,seed=2681,side=1)]:
+        for card in [Card(running=args.run),Card(running=args.run,height=7310.,reach=.87,chest=1.13,muzzle=1.15,horn=.56,tail=1.28,plates=7,seed=2681,side=1)]:
             with tempfile.TemporaryDirectory(prefix='af-motion-') as tmp:
                 directory=Path(tmp);build(directory,card,True);verify(directory,card,True)

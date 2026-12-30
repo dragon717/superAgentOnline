@@ -22,15 +22,18 @@ def align(a,b):
         raise ValueError('Reversed leg')
     return Rotation.from_rotvec(cross*(np.arctan2(s,a@b)/s)).as_matrix()
 
-def step(rig,time):
+def step(rig,time,*,settled=False):
     # The root advances uniformly. The foot's relative velocity is exactly
     # opposite until toe-off. Hermite tangents match at both landing events.
     theta=2.*np.pi*time
-    stride=637.
-    duty=.617
+    stride=rig.stride
+    duty=.392 if rig.running else .617
     rest=rig.rest
     world={};local={}
-    root=rest['pelvis']+np.array([15.*np.cos(theta),stride*time,-54.-9.*np.cos(2*theta)])
+    height=-94.-23.*np.cos(2*theta-2.45) if rig.running else -54.-9.*np.cos(2*theta)
+    root=rest['pelvis']+np.array([15.*np.cos(theta),stride*time,height])
+    if settled:
+        root=rest['pelvis']+np.array([6.*np.cos(theta),0.,-56.+3.*np.sin(theta)])
     def link(k,orientation=I):
         parent=rig.parent[k]
         if parent is None:
@@ -42,7 +45,7 @@ def step(rig,time):
         world[k]=point,basis
         local[k]=orientation
     link('pelvis',rotation(.027,0.,.049*np.sin(theta)))
-    link('spine',rotation(-.034,0.,-.079*np.sin(theta)))
+    link('spine',rotation(-.097 if rig.running and not settled else -.034,0.,-.079*np.sin(theta)))
     link('chest',rotation(-.017,.026*np.cos(theta),-.036*np.sin(theta)))
     link('neck',rotation(.021,-.029*np.cos(theta),.046*np.sin(theta)))
     link('head',rotation(.018*np.sin(2*theta),0.,.053*np.sin(theta-.28)))
@@ -56,7 +59,8 @@ def step(rig,time):
         travel=stride*(time+.5*duty-phase+u*u*(3.-2.*u))
         hip,calf,foot,toe=[word+side for word in ('thigh','calf','foot','toe')]
         at=root+world['pelvis'][1]@(rest[hip]-rest['pelvis'])
-        end=rest[foot]+np.array([sign*16.*air,travel,100.*air])
+        end=rest[foot]+np.array([sign*16.*air,travel,(144. if rig.running else 100.)*air])
+        if settled:end=rest[foot]+np.array([0.,sign*85.,0.])
         up=rest[calf]-rest[hip];low=rest[foot]-rest[calf]
         delta=end-at;axis=unit(delta);span=np.linalg.norm(delta)
         distance=(up@up-low@low+span**2)/(2.*span)
@@ -67,13 +71,18 @@ def step(rig,time):
         thighR=align(up,knee-at);calfR=align(low,end-knee)
         link(hip,world['pelvis'][1].T@thighR)
         link(calf,thighR.T@calfR)
-        footR=rotation(-.168*air,0.,0.)
+        footR=I if settled else rotation(-.168*air,0.,0.)
         link(foot,calfR.T@footR);link(toe)
         assert np.linalg.norm(world[foot][0]-end)<1.e-6
-        supports[side]=(phase<=duty,world[toe][0])
-        swing=.35*np.cos(2*np.pi*(phase-.056))
-        link('upperarm'+side,rotation(swing,sign*1.29,0.))
-        link('forearm'+side,rotation(0.,-.04*sign,.247*sign))
+        supports[side]=(settled or phase<=duty,world[toe][0])
+        swing=(-.56 if rig.running else .35)*np.cos(2*np.pi*(phase-.056))
+        if settled:swing=.075*sign+.031*np.sin(theta)
+        # Fold the arm about the shoulder in the sagittal plane after it
+        # leaves the reference spread. Axial twist alone rotates a wrist
+        # through the hip during the carrying phase.
+        humerus=rotation(swing)@rotation(0.,sign*1.173,0.) if rig.running else rotation(swing,sign*1.29,0.)
+        link('upperarm'+side,humerus)
+        link('forearm'+side,rotation(0.,-.04*sign,(.42 if settled else .742 if rig.running else .247)*sign))
         link('hand'+side,rotation(.06*sign,.043*sign,-.08*sign))
         link('digits'+side,rotation(0.,.06*sign,.043*sign))
     # Carry the tail behind the pelvis. Use the next tapered section's
@@ -103,7 +112,7 @@ def step(rig,time):
 def animation(rig,scale,floor,steps=48):
     sample=np.linspace(0.,1.,steps+1)
     poses=[step(rig,t)for t in sample]
-    times=sample*1.24
+    times=sample*rig.cycle
     root=TO_GL@np.asarray([w['pelvis'][0]-Z*floor for l,w,s in poses]).T
     tracks=[('pelvis','translation',root.T*scale)]
     for name in rig.rest:

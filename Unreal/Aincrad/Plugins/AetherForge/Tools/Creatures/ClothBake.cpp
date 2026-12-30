@@ -15,7 +15,8 @@ int main(){
         const int w=int(spec[0]),h=int(spec[1]),frames=int(spec[2]);
         if(w<4||w>48||h<3||h>48||frames<3||frames>960||!(options[0]>0.&&options[0]<.20)||
            !(options[1]>.0&&options[1]<.1))return 3;
-        const wear::PanelFit cut{w,h,options[0],bool(spec[3]&1),bool(spec[3]&2)};
+        const auto cut=(spec[3]&4)?wear::PanelFit::wrap(w,h,options[0]):
+            wear::PanelFit{w,h,options[0],bool(spec[3]&1),bool(spec[3]&2)};
         std::vector<V> support(w*h),result(w*h);
         wear::Panel cloth;
         for(int frame=0;frame<frames;++frame){
