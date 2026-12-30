@@ -9,6 +9,7 @@ export AINCRAD_SCALE_ROOT="${AINCRAD_SCALE_ROOT:-$PWD/ScaleGM}"
 if [[ "$AINCRAD_SCALE_ROOT" == "$PWD/ScaleGM" ]]; then
     python3.13 -B "$PWD/Plugins/AetherForge/Tools/Residents/cache.py"
     python3.13 -B "$PWD/Editor/derived_assets.py" controls boar giants
+    python3.13 -B "$PWD/Plugins/AetherForge/Tools/ScaleRoom/roster.py"
 fi
 for entry in residents/index.json wildlife/index.json cloth/A02.rig ResidentDesk.wasm RenderLab.wasm; do
     [[ -f "$AINCRAD_SCALE_ROOT/$entry" ]] || { print -u2 "尺度 GM 缺少 $entry，请核对 $AINCRAD_SCALE_ROOT。"; exit 1; }

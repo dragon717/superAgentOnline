@@ -29,13 +29,18 @@ def measure(path,item):
         outerLo.append(v.min(0));outerHi.append(v.max(0));triangles+=len(t)//3
         if key.startswith('Outfit.'):continue
         minimum.append(outerLo[-1]);maximum.append(outerHi[-1])
-        if key=='Head':marks['crown']=float(v[:,1].max())
+        if key=='Head' or (item['kind']=='monster' and key=='Hide'):
+            marks['crown']=float(v[:,1].max())
+        if item['kind']=='hero' and key=='Hands':marks['reach']=float(np.ptp(v[:,0]))
+        if item['kind']=='monster' and key in ('Nail','Finger'):
+            marks['reach']=max(marks.get('reach',0.),float(np.ptp(v[:,0])))
         if key=='Body':
             marks['minX']=float(v[:,0].min());marks['maxX']=float(v[:,0].max())
             marks['span']=marks['maxX']-marks['minX']
         if withers is not None:near=min(near,float(np.linalg.norm(v-withers,axis=1).min()))
     low=np.min(minimum,0);high=np.max(maximum,0)
-    if item.get('outfitName'):
+    if item.get('outfitName') or item.get('outfitBoundsMm'):
+        require('outfitBoundsMm' in item,path,'missing outfit bounds')
         require(len(outerLo)>len(minimum),path,'missing outfit')
         for k,extreme in [('min',np.min(outerLo,0)),('max',np.max(outerHi,0))]:
             require(abs(extreme-item['outfitBoundsMm'][k]).max()<=TOLERANCE,path,'outfit changes scale',k)
@@ -60,6 +65,10 @@ def measure(path,item):
             hand=float(np.linalg.norm(np.subtract(item['wristMm'],item['tipMm'])))
             require(abs(hand-item['handMm'])<=.1,path,'hand')
         require(abs(item['heightMm']/item['headMm']-item['headUnits'])<.01,path,'head units')
+    elif item['kind'] in ('hero','monster'):
+        require(item['pose']=='T',path,'expected T pose')
+        require(abs(marks['crown']-marks['ground']-item['heightMm'])<=TOLERANCE,path,'crown')
+        require(abs(marks['reach']-item['spanMm'])<=TOLERANCE,path,'hand span')
     else:
         require(0<item['shoulderMm']<=item['topMm'],path,'withers / silhouette')
         require(abs(item['heightMm']-item['shoulderMm'])<=TOLERANCE,path,'withers')
@@ -71,16 +80,16 @@ def measure(path,item):
 
 def run(root):
     output={}
-    for group,kind in [('residents','npc'),('wildlife','wildlife'),('giants','giant')]:
+    for group,kind in [('residents','npc'),('wildlife','wildlife'),('giants','giant'),('actors',('hero','monster'))]:
         folder=root/group
-        if group=='giants' and not (folder/'index.json').exists():
-            print('Optional giant models not installed')
+        if group in ('giants','actors') and not (folder/'index.json').exists():
+            print('Optional group absent:',group)
             continue
         src=json.loads((folder/'index.json').read_text(encoding='utf-8'))
         require(src['version']==1 and src['units']=='m',group,'schema or units')
         for item in sorted(src['items'],key=lambda r:r['heightMm']):
             code=item['id']
-            require(code not in output and item['kind']==kind,group,code)
+            require(code not in output and item['kind'] in (kind if isinstance(kind,tuple) else (kind,)),group,code)
             def asset(k):
                 path=(folder/item[k]).resolve()
                 require(path.parent==folder.resolve() and path.suffix=='.glb',code,k)

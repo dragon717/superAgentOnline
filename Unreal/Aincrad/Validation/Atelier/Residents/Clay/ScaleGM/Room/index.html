@@ -9,7 +9,7 @@
 <header>
   <div class="brand"><svg viewBox="0 0 38 38" fill="none" stroke="currentColor" stroke-width="1.6"><path d="m19 3 14 8v16l-14 8-14-8V11zM5 11l14 8 14-8M19 19v16M11 15l14-8M26 15l-14-8M9 22l4 2m-4-6 3 2"/></svg>
   <div><b>尺度 GM</b><em>木鸟领域　/　第一层</em></div></div>
-  <nav id="group" class="seg"><button data-value="all">全员同台</button><button data-value="wildlife">野生动物</button><button data-value="npc">居民</button><button data-value="giant">巨型生命</button><button data-value="custom">自选对照</button></nav>
+  <nav id="group" class="seg"><button data-value="all">全员同台</button><button data-value="hero">主角</button><button data-value="wildlife">野生动物</button><button data-value="monster">类人魔物</button><button data-value="npc">居民</button><button data-value="giant">巨型生命</button><button data-value="custom">自选对照</button></nav>
   <div class="tools"><button type="button" id="openLab">渲染实验</button><button id="read" title="重新读取各组模型和尺寸">↻ <span>重载</span></button><button id="save">存图</button><button id="share" title="复制当前阵容和镜头到本机链接">复制视角</button><button id="help" aria-label="操作说明">?</button></div>
 </header>
 <main>
@@ -42,9 +42,13 @@
        <label title="关闭叠妆，保留配色"><input type="radio" name="makeup" data-look="off" value="off" checked><span>素颜</span></label>
        <label title="使用当前妆面，默认清透裸妆"><input type="radio" name="makeup" data-look="on" value="on"><span>上妆</span></label>
      </div>
+     <div id="stride" hidden>
+       <button id="walk" type="button" aria-pressed="false" title="播放实测步态与 NeDO 衣料运动">行走</button>
+       <button id="measure" type="button" hidden>回到量体</button>
+     </div>
      <div class="pill" role="radiogroup" aria-label="预览" id="preview">
        <label title="关闭色彩，检查形体和轮廓"><input type="radio" name="look" value="clay" checked><span>灰模</span></label>
-       <label title="查看居民的材质和配色"><input type="radio" name="look" value="material"><span>材质</span></label>
+       <label title="查看角色材质和配色"><input type="radio" name="look" value="material"><span>材质</span></label>
        <label title="自动穿上职业装，模拟选中居民的衣料"><input type="radio" name="look" id="tryCloth" value="cloth" disabled><span>布料仿真</span></label>
      </div>
    </div>
@@ -62,6 +66,7 @@
 <p>左键拖动旋转，右键或按住 Shift 拖动平移。滚轮缩放，触屏支持双指平移和缩放。透视下 WASD 前后左右移动，Q / E 降低和升高。正交下 W / S 改变放大率。按住 Shift 加速。</p>
 <p>侧面、背面与俯视会把所有模型按朝向统一重排，留足尾尖和指尖的空间。斜看与自由环视保留立体纵深。正交读数最准确。选中居民可叠加手腕到指尖、颅顶到下颌的长度。</p>
 <p>「素体」移除打底和外衣，以中性灰显示身体结构，「完整着装」显示职业服装和装备。尺度视图默认作用于同台居民，按住 Shift 点选可只切换当前居民。人像中只改当前角色。量尺始终以裸足和颅顶为准。</p><p>「素颜 / 上妆」保留每位居民调过的配色和浓度，点选时显示材质。按住 Shift 只改变选中居民。人像工作台始终只调当前居民。「重载」读取最新角色数据。「存图」导出当前视图。「复制视角」用于这台电脑上的协作，打开时会恢复当前排布和视角。</p>
+<p>单独查看类人蜥蜴时，点「行走」观察双足交替、尾链和衣片。播放时不显示静态身高标线。点「暂停」查看这一帧，点「回到量体」恢复 T 形站姿。</p>
 <p>选中一位居民，点「布料仿真」会自动穿好外衣、聚焦全身。回到「灰模」或「材质」会恢复衣形。收紧量控制局部接触环的负松量，风力为试验档位。每次重算都用本机项目的 NeDO 蒸馏模型做四秒试验，按 60 Hz 求解，30 帧每秒显示。可暂停和拖动时间轴。换人、复位或切回素体时会退出仿真，恢复原始顶点。腰部读数为软组织近似模型的最大局部让位量。</p>
 <p>「人像工作台」只显示选中的一位居民。用「灰模」看轮廓，用「材质」看上色。肖像灯在「显隐」中独立控制。勾选同机位对照，可把灰模和当前成色放在一张脸上比较。眉额、眼颊和口周动作按角色自身左右区分。AU 是面部动作编码，数值代表造型强度。复原只清除这一位的手动设置。</p>
 <p>「人像工作台 → AF 塑形」沿用游戏内的颌颈、鼻、唇、眉和眼睫参数，每位居民单独调整。双击滑杆可还原单项。</p>

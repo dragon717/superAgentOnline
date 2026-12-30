@@ -140,3 +140,16 @@ small{color:var(--ink);font:12px var(--mono)}
  #residentModes .pill span{min-width:0;padding-inline:clamp(4px,1.75vw,9px);font-size:12px}
 }
 @media(max-width:368px){#residentModes .pill span{font-size:11px;padding-inline:4px}}
+
+/* Maintain the existing toolbar on narrow desktop windows. */
+#group{min-width:0;overflow-x:auto;scrollbar-width:thin}
+@media(min-width:791px) and (max-width:1250px){
+  header{flex-wrap:wrap;gap:7px;padding-block:7px}
+  header #group{order:3;flex:1 0 100%;justify-content:center}
+  header #group button{padding:6px 11px}
+}
+
+#stride:not([hidden]){display:flex;gap:5px;align-items:center}
+#stride button{min-width:57px;border:1px solid var(--line);border-radius:18px;padding:6px 10px;background:#f5f8f6;color:#285c55;font-size:12px}
+#stride button[aria-pressed="true"]{color:white;background:#096c63;border-color:#096c63}
+#stride button[hidden],#stride[hidden]{display:none}

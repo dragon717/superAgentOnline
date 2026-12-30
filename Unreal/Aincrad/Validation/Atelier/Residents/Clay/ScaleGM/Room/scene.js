@@ -1,5 +1,6 @@
 // A compact, read-only GLB path for the studio's indexed, world-space surfaces.
 // Orthographic and perspective share the same camera basis and metric layout.
+import {stride} from './stride.js';
 import {lookGLSL,setAppearance} from './portrait.js';
 export const vadd=(a,b)=>a.map((x,k)=>x+b[k]), sub=(a,b)=>a.map((x,k)=>x-b[k]), mul=(a,k)=>a.map(x=>x*k);
 export const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
@@ -18,20 +19,35 @@ layout(location=0) in vec3 P;
 layout(location=1) in vec3 N;
 layout(location=2) in vec3 K;
 layout(location=6) in vec3 dye;
+layout(location=7) in vec4 bones;
+layout(location=8) in vec4 weights;
+uniform highp sampler2D joints;
+uniform bool walking;
+mat4 bone(int k){
+ return mat4(texelFetch(joints,ivec2(0,k),0),texelFetch(joints,ivec2(1,k),0),
+             texelFetch(joints,ivec2(2,k),0),texelFetch(joints,ivec2(3,k),0));
+}
 uniform vec3 R,U,B,origin,base;
 uniform vec2 turn;
 uniform vec4 lens,clip;
 uniform float tint;
-uniform bool colored;
+uniform bool colored,neutral;
 out vec3 n;
 out vec3 color,localPoint;
 vec3 spin(vec3 v){return vec3(v.x*turn.x+v.z*turn.y,v.y,v.z*turn.x-v.x*turn.y);}
 void main(){
  localPoint=P;
- vec3 p=spin(P)+base-origin;
- vec3 normal=spin(N);
+ vec3 v=P,axis=N;
+ if(walking){
+   mat4 skin=bone(int(bones.x))*weights.x;
+   for(int i=1;i<4;i++)if(weights[i]>0.)skin+=bone(int(bones[i]))*weights[i];
+   v=(skin*vec4(P,1.)).xyz;
+   axis=normalize(mat3(skin)*N);
+ }
+ vec3 p=spin(v)+base-origin;
+ vec3 normal=spin(axis);
  n=vec3(dot(R,normal),dot(U,normal),dot(B,normal));
- color=colored?pow(max(dye,vec3(.001)),vec3(2.2)):K*tint;
+ color=neutral?vec3(.59):colored?pow(max(dye,vec3(.001)),vec3(2.2)):K*tint;
  float z=lens.z-dot(p,B);
  float w=mix(1.,z,lens.w);
  float k=mix(1.,lens.z,lens.w);
@@ -136,15 +152,17 @@ export class Studio {
   const gl=this.gl,blocks=this.data.get(id);
   if(!blocks)return;
   for(let part of blocks.parts){gl.deleteVertexArray(part.vao);part.buffers.forEach(b=>gl.deleteBuffer(b))}
+  blocks.gait?.dispose();
   this.data.delete(id);
  }
  upload(id,buf,version,meta){
   const gl=this.gl,dv=new DataView(buf);
   if(dv.getUint32(0,true)!==0x46546c67||dv.getUint32(4,true)!==2||dv.getUint32(8,true)!==buf.byteLength)throw Error(id+' GLB 头不完整');
   const n=dv.getUint32(12,true),d=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,n))),offset=28+n;
-  if(d.nodes.some(k=>k.scale||k.matrix||k.rotation||k.translation))throw Error(id+' 须先把节点变换写入顶点');
+  const preview=meta.rigGlb&&version===meta.folder+'/'+meta.rigGlb;
+  if(!preview&&d.nodes.some(k=>k.scale||k.matrix||k.rotation||k.translation))throw Error(id+' 须先把节点变换写入顶点');
   const array=i=>{
-   let a=d.accessors[i],v=d.bufferViews[a.bufferView],cols={SCALAR:1,VEC3:3,VEC4:4}[a.type];
+   let a=d.accessors[i],v=d.bufferViews[a.bufferView],cols={SCALAR:1,VEC3:3,VEC4:4,MAT4:16}[a.type];
    let Cls=({5126:Float32Array,5125:Uint32Array,5123:Uint16Array})[a.componentType];
    if(!Cls||!cols||v.byteStride)throw Error('未支持的顶点格式 '+id);
    return new Cls(buf,offset+(v.byteOffset||0)+(a.byteOffset||0),a.count*cols);
@@ -153,7 +171,8 @@ export class Studio {
   let withers=Infinity;const marker=meta.shoulderPointMm;
   for(const mesh of d.meshes)for(const prim of mesh.primitives){
     if(mesh.name?.startsWith('Outfit.'))continue;
-    const pts=array(prim.attributes.POSITION),head=mesh.name==='Head',body=mesh.name==='Body';
+    const pts=array(prim.attributes.POSITION),head=mesh.name==='Head'||(meta.kind==='monster'&&mesh.name==='Hide');
+    const body=meta.kind==='hero'?mesh.name==='Hands':meta.kind==='monster'?['Nail','Finger'].includes(mesh.name):mesh.name==='Body';
     // The boar's measurement is a point on the continuous pelt, not a named
     // vertex. Intersect that vertical measuring line with its exported faces.
     if(meta.kind==='wildlife'&&marker){
@@ -181,14 +200,15 @@ export class Studio {
     }
   }
   const measures=[floor-meta.boundsMm.min[1],ceiling-meta.topMm,ceiling-floor-meta.topMm];
-  if(meta.kind==='npc')measures.push(crown-floor-meta.heightMm);
-  if(meta.kind==='npc'&&meta.spanMm)measures.push(tipR-tipL-meta.spanMm);
+  if(meta.pose==='T')measures.push(crown-floor-meta.heightMm);
+  if(meta.pose==='T'&&meta.spanMm)measures.push(tipR-tipL-meta.spanMm);
   if(marker)measures.push(withers);
   let deviation=Math.max(...measures.map(Math.abs));
   const previous=this.data.get(id);
   if(previous)deviation=Math.max(deviation,Math.abs(floor-previous.floor),Math.abs(ceiling-previous.ceiling),
-      ...(meta.kind==='npc'?[Math.abs(crown-previous.crown),Math.abs(tipR-previous.tipR),Math.abs(tipL-previous.tipL)]:[]));
+      ...(meta.pose==='T'?[Math.abs(crown-previous.crown),Math.abs(tipR-previous.tipR),Math.abs(tipL-previous.tipL)]:[]));
   if(!Number.isFinite(deviation)||deviation>5)throw Error(id+' 的关键点偏差 '+deviation.toFixed(2)+' mm，超出 5 mm，保留原模型');
+  const gait=preview?stride(gl,d,array):null;
   this.remove(id);
   const parts=[];let tri=0;
   for(let mesh of d.meshes)for(let p of mesh.primitives){
@@ -202,6 +222,11 @@ export class Studio {
     if(attr[key]==null)continue;
     const a=array(attr[key]);send(gl.ARRAY_BUFFER,a);gl.enableVertexAttribArray(i);
     gl.vertexAttribPointer(i,d.accessors[attr[key]].type==='VEC4'?4:3,gl.FLOAT,false,0,0);
+   }
+   if(gait)for(const [slot,key,type] of [[7,'JOINTS_0',gl.UNSIGNED_SHORT],[8,'WEIGHTS_0',gl.FLOAT]]){
+     send(gl.ARRAY_BUFFER,array(attr[key]));
+     gl.enableVertexAttribArray(slot);
+     gl.vertexAttribPointer(slot,4,type,false,0,0);
    }
    const arrayIx=array(p.indices);send(gl.ELEMENT_ARRAY_BUFFER,arrayIx);tri+=arrayIx.length/3;
    let l=d.materials?.[p.material]?.pbrMetallicRoughness?.baseColorFactor?.[0]??.64;
@@ -218,7 +243,7 @@ export class Studio {
    parts.push({name:mesh.name||'',vao,buffers,rest,restNormal,triangles,points:d.accessors[attr.POSITION].count,baseFace,baseN,faceTriangles,count:arrayIx.length,tint:l,type:arrayIx instanceof Uint16Array?gl.UNSIGNED_SHORT:gl.UNSIGNED_INT});
    gl.bindVertexArray(null);
   }
-  this.data.set(id,{parts,tri,version,fileBytes:buf.byteLength,deviation,floor,ceiling,crown,tipR,tipL});
+  this.data.set(id,{parts,tri,version,gait,fileBytes:buf.byteLength,deviation,floor,ceiling,crown,tipR,tipL});
  }
  // High detail uses the same vertex colours as the portrait pass. The
  // overview is independently decimated: use the part mean, never index the
@@ -259,6 +284,7 @@ export class Studio {
   gl.clearColor(0,0,0,0);gl.enable(gl.DEPTH_TEST);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   gl.useProgram(p);
   const loc=k=>gl.getUniformLocation(p,k);
+  gl.uniform1i(loc('joints'),5);
   gl.uniform3fv(loc('origin'),c.center);
   for (let [u,v] of [['R',c.right],['U',c.up],['B',c.back]])gl.uniform3fv(loc(u),v);
   let near=c.perspective?Math.max(.0075,c.span/1800):.01,far=c.dist+500,cs=2/(far-near);
@@ -278,7 +304,11 @@ export class Studio {
       gl.useProgram(p);gl.vertexAttrib3f(2,1.,1.,1.);
       continue;
     }
+    const gait=flags.walk?.id===row.id&&layer.gait;
+    gl.uniform1i(loc('walking'),!!gait);
+    if(gait)gait.draw(flags.walk.time);
     const dyed=!!(flags.colored&&layer.colored&&row.kind==='npc');
+    gl.uniform1i(loc('neutral'),!flags.colored&&(row.kind==='hero'||row.kind==='monster'));
 
     const a=layer.appearance;
     if(a){

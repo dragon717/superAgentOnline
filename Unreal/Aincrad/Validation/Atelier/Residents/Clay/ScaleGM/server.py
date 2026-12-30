@@ -11,8 +11,8 @@ os.environ['AINCRAD_SCALE_ROOT']=str(ROOT)
 STUDY=GAME/'Docs/光影课'
 WEB={key:value.encode('utf-8') for key,value in assemble(ROOT).items()}
 MEDIA={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8'}
-DATA=re.compile(r'(?:(?:giants|wildlife|residents)/index\.json|giants/G0[12](?:-view)?\.glb|wildlife/Boar\.glb|residents/[AK]0[1-4](?:\.face|(?:\.overview)?\.glb))')
-KEY='aincrad-scale-'+hashlib.sha256(str(ROOT).encode()).hexdigest()[:10]
+DATA=re.compile(r'(?:(?:actors|giants|wildlife|residents)/index\.json|actors/(?:(?:P0[12]|M02)(?:-view)?|M02-rig)\.glb|giants/G0[12](?:-view)?\.glb|wildlife/Boar\.glb|residents/[AK]0[1-4](?:\.face|(?:\.overview)?\.glb))')
+KEY='aincrad-scale-'+hashlib.sha256(str(ROOT).encode()+b''.join(WEB.values())).hexdigest()[:10]
 HOST='127.0.0.1'
 STUDY_FILES={'study/':STUDY/'Study'/'第一层光影课.html'}
 for _folder, _prefix, _indices in (('环境试调二','Grade-',(0,1,2,3,4,5,6,14)),('十项开关','pair-',(*range(2,14),*range(16,22))),('干地接触','contact-',(2,3))):
@@ -38,7 +38,7 @@ class Handler(SimpleHTTPRequestHandler):
         path=unquote(urlsplit(self.path).path).lstrip('/')
         if self.headers.get('Host','').partition(':')[0] not in (HOST,'localhost'):self.send_error(403);return None
         if not path:path='index.html'
-        if path=='giants/index.json' and not (ROOT/path).is_file():
+        if path in ('giants/index.json','actors/index.json') and not (ROOT/path).is_file():
             raw=b'{"version":1,"units":"m","items":[]}'
             self.send_response(200)
             self.send_header('Content-Type','application/json')

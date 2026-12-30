@@ -41,6 +41,7 @@ def assemble(build):
         raise ValueError('Missing portrait panel slot')
     files={
         'scene.js':text('Room/scene.js'),
+        'stride.js':text('Room/stride.js'),
         'world-light.js':text('Room/world-light.js'),
         'style.css':text('Room/style.css')+'\n'+text('cloth.css')+'\n'+style,
         'portrait.js':(resident/'recipe.js').read_text(encoding='utf-8')+'\n'+text('appearance.js')+'\n'+'\n'.join(text('portrait_'+part+'.js') for part in ('hair','render','compare','panel')).replace('__SHARED_WASM__',wasm),
