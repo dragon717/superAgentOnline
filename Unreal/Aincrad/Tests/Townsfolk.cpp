@@ -11,10 +11,57 @@ template<class ModelType>bool openModel(const char* key,ModelType& thing){
     std::vector<unsigned char> bytes((std::istreambuf_iterator<char>(f)),{});
     return f&&thing.load(bytes.data(),bytes.size());
 }
-int main(){
+// Compare both complete actors at the same instant. Include clothing,
+// hair and hand props, not just the static height recorded by Scale GM.
+static void checkMovingLevels(const Cast& cast,const town::ResidentHeads& heads){
+    auto controls=portrait::Controls::field();
+    double peak=0.;
+    unsigned count=0;
+    for(int i=0;i<8;++i){
+        const auto id=town::Local(i);
+        Person actors[2];
+        double error=0.;
+        for(int tick=0;tick<240;++tick){
+            const double at=(tick+.04)/24.;
+            const Motion motion=tick<72?Motion::Idle:tick<144?Motion::Talk:tick<192?Motion::Walk:Motion::Carry;
+            const double phase=std::fmod(at/cast.clips.duration(motion),1.);
+            auto b=cast.clips.sample(motion,phase,{},0.,town::height(id),false);
+            town::stature(b,id,0.,at);
+            double limits[2][6];
+            for(int level:{0,1}){
+                auto& actor=actors[level];
+                actor.hairFrame.wind={.7*std::sin(2.4*at),-.42,.03};
+                town::Life(cast,actor,heads.models[i],id,b,at,!level).play(motion,b.eyes+Y*1.8,&controls.actors[i]);
+                for(int j:{0,1}){
+                    auto bone=[](V x,V y,V a,V b){return std::abs(length(x-y)-length(a-b));};
+                    const auto& p=actor.pose;
+                    assert(bone(p.knee[j],p.thigh[j],b.knee[j],b.thigh[j])<1.e-6);
+                    assert(bone(p.ankle[j],p.knee[j],b.ankle[j],b.knee[j])<1.e-6);
+                }
+                auto& e=limits[level];for(auto& v:e)v=-1.e6;
+                const auto& mesh=actor.parts[Fabric];
+                assert(mesh.indices.size()/3<96000);
+                for(auto index:mesh.indices){
+                    const auto p=mesh.vertices.at(index).position;
+                    const double v[]={p.x,-p.x,p.y,-p.y,p.z,-p.z};
+                    for(int k=0;k<6;++k)e[k]=std::max(e[k],v[k]);
+                }
+                if(tick<144)assert(std::abs(e[5])<.001);
+            }
+            for(int k=0;k<6;++k)error=std::max(error,std::abs(limits[0][k]-limits[1][k]));
+            ++count;
+        }
+        std::cout<<"Resident "<<i<<" peak LOD extent mm "<<error*1000.<<std::endl;
+        assert(error<=.005);
+        peak=std::max(peak,error);
+    }
+    std::cout<<"PASS "<<count<<" paired LOD poses, maximum extent change "<<peak*1000.<<" mm\n";
+}
+int main(int argc,char** argv){
     Cast cast;
     assert(cast.load([](const char* name,auto& asset){return openModel(name,asset);}));
     town::ResidentHeads heads;assert(openModel("ResidentHeads",heads));
+    if(argc==2&&std::string(argv[1])=="--levels")checkMovingLevels(cast,heads);
     World world;build(world);
     Session session;session.mode=Entry::Field;
     std::set<int> seen;

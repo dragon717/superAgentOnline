@@ -19,16 +19,26 @@ class Cut:
     body:str
     binding:str
 
-PATTERN={
-    'crossApron':Cut(.19,287,239,15,'284445','55443c','54362a','284445','bc9259'),
-    'postCape':Cut(.17,150,353,18,'ead6bd','654a3b','523326','693e30','bb9855'),
-    'botanical':Cut(1.,789,235,9,'b7c6c4','465467','413132','526583','d3bea1'),
-    'fieldCape':Cut(.23,179,398,13,'dec7aa','4b3e36','533428','624234','b39a63'),
-    'leatherBib':Cut(.16,219,307,14,'6b2532','463432','412e29','533432','b49062'),
-    'merchant':Cut(.25,164,352,14,'ecdbcd','644b3d','4f3123','283d36','ba9e6c'),
-    'plate':Cut(1.,284,432,11,'242c47','29273a','352c32','222e48','d3ac6a'),
-    'brocade':Cut(1.,788,201,17,'e5d3d2','372a34','372630','55344f','be9764'),
-}
+def read_patterns():
+    """Read the same literal cuts as the animated game, in millimetres."""
+    from cards import SOURCE
+    import json,re
+    result={}
+    source=SOURCE.with_name('ResidentWear.inl')
+    for raw in source.read_text(encoding='utf-8').splitlines():
+        line=raw.strip()
+        if not line or line.startswith('//'):continue
+        if not line.startswith('AF_CUT(') or not line.endswith(')'):raise ValueError(line)
+        name,*fields=json.loads('['+line[7:-1]+']')
+        cut=Cut(*fields)
+        if (name in result or not 0<=cut.roll<=1 or not 0<cut.hem<1600 or
+                not 80<cut.boot<750 or not 0<=cut.trouser<80 or
+                any(not re.fullmatch('[0-9a-f]{6}',c) for c in fields[4:])):
+            raise ValueError(line)
+        result[name]=cut
+    return result
+
+PATTERN=read_patterns()
 
 def native_cut(shape,src,q,material):
     """Recut whole native panels. The courier's angular UVs and satchel

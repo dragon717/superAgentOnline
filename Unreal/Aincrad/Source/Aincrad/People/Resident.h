@@ -112,7 +112,11 @@ struct Cast {
         }
     } hero;
     handrig::Rig arms[2],alternate[2];
-    CourierWrist courierWrist;
+    CourierWrist courierWrist,otherWrists[3];
+    const CourierWrist& forearmSeam(int role,int side)const{
+        const int id=role*2+side;
+        return id==3?courierWrist:otherWrists[id];
+    }
     const handrig::Rig& handRig(int role,int side)const{return role==1?alternate[side]:arms[side];}
     bool valid=false;
     // The source skeleton looks along +Y but has the anatomical left on +X.
@@ -123,7 +127,10 @@ struct Cast {
         valid=read("Motion",clips) && read("Traveler0Left",arms[0]) && read("Traveler0Right",arms[1]) &&
             read("Traveler1Left",alternate[0]) && read("Traveler1Right",alternate[1]) &&
             read("Traveler0",hero) && read("AdaFace",ada) && read("AdaHair",adaHair) && read("SmithHair",smithHair);
-        if(valid)courierWrist.read(alternate[1]);
+        if(valid){
+            courierWrist.read(alternate[1]);
+            for(int i=0;i<3;++i)otherWrists[i].read(handRig(i/2,i%2));
+        }
         return valid;
     }
     void palmMesh(Mesh& out,int hand,const handrig::Joints& points,V elbow,double twist=0.,int role=0,bool exposed=false)const{

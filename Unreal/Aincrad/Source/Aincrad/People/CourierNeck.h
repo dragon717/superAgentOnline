@@ -9,6 +9,7 @@ namespace ain::people::town {
 struct ResidentNeck {
     struct Site {uint16_t id;double x,y;};
     std::vector<Site> rim;
+    V centreMm{};
     static uint32_t key(uint16_t a,uint16_t b){
         return (uint32_t(std::min(a,b))<<16)|std::max(a,b);
     }
@@ -41,11 +42,13 @@ struct ResidentNeck {
         V lo=piece.points[ids.front()].point(),hi=lo;
         for(auto i:ids){
             auto q=piece.points[i].point();
+            lo.z=std::min(lo.z,q.z);hi.z=std::max(hi.z,q.z);
             lo.x=std::min(lo.x,q.x);lo.y=std::min(lo.y,q.y);
             hi.x=std::max(hi.x,q.x);hi.y=std::max(hi.y,q.y);
         }
         const V centre=(hi+lo)*.5,radius=(hi-lo)*.5;
         if(radius.x<5.||radius.y<5.)return;
+        centreMm=centre;
         auto angle=[&](uint16_t i){
             const auto q=piece.points[i].point();
             return std::atan2((q.y-centre.y)/radius.y,(q.x-centre.x)/radius.x);
@@ -55,6 +58,14 @@ struct ResidentNeck {
             if(!std::binary_search(exposed.begin(),exposed.end(),key(ids[i],ids[(i+1)%ids.size()])))return;
         rim.reserve(ids.size());
         for(auto i:ids){auto a=angle(i);rim.push_back({i,std::cos(a),std::sin(a)});}
+    }
+    // The collar and skin use the same curve between skull and torso.
+    static V axis(const BodyPose& pose,V a,double t){
+        const V lower=pose.neck+pose.chest.world({0,.002,-.029})*pose.scale;
+        const double reach=std::clamp(dot(a-lower,pose.chest.z),.045,.21);
+        const V c1=a-pose.skull.z*(reach*.33),c2=lower+pose.chest.z*(reach*.30);
+        const double u=1.-t;
+        return a*(u*u*u)+c1*(3*t*u*u)+c2*(3*t*t*u)+lower*(t*t*t);
     }
     void extend(Mesh& mesh,uint32_t first,const BodyPose& pose,Local role,bool fine)const{
         if(rim.empty())return;

@@ -7,7 +7,7 @@ namespace ain::people::town {
 // Project free back locks out of the moving coat in chest space.
 // A tip directly above the shoulder can slide upward instead of being
 // forced across the entire depth of the cape.
-inline V shoulderContact(const BodyPose& p,V x,double along,bool cape){
+inline V shoulderContact(const BodyPose& p,V x,double along,bool cape,bool nape){
     if(along<=.055)return x;
     const auto a=p.chest.local(x-p.neck);
     const double width=std::max(.195,.54*length(p.shoulder[0]-p.shoulder[1]));
@@ -15,8 +15,10 @@ inline V shoulderContact(const BodyPose& p,V x,double along,bool cape){
     const V q{a.x/width,(a.y-.004)/depth,(a.z+.115)/height};
     const double r2=dot(q,q);
     if(r2>=1.06)return x;
-    // Slide a fringe on the chest side forward. A nape lock slides back.
-    const double face=q.y>0.?std::max(q.y,.19)+.16:std::min(q.y,-.19)-.16;
+    // Use the side of the root guide for the entire strand. A per-vertex
+    // side test can send one edge of a nape lock through the upper arm
+    // while the other edge slips behind the back as the head turns.
+    const double face=nape?std::min(q.y,-.19)-.16:std::max(q.y,.19)+.16;
     const V n=unit({.54*q.x,face,q.z});
     const double h=dot(q,n);
     const double hit=std::sqrt(std::max(0.,h*h+1.-r2))-h;
@@ -175,7 +177,10 @@ inline void coiffure(Mesh& mesh,const FaceBase& style,const BodyPose& pose,doubl
                 fraction=g.attach+fraction*(1.-g.attach);
                 parent=g.parent;
             }
-            point=shoulderContact(pose,point,fraction,style.mantle);
+            const auto& anchor=style.guides[parent];
+            const bool nape=anchor.zone!=portrait::Plait && anchor.zone!=portrait::Fringe &&
+                anchor.rest[portrait::knots/2].y< -54.;
+            point=shoulderContact(pose,point,fraction,style.mantle,nape);
         }
         if(cloth && pos.z< -75.){
             const auto local=pose.chest.local(point-pose.neck)*1000.;

@@ -28,13 +28,13 @@ struct Life {
     static constexpr double dieHeight=.133;
     bool working=false;
     const ResidentBody* reaction=nullptr;
-    double now=0.;
+    double now=0.,floorZ=0.;
     Life(const Cast& c,Person& a,const FaceBase& source,Local role,const BodyPose& pose,double stamp,bool near,
          V ground={},double shopYaw=0.):
         cast(c),actor(a),face(source),id(role),time(stamp),fine(near),b(pose),s(b.scale),
         root(b.neck),rightward(b.chest.x),front(b.chest.y),up(b.chest.z),
         tool{actor.parts[Fabric],b,0,near,s}{
-        bench=axes(shopYaw);
+        floorZ=ground.z;bench=axes(shopYaw);
         stock=ground+bench.world({.054,.432,.828});
     }
     V offset(double x,double y,double z)const{return root+(rightward*x+front*y+up*z)*s;}
@@ -68,7 +68,52 @@ struct Life {
         if(length(normal)<.5)normal=unit(cross(front,b.fingers[j]));
         b.palm[j]=normal;forms[j]=form;bend[j]=curl;
     }
+    // Idle and talk share the same two supports. The action clips retain
+    // their authored travel. Set the work stance from hip breadth and reach,
+    // preserving both bones, the toe vector and the full upper-body pose.
+    void plant(){
+        const double spread[]={1.21,1.32,1.04,1.39,1.57,1.26,1.54,1.15};
+        const double pelvis=length(b.thigh[1]-b.thigh[0]);
+        const V lateral=unit(flat(b.thigh[1]-b.thigh[0]));
+        const V around=unit(cross(Z,lateral));
+        const V centre=(b.ankle[0]+b.ankle[1])*.5;
+        V anchor[2];
+        double lift=.048*s;
+        const double lengthRate=id==Local::Smith||id==Local::Warden?.989:.997;
+        for(int j:{0,1}){
+            const double side=j?1.:-1.;
+            const V ankle=b.ankle[j];
+            anchor[j]=centre+lateral*(side*.5*pelvis*spread[int(id)])+
+                       around*(dot(ankle-centre,around)*.65)+Z*(ankle.z-centre.z);
+            const V span=b.thigh[j]-anchor[j];
+            const double reach=lengthRate*(length(b.thigh[j]-b.knee[j])+length(b.knee[j]-ankle));
+            const double height=std::sqrt(std::max(0.,reach*reach-dot(flat(span),flat(span))));
+            lift=std::min(lift,std::max(0.,height-span.z));
+        }
+        // A narrower stance releases the knees. Give the pelvis that
+        // height before solving, without moving the eyes or either target.
+        b.hip.z+=lift;b.waist.z+=lift*.56;b.ribs.z+=lift*.18;
+        for(int j:{0,1}){
+            const V hip=b.thigh[j],knee=b.knee[j],ankle=b.ankle[j],target=anchor[j];
+            const V upper=knee-hip,lower=ankle-knee;
+            const V raised=hip+Z*lift;
+            const V span=target-raised,dir=unit(span);
+            const double d=length(span);
+            if(d<=std::abs(length(upper)-length(lower))+.001||d>=length(upper)+length(lower))continue;
+            const double along=(dot(upper,upper)-dot(lower,lower)+d*d)/(2.*d);
+            V pole=unit(upper-dir*dot(dir,upper));
+            if(length(pole)<.7)continue;
+            // Preserve the forward bend, but take out the old wide stance
+            // from the knee plane as well as the ankle targets.
+            V ahead=unit(around-dir*dot(dir,around));
+            if(dot(pole,ahead)>0.)pole=unit(pole*.18+ahead*.82);
+            b.thigh[j]=raised;
+            b.knee[j]=raised+dir*along+pole*std::sqrt(std::max(0.,dot(upper,upper)-along*along));
+            b.toe[j]=b.toe[j]+(target-ankle);b.ankle[j]=target;
+        }
+    }
     void balance(){
+        plant();
         double swing=0.,lean=0.,tilt=0.,sideways=0.,head=0.,lift=0.;
         switch(id){
         case Local::Potter:swing=.153;tilt=.026;lean=.037*pulse;head=-.088;break;
@@ -210,6 +255,10 @@ struct Life {
             auto& finger=actor.fingers[j];finger={};finger.valid=finger.hasJoints=true;
             for(int k=0;k<21;++k)finger.joints[k]=scalePoint(Cast::game(joints[k]));
             finger.grasp.p=pinch(j);finger.tip=finger.joints[8];
+            const auto& pattern=*afedit::workwear[int(id)];
+            const bool rolled=pattern.rolled();
+            const auto& seam=cast.forearmSeam(role,j);
+            const double reach=std::min(1.,1.-pattern.roll+.135);
             if(!fine){
                 // At the distant tier the prop still follows all 21 samples,
                 // but the dense skin is replaced by the articulated silhouette.
@@ -217,14 +266,23 @@ struct Life {
                 const auto finish=Finish{style(id).skin,.64f};
                 auto breadth=unit(bones[5]-bones[17]);
                 Basis hand=tailoring::orient(b.fingers[j],breadth);
-                tool.pad(palm(j)-b.fingers[j]*.02,hand,.041,.021,.055,finish,.67,9);
-                tool.rod(bones[0],b.wrist[j]+(b.elbow[j]-b.wrist[j])*.136,.023,finish);
+                tool.pad(palm(j)-b.fingers[j]*.020,hand,.039,.019,.054,finish,.67,9);
+                if(!rolled)tool.rod(bones[0],b.wrist[j]+(b.elbow[j]-b.wrist[j])*.136,.017,finish);
+                if(rolled){
+                    const auto begin=uint32_t(dest.vertices.size());
+                    std::vector<handrig::Vertex> ring;
+                    if(seam.rim.skin(joints,Cast::source(b.elbow[j]),ring)){
+                        for(const auto& v:ring)
+                            dest.add({scalePoint(Cast::game(v.position)),Cast::game(v.normal),0.,0.,
+                                      style(id).skin,.57f,0.,SurfaceGroup::Skin});
+                        seam.extend(dest,begin,b.wrist[j],b.elbow[j],s,reach,true);
+                    }
+                }
                 for(int k:{1,5,9,13,17})for(int digit=0;digit<3;++digit)
-                    tool.rod(bones[k+digit],bones[k+digit+1],k==1?.011:.0096-.00085*digit,finish);
+                    tool.rod(bones[k+digit],bones[k+digit+1],k==1?.0092:.0081-.00082*digit,finish);
                 continue;
             }
             auto start=dest.vertices.size();
-            const bool rolled=id==Local::Courier&&j==1;
             cast.palmMesh(dest,j,joints,b.elbow[j],0.,role,rolled);
             for(size_t k=start;k<dest.vertices.size();++k){
                 auto& v=dest.vertices[k];
@@ -235,9 +293,9 @@ struct Life {
                 if(rolled)v.surface=SurfaceGroup::Skin;
             }
             if(rolled&&dest.vertices.size()>start){
-                if(cast.courierWrist.edge.empty())
-                    tool.rod(b.wrist[j],tailoring::between(b.wrist[j],b.elbow[j],.66),.032,{style(id).skin,.57f});
-                else cast.courierWrist.extend(dest,uint32_t(start),b.wrist[j],b.elbow[j],s);
+                if(seam.edge.empty())
+                    tool.rod(b.wrist[j],tailoring::between(b.wrist[j],b.elbow[j],reach),.032,{style(id).skin,.57f});
+                else seam.extend(dest,uint32_t(start),b.wrist[j],b.elbow[j],s,reach);
             }
         }
     }
@@ -378,13 +436,6 @@ struct Life {
     void command(){
         const auto h=palm(0)+rightward*.021+front*.002;
         const auto point=h+unit(-up+front*.22)*.78;
-        if(!fine){
-            tool.rod(h,point,.018,black);
-            tool.rod(h+up*.096,h-up*.08,.015,wood);
-            tool.rod(h-up*.074+rightward*.105,h-up*.074-rightward*.105,.009,silver);
-            tool.pad(h+up*.106,b.chest,.019,.019,.021,bronze);
-            return;
-        }
         Weapon sword;sword.tool=Tool::Sword;sword.side=0;sword.state=Weapon::State::Sheathed;
         sword.center=h;sword.axis=unit(point-h);sword.across=rightward;
         Model prop;drawWeapon(prop,sword);
@@ -403,7 +454,9 @@ struct Life {
         actor.clear();
         act(action);actor.pose=b;
         auto& mesh=actor.parts[Fabric];
-        Costume(mesh,b,id,time,fine).make(&actor.mantle,actor.hairFrame.wind,actor.hairFrame.rain,&face);
+        Costume costume(mesh,b,id,time,fine);
+        costume.cut.planted=!working;costume.cut.groundZ=floorZ;
+        costume.make(&actor.mantle,actor.hairFrame.wind,actor.hairFrame.rain,&face);
         hands();
         if(!working){
             if(id==Local::Scout)look=tailoring::between(look,eyepiece+b.skull.y*9.,observation);
