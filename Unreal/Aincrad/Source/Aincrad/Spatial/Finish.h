@@ -1,5 +1,6 @@
 #pragma once
 #include "Space.h"
+#include "Orchard.h"
 #include <string_view>
 namespace ain {
 // Structural parts stay editable. Material assignments are derived once,
@@ -143,6 +144,14 @@ inline Finish finishOf(const Part& part,const Tri& t){
         return tone<.42?F::Bronze:F::Limestone;
     }
     if(name=="F01.Market"){
+        if(orchard::fruit(tone)){
+            const auto paint=orchard::band(tone);
+            // Maintain legacy piece response for existing market saves.
+            // The renderer decodes peel separately from the support kind.
+            if(paint==orchard::Finish::Green||paint==orchard::Finish::Leaf)return F::Leaves;
+            if(paint==orchard::Finish::Stem)return F::Timber;
+            return F::Berry;
+        }
         if(tone>.865)return F::Pavers;
         if(tone>.84)return F::DarkIron;
         if(tone>.82)return F::Leaves;

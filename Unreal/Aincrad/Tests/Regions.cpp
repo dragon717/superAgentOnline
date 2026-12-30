@@ -73,6 +73,17 @@ int main(int argc,char** argv){
         assert(stream.collision(local,foot));
         assert(canStand(local,{},foot) && canStand(reference,{},foot));
     }
+    // Walk into each tray from the street. Only a legal player location
+    // may be used to judge how much of the vendor the counter conceals.
+    for(int bin=-2;bin<=2;bin++){
+        Player buyer{{67.69,-4771.5+1.106*bin,0},pi*.5,0.,eyeHeight};
+        assert(stream.collision(local,buyer.foot));
+        assert(canStand(local,buyer,buyer.foot));
+        for(int frame=0;frame<90;frame++)step(local,buyer,{1.,0.,false},1./60.);
+        assert(buyer.foot.x>69.7 && buyer.foot.x<70.);
+        assert(canStand(local,buyer,buyer.foot) && canStand(reference,buyer,buyer.foot));
+        assert(!canStand(local,buyer,buyer.foot+X*1.4));
+    }
     Player walker{{1.1,4704,0},0,.18,eyeHeight};
     for(int sign:{1,-1}){
         walker.yaw=sign==1?0.:pi;

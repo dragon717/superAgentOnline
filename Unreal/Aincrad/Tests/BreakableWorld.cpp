@@ -1,6 +1,7 @@
 #include "Tide/FirstFloor.h"
 #include "Spatial/Geography.h"
 #include <cassert>
+#include "Spatial/Finish.h"
 #include <map>
 #include <fstream>
 #include <iostream>
@@ -33,10 +34,30 @@ int main(){
                 seen[face.piece]|=bit;
             }
         };
+        // The display finish is independent of the v6 destructible kind.
+        // Check every page so a different prop never borrows the peel palette.
+        std::map<uint32_t,K> produce;
+        std::array<int,int(orchard::Finish::Count)> bands{};
         for(const auto& page:pages){
-            if(page.kind==rf::Solid)check(page,solids,2);
-            else check(page,paint,1);
+            if(page.kind==rf::Solid){check(page,solids,2);continue;}
+            check(page,paint,1);
+            for(const auto& t:paint){
+                if(!orchard::fruit(t.tone))continue;
+                const Finish id=Finish(t.shade);
+                if(id!=Finish::Timber && id!=Finish::Berry && id!=Finish::Leaves)continue;
+                const auto ink=orchard::band(t.tone);
+                const V p=t.a.vec()+origin;
+                assert(std::abs(p.x-71.)<1.8 && std::abs(p.y+4771.5)<3.2);
+                assert(t.piece && index.find(t.piece));
+                const K kind=index.find(t.piece)->kind;
+                assert(kind==K::Stone || kind==K::Fabric);
+                ++bands[int(ink)];
+                produce[t.piece]=kind;
+            }
         }
+        assert(produce.size()==150);
+        assert(std::count_if(produce.begin(),produce.end(),[](auto p){return p.second==K::Fabric;})==30);
+        for(auto n:bands)assert(n>0);
         size_t painted=0,solid=0;
         for(uint32_t id=1;id<=index.entries.size();++id){
             const auto& part=*index.find(id);

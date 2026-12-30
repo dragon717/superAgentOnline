@@ -241,6 +241,10 @@ UProceduralMeshComponent* FieldMesh(AActor* Stage,UMaterialInterface* Material,b
     if(Material)Output->SetMaterial(0,Material);
     return Output;
 }
+bool IsMarketFinish(const ain::Tri& t,int id){
+    using namespace field::dye;
+    return (id==Berry||id==Green||id==Wood)&&ain::orchard::fruit(t.tone);
+}
 void Triangle(FProcMeshSection& Buffer,const ain::Tri& T,int Shade,ain::V offset={}){
     const FVector A=FieldCM(T.a+offset),B=FieldCM(T.b+offset),C=FieldCM(T.c+offset);
     const FVector Normal=FVector::CrossProduct(C-A,B-A).GetSafeNormal();
@@ -272,6 +276,13 @@ void Triangle(FProcMeshSection& Buffer,const ain::Tri& T,int Shade,ain::V offset
         case FreshStone:surface=2;repeat=1.28;rough=.84f;break;
         case Rough:case Basalt:case Slate:surface=4;repeat=3.1;rough=.86f;break;
         default:break;
+    }
+    // Fruit retains its saved damage IDs, with its own peel and twig
+    // response. Do not apply the leaf/stone tint to the market produce.
+    if(IsMarketFinish(T,Shade)){
+        const auto paint=ain::orchard::surface(T.tone);
+        Color=FLinearColor(paint.linear.x,paint.linear.y,paint.linear.z,0.f).ToFColor(false);
+        surface=0;rough=float(paint.rough);
     }
     Vert.UV1=FVector2D(surface,rough);
     if(Shade>=Rime && Shade<=Condensation)Vert.UV2=FVector2D(Shade-Rime+1,T.tone-Shade);

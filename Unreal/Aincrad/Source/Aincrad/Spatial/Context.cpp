@@ -1,5 +1,6 @@
 #include "Architecture.h"
 #include "Climate.h"
+#include "Orchard.h"
 namespace ain {
 namespace {
 using namespace arch;
@@ -273,6 +274,71 @@ void potter(World& w,V a,V inward){
         earthenware(w,q,.19,i%3?.265:.49,i%3==0,i%2?.791:.814);
     }
 }
+// Keep the original two breakable pieces per fruit. Their interface
+// ring has the same x/y extrema as the six-sided proxy and the stem ends
+// at its original crown, preserving the saved damage catalogue.
+void orchardFruit(World& w,V c,double r,int lot,int k){
+    using Ink=orchard::Finish;
+    constexpr int sides=12;
+    const int key=lot*317+k*13;
+    const double phase=noise1(key)*turn;
+    const bool pear=lot==1,stone=lot==-1||lot==2;
+    const auto peel=pear?Ink::Green:stone?Ink::Ochre:Ink::Red;
+    auto& part=w.parts.back();
+    auto piece=part.tris.size();
+    auto ring=[&](int i,double z,double width,double rib){
+        const double a=turn*(i%sides)/sides;
+        const double segment=std::cos(a*5.+phase);
+        const double fluting=1.-rib*(.5+.5*segment);
+        return c+V{std::cos(a)*width*fluting,std::sin(a)*width*fluting*.8660254037844386,
+                   z+rib*.32*segment}*r;
+    };
+    auto strip=[&](double z,double bottom,double rib,double h,double top,double next,double light){
+        for(int i=0;i<sides;++i){
+            const double a=turn*(i+.5)/sides;
+            const double side=.5+.5*std::sin(a+phase);
+            const double grade=light+.102*side+.102*noise1(key+i*17)+.14*(noise1(key+521)-.5);
+            const auto ink=(pear&&side<.26&&h>1.33)?Ink::Peel:peel;
+            w.quad(ring(i,z,bottom,rib),ring(i+1,z,bottom,rib),
+                   ring(i+1,h,top,next),ring(i,h,top,next),orchard::tone(ink,grade));
+        }
+    };
+    for(int i=0;i<sides;i++)w.tri(c,ring(i+1,0.,.302,0.),ring(i,0.,.302,0.),orchard::tone(peel,.11));
+    strip(.0,.302,.0,.129,.649,.031,.145);
+    strip(.129,.649,.031,.43,.89,.044,.233);
+    strip(.43,.89,.044,.85,.992,.038,.328);
+    strip(.85,.992,.038,1.25,1.,.0,.404);
+    const auto seam=c+up*(1.25*r);
+    for(int i=0;i<sides;i++)w.tri(seam,ring(i,1.25,1.,0.),ring(i+1,1.25,1.,0.),orchard::tone(peel,.23));
+    if(w.recordShapes)part.piece(piece);
+    piece=part.tris.size();
+    for(int i=0;i<sides;i++)w.tri(seam,ring(i+1,1.25,1.,0.),ring(i,1.25,1.,0.),orchard::tone(peel,.26));
+    const double shoulder=pear?.808:stone?.927:.952,neck=pear?.57:stone?.69:.753;
+    strip(1.25,1.,.0,1.54,shoulder,.043,.522);
+    strip(1.54,shoulder,.043,1.77,neck,.053,.652);
+    strip(1.77,neck,.053,1.88,.359,.091,.684);
+    strip(1.88,.359,.091,1.757,.115,.032,.47);
+    const auto pit=c+up*(1.71*r);
+    for(int i=0;i<sides;i++)w.tri(pit,ring(i,1.757,.115,.032),ring(i+1,1.757,.115,.032),orchard::tone(peel,.25));
+    const auto twig=spoke(phase)*(.082*r)+c+up*(2.07*r);
+    for(int i=0;i<5;i++){
+        const V a=spoke(turn*i/5.)*(.032*r),b=spoke(turn*(i+1)/5.)*(.032*r);
+        w.quad(pit+a,pit+b,twig+b*.79,twig+a*.79,orchard::tone(Ink::Stem,.61));
+        w.tri(twig,twig+a*.79,twig+b*.79,orchard::tone(Ink::Stem,.48));
+    }
+    if((k+7*lot)%3==0){
+        V a=twig-up*(r*.074),v=spoke(phase+.37)*r;
+        V side=cross(up,v)*.152;
+        V middle=a+v*.29+up*(.02*r),tip=a+v*.71-up*(.141*r);
+        for(double sign:{-1.,1.}){
+            V fold=middle+side*sign-up*(.052*r);
+            const V lo=sign>0.?middle:fold,hi=sign>0.?fold:middle;
+            w.tri(a,lo,hi,orchard::tone(Ink::Leaf,.54));
+            w.tri(hi,lo,tip,orchard::tone(Ink::Leaf,.71));
+        }
+    }
+    if(w.recordShapes)part.piece(piece);
+}
 void greengrocer(World& w,V a,V inward){
     for(int i=-2;i<=2;i++){
         V q=a+inward*(.63+.25*noise1(i))+north*(i*1.106)+up*1.0435;
@@ -284,9 +350,7 @@ void greengrocer(World& w,V a,V inward){
         for(int k=0;k<15;k++){
             V c=q+inward*((k%3-1)*.235)+north*((k/3-2)*.174)+up*.071;
             double r=.082+.018*noise1(k+i*17);
-            double color=i==1?.826:(i<0?.58:.73);
-            w.cylinder(c,r*.57,r,r*1.25,6,color);
-            w.cylinder(c+up*(r*1.25),r,r*.37,r*.82,6,color);
+            orchardFruit(w,c,r,i,k);
         }
     }
 }

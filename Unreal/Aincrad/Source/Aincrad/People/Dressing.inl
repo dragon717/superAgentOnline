@@ -1502,7 +1502,8 @@ struct FFieldDressing {
                                         f.shade == int(ain::Finish::FieldStone) ||
                                         f.shade == int(ain::Finish::Spring));
                 const int32 added = solid.ProcVertexBuffer.Num() - prevVerts;
-                for (int32 k = 0; k < added; ++k) solidSmooth.Add(isNatural ? 1 : 0);
+                const bool peel=IsMarketFinish(t,f.shade)&&ain::orchard::band(t.tone)<ain::orchard::Finish::Stem;
+                for (int32 k = 0; k < added; ++k) solidSmooth.Add(isNatural ? 1 : peel ? 2 : 0);
             }
         }
         // 第一步：在整页切分前执行自然地貌、崖岩、巨石拱门与浮空岛的共享顶点平滑法线焊接，
@@ -1514,9 +1515,12 @@ struct FFieldDressing {
             for (int32 vi = 0; vi < verts.Num(); ++vi) {
                 if (!solidSmooth[vi]) continue;
                 const FVector& p = verts[vi].Position;
-                const FIntVector key(FMath::RoundToInt(p.X * 0.5),
-                                     FMath::RoundToInt(p.Y * 0.5),
-                                     FMath::RoundToInt(p.Z * 0.5));
+                // Resolve a fruit at one tenth of a millimetre. A landscape
+                // cell spans two centimetres and would weld opposing dimples.
+                const double scale=solidSmooth[vi]==2?100.:.5;
+                const FIntVector key(FMath::RoundToInt(p.X*scale),
+                                     FMath::RoundToInt(p.Y*scale),
+                                     FMath::RoundToInt(p.Z*scale));
                 buckets.FindOrAdd(key).Add(vi);
             }
             if (buckets.Num() > 0) {
@@ -1535,6 +1539,12 @@ struct FFieldDressing {
                 for (const auto& pair : buckets) {
                     const TArray<int32>& list = pair.Value;
                     if (list.Num() < 2) continue;
+                    if (solidSmooth[list[0]]==2) {
+                        FLinearColor sum(0.f,0.f,0.f,0.f);
+                        for (int32 index : list) sum+=verts[index].Color.ReinterpretAsLinear();
+                        const FColor paint=(sum/float(list.Num())).ToFColor(false);
+                        for (int32 index : list) verts[index].Color=paint;
+                    }
                     for (int32 vi : list) {
                         const FVector& baseN = origNormals[vi];
                         FVector acc = baseN * vertWeight[vi];
