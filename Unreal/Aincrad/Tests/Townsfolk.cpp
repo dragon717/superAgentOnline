@@ -371,10 +371,23 @@ int main(int argc,char** argv){
                 double gap=life.headOfHammer.z-life.stock.z-(life.dieHeight+.079)*life.s;
                 assert(gap>=-.0001&&gap<=.294);
             }
+            if(actor==town::Local::Courier&&m==Motion::Idle){
+                const auto& finger=current.fingers[1].joints;
+                const auto forearm=unit(b.wrist[1]-b.elbow[1]);
+                assert(dot(forearm,unit(finger[9]-finger[0]))>std::cos(.30));
+                const V pair=(finger[4]+finger[8])*.5;
+                const V target=life.paper.at({-.046*life.s,0.,.049*life.s});
+                assert(length(target-pair)<.003);
+            }
             if(actor==town::Local::Scout && m==Motion::Idle){
                 assert(length(life.eyepiece-(life.telescope-life.aim.z*(.111*life.s)))<.0001);
-                if(life.observation>.999)
-                    assert(length(life.eyepiece-(b.eyes+b.skull.x*(.034*town::faceScale(b))))<.019);
+                const V q=b.skull.local(life.eyepiece-b.eyes);
+                if(life.observation>.999){
+                    assert(length(q-V{head.eye*.001,.016,head.optic*.001})<.0001);
+                    assert(dot(life.aim.z,b.skull.y)>.9999);
+                }
+                // The glass may cross lip height only after moving clear.
+                if(q.z<-.023&&q.z>-.097)assert(q.y>.081);
             }
             const auto& mesh=current.parts[Fabric];size_t count=mesh.indices.size()/3;
             low=std::min(low,count);high=std::max(high,count);

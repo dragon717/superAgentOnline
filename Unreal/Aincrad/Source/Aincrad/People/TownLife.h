@@ -210,11 +210,12 @@ struct Life {
             break;
         }
         case Local::Courier:{
-            paper.r=b.chest;
-            const V pinchPoint=offset(.076,.455+.051*pulse,-.132+.035*pulse);
-            paper.p=pinchPoint+paper.r.world({.046,0.,-.055})*s;
-            reach(1,pinchPoint-front*.083+up*.038,front-up*.06,-up,Form::Pinch,.94f,true);
-            touch[1]={PropContact::Card,paper,0.,s,{.095*s,.0027*s,.065*s}};
+            const V pinchPoint=offset(.095,.472+.047*pulse,-.133+.037*pulse);
+            const V direction=unit(front-rightward*.283+up*.23);
+            paper.r=tailoring::orient(up,rightward+front*.211);
+            paper.p=pinchPoint+paper.r.world({.046,0.,-.049})*s;
+            palmTarget(1,pinchPoint,direction,-up,Form::Pinch,.86f,true);
+            touch[1]={PropContact::Card,paper,0.,s,{.095*s,.0023*s,.065*s}};
             break;
         }
         case Local::Herbalist:{
@@ -324,10 +325,16 @@ struct Life {
             break;
         }
         case Local::Scout:{
-            V lowered=unit(front+rightward*.42-up*.41);
-            aim=tailoring::orient(unit(tailoring::between(lowered,b.skull.y,observation)),b.skull.x);
-            V lens=b.eyes+b.skull.x*(.034*faceScale(b))+b.skull.y*.016;
-            eyepiece=tailoring::between(offset(.023,.251,-.056),lens,observation);
+            // Lift clear of the chin first. Close the remaining gap
+            // along the measured right optical axis, then open the view.
+            const V lowered=unit(front+rightward*.25-up*.54);
+            const double lift=smooth(observation/.72);
+            const double close=smooth((observation-.44)/.56);
+            const V lens=b.eyes+b.skull.world({face.eye*.001,.016,face.optic*.001});
+            const V clear=lens+b.skull.y*.172+rightward*.032;
+            const V raised=tailoring::between(offset(.071,.267,-.086),clear,lift);
+            aim=tailoring::orient(unit(tailoring::between(lowered,b.skull.y,lift)),b.skull.x);
+            eyepiece=tailoring::between(raised,lens,close);
             telescope=eyepiece+aim.z*(.111*s);
             break;
         }

@@ -89,9 +89,9 @@ struct PropContact {
             }
         }
         if(type==Card){
-            const V point=frame.at({-.046*scale,0.,.055*scale});
-            aimTip(hand,1,point-frame.r.y*(half.y+.008));
-            aimTip(hand,5,point+frame.r.y*(half.y+.0066));
+            const V point=frame.at({-.046*scale,0.,.049*scale});
+            aimTip(hand,1,point-frame.r.y*(half.y+.0054));
+            aimTip(hand,5,point+frame.r.y*(half.y+.0048));
         }
         const auto raw=hand.joints;
         for(int base:{1,5,9,13,17}){
@@ -99,7 +99,8 @@ struct PropContact {
                 const auto i=base+k;
                 const V original=raw[i+1]-raw[i];
                 const double len=length(original);
-                const double pad=type==Strings?.005:(base==1?.010:base==17?.007:.0086)-k*.00072;
+                const double pad=type==Card&&(base==1||base==5)?(base==1?.0055:.0048):
+                                 type==Strings?.005:(base==1?.010:base==17?.007:.0086)-k*.00072;
                 V a=hand.joints[i],next=a+original;
                 for(int it=0;it<4;++it){
                     bool hit=false;
