@@ -389,6 +389,10 @@ struct ResidentBody {
     bool pulled(double now)const{return now-lastPull<.035;}
     bool braced(double now)const{return airborne || pulled(now) || pain(now)>.05 || now-landed<1.1;}
 };
+struct SaurianState {
+    double age=0.,distance=0.,speed=0.,health=100.;
+    int side=0;
+};
 struct Sim {
     static constexpr int extent=32;
     static constexpr int width=extent*2+1;
@@ -401,6 +405,7 @@ struct Sim {
     SpellAir wind{};
     CleaveStroke cleave;
     std::array<ResidentBody,8> residents{};
+    SaurianState visitor{};
     std::array<Patch,width*width> ground{};
     double now=0,health=100,combatAge=0;
     int spreads=0;
@@ -508,6 +513,9 @@ struct Session {
     void moveBody(const World& world,V delta,double dt,bool slide=false);
     void stepMotion(const World& world,const Command& cmd,double dt);
     void hitPause(V p,double duration);
+    // Bound from the AF skin. A missing optional visual must not create
+    // an invisible target in an older installation.
+    double visitorSpeed=0.;
     double historyClock=0,rewindClock=0;
     bool stopped=false,wasStopped=false,hasTracking=true,waitingRelease=false;
     Player player{origin,0.,-.065,origin.z+eyeHeight};

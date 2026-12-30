@@ -2,6 +2,7 @@
 #include "Draw.h"
 #include "ResidentMarks.h"
 #include "SpellWind.h"
+#include "SaurianVisit.h"
 namespace ain::play {
 namespace {
 V clampBox(V p,V half){
@@ -271,6 +272,14 @@ void Session::split(V start,V r0,V r1,double inclination){
         if(!made)point=hit;
         ++made;
     }
+    if(visitor::live(sim.visitor)){
+        const auto impact=visitor::foot(sim.visitor)+Z*.97;
+        if(wedge(r0,r1,axis,impact-start,.34)&&length(impact-focus)<=reach &&
+           visitor::hit(*this,impact,.34,22.,Element::Cleave)){
+            if(!made)point=impact;
+            ++made;
+        }
+    }
     if(wedge(r0,r1,axis,sim.boar.p+Z*.62-start,.90)){
         aggroBoar();
         const double beforeHp=sim.boar.hp;
@@ -365,6 +374,7 @@ void Session::area(Element e,V p,double r,double power,V dir,int trigger){
         default:break;
     }
     if(damage>0 && trigger<100){
+        visitor::hit(*this,p,r,damage,e);
         double radius=star?2.85:e==Element::Frost?2.3:3.3+2.7*power;
         wound(damage,p,radius,freeze,e==Element::Gust?unit(flat(dir))*4.:V{});
     }

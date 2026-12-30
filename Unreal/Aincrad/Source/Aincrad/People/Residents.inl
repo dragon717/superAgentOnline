@@ -48,6 +48,7 @@ struct FResidentScene {
     std::array<Figure,9> Figures;
     bool Open(AActor* Actor){
         Scene=Actor;
+        Visitor.Prepare();
         Finish.Reset(LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Runtime/FieldLight/M_Land.M_Land")));
         auto read=[](const char* name,auto& asset){return FResidentScene::Asset(name,asset);};
         if(!Cast.load(read))return false;
@@ -70,6 +71,8 @@ struct FResidentScene {
         if(!Asset("ResidentForms",Forms)){
             UE_LOG(LogTemp,Warning,TEXT("SAO_RESIDENT_FORMS unavailable, keeping normal timed respawn"));
         }
+        if(!Visitor.Open(Actor,ResidentMaterial.Get()))
+            UE_LOG(LogTemp,Warning,TEXT("SAO_SAURIAN no skin or material, encounter inactive"));
         int i=0;
         for(const TCHAR* name:{TEXT("M_Cloth"),TEXT("M_Ada"),TEXT("M_Cornea"),TEXT("M_Groom")}){
             FString file=FString::Printf(TEXT("/Game/Runtime/FieldLight/%s.%s"),name,name);
@@ -120,6 +123,7 @@ struct FResidentScene {
         }
         Complete(Target,section);Target->SetVisibility(true);
     }
+#include "People/SaurianScene.inl"
     void Show(int index,int variant){
         auto& f=Figures[index];
         for(int i=0;i<ain::people::PartCount;++i){
@@ -163,10 +167,11 @@ struct FResidentScene {
         if(Wearer.handsChanged)Upload(HandMesh,Wearer.player.parts[Hands]);
         BodyShown=true;return true;
     }
-    void HideAll(){HidePlayer();for(auto& f:Figures)f.Hide();}
+    void HideAll(){HidePlayer();Visitor.Hide();for(auto& f:Figures)f.Hide();}
     const ain::portrait::Controls* Portraits=nullptr;
     unsigned LastFaceRevision[ain::portrait::count]{};
     void Populate(const field::Session& s){
+        Visitor.Draw(s);
         using namespace ain::people;using ain::V;
         static_assert(town::castOrder.size()+1==std::tuple_size_v<decltype(Figures)>);
         for(int i=0;i<int(town::castOrder.size());i++){

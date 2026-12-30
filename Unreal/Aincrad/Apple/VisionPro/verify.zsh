@@ -77,7 +77,7 @@ for locale in ('zh-Hans','zh-Hant','en'):
     keys = plistlib.loads(subprocess.check_output(['plutil','-convert','xml1','-o','-',str(root/table)]))
     assert {'gm','textBlur','blurMix','depth','guide','bones','direct','entryNote','duration','reach','sensitivity','items','itemContacts','contactNote'} <= keys.keys(),table
 print('PASS six fitting models and three language tables')
-models=('Grove','RealTrees','Wayfinder','Motion','ResidentHeads','ResidentForms','Traveler0Left','Traveler0Right','Traveler1Left','Traveler1Right','AdaFace','AdaHair','SmithHair','Traveler0','Traveler1')
+models=('Grove','RealTrees','Wayfinder','Motion','ResidentHeads','ResidentForms','Saurian','Traveler0Left','Traveler0Right','Traveler1Left','Traveler1Right','AdaFace','AdaHair','SmithHair','Traveler0','Traveler1')
 assert {p.stem for p in (root/'People').glob('*.bin')}==set(models)|{'Plants','Vines'}, 'Unexpected character resources'
 runtime=pathlib.Path('Content/Runtime')
 source_assets={'aincrad/'+p.as_posix().lower() for p in runtime.rglob('*.uasset')}
@@ -90,6 +90,11 @@ print('PASS character inventory and both pairs of fitted hands')
 for model in models:
     name=model+'.bin'
     assert filecmp.cmp(root/'People'/name,pathlib.Path('Art/People')/name,shallow=False),name
+import zlib
+data=(root/'People/Saurian.bin').read_bytes()
+assert 60<len(data)<=16*1024*1024
+magic,size,check=struct.unpack_from('<4sII',data)
+assert magic==b'AFS1' and size==len(data) and zlib.adler32(data[12:])==check
 for name,parts in [('RealTrees',28),('Vines',10)]:
     path=root/'People'/(name+'.bin')
     assert 8 < path.stat().st_size <= 16*1024*1024,name
@@ -110,7 +115,7 @@ for folder,assets in {
         'FieldLight':('MPC_FirstFloor','MPC_Panes','M_PanelSpatial','M_RealTree','M_Field','M_Tide','M_TideReturn','M_Land','M_Grove','M_Ada'),
         'WaterResponse':('M_ShallowWater','M_CreekSpray'),
         'Atmosphere':('M_HoloGrid',),
-        'People':('M_Cloth','M_Cornea','M_Groom','M_Ada','M_ResidentField'),
+        'People':('M_Cloth','M_Cornea','M_Groom','M_Ada','M_ResidentField','M_Saurian'),
         'Landscape':('M_Day','M_Land','M_Grove','T_Grove','T_Stone','T_Relief','T_Surface'),
         'Magic':('M_Ember','M_Eruption','M_Facet','T_Gas','T_Expansion'),
         '':('M_StormSky','M_ShallowWater','T_StormBank')

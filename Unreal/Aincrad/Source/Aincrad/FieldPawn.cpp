@@ -32,6 +32,7 @@
 #include "Engine/World.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "Async/Async.h"
 #include "GameFramework/PlayerController.h"
 #include "HeadMountedDisplayFunctionLibrary.h"
 #include "IXRTrackingSystem.h"
@@ -68,6 +69,8 @@
 #include "People/Tour.h"
 #include "People/Trade.h"
 #include "People/ResidentReturn.h"
+#include "People/SaurianMotion.h"
+#include "Play/SaurianVisit.h"
 #include "Play/Combustion.h"
 #include "Play/Storm.h"
 #include "Play/Environment.h"
@@ -954,6 +957,7 @@ void AFieldPawn::Tick(float DeltaSeconds){
     const double worldBefore=L.Game.sim.now;
     const bool inFlight=L.Creek->TravelFrame(L,Dt);
     if(!inFlight){
+        L.Game.visitorSpeed=L.People?L.People->Visitor.speed():0.;
         L.Game.advance(L.Base,L.Input,Dt);
         L.Creek->Tick(L,Stage,Finish,footBefore,worldBefore);
     }

@@ -3,6 +3,7 @@
 #include "FieldSound.h"
 #include "SpellAim.h"
 #include "SpellWind.h"
+#include "SaurianVisit.h"
 
 namespace ain::play {
 void Session::stepWorld(double dt){
@@ -211,6 +212,7 @@ void Session::advance(const World& world,const Command& cmd,double dt){
         if(attackFreeze<=0)stepAttack(dt);
         if(sim.weather.active)storm::prepare(*this,world);
         stepWorld(dt);
+        visitor::advance(*this,world,dt);
         if(unsupported)fall(world,dt);
         if(!unsupported && !nearbySwell.active.empty()){
             const auto level=ain::water::level(feet());

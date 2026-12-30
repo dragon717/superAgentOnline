@@ -71,7 +71,7 @@ for model in Look{0..5}; do
 done
 # The signed output is incremental. Drop retired packaged character files
 # when their source disappears, keeping the independent plant cache intact.
-models=(Grove RealTrees Wayfinder Motion ResidentHeads ResidentForms Traveler0Left Traveler0Right Traveler1Left Traveler1Right AdaFace AdaHair SmithHair Traveler0 Traveler1)
+models=(Grove RealTrees Wayfinder Motion ResidentHeads ResidentForms Saurian Traveler0Left Traveler0Right Traveler1Left Traveler1Right AdaFace AdaHair SmithHair Traveler0 Traveler1)
 for previous in "$dest"/People/*.bin(N);do
   [[ "${previous:t}" == Plants.bin || "${previous:t}" == Vines.bin || -f "$root/Art/People/${previous:t}" ]] || /bin/rm -f "$previous"
 done
