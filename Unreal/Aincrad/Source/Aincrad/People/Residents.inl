@@ -5,7 +5,8 @@ struct FResidentScene {
     using Person=ain::people::Person;
     struct Figure {
         UProceduralMeshComponent* Meshes[ain::people::PartCount]{};
-        double Next=-1;
+        double Next=-1,LastDeath=-1.;
+        ain::people::rebuild::Route Entrance;
         bool Visible=false,Buffeted=false;
         Person State;
         int Variant=-1;
@@ -19,6 +20,7 @@ struct FResidentScene {
     ain::people::Traveler Player;
     int LoadedRole=-1;
     ain::people::town::ResidentHeads PortraitLibrary;
+    ain::people::rebuild::FormLibrary Forms;
     template<class T>static bool Asset(const char* name,T& asset){
 #if AINCRAD_VISIONOS
         std::vector<uint8_t> data;
@@ -65,6 +67,9 @@ struct FResidentScene {
         const bool heads=Asset("ResidentHeads",PortraitLibrary);
         if(!heads){UE_LOG(LogTemp,Error,TEXT("SAO_RESIDENT_HEADS failed to load Art/People/ResidentHeads.bin"));return false;}
         else {UE_LOG(LogTemp,Display,TEXT("SAO_RESIDENT_HEADS loaded=1 source=AFH4 roles=8"));}
+        if(!Asset("ResidentForms",Forms)){
+            UE_LOG(LogTemp,Warning,TEXT("SAO_RESIDENT_FORMS unavailable, keeping normal timed respawn"));
+        }
         int i=0;
         for(const TCHAR* name:{TEXT("M_Cloth"),TEXT("M_Ada"),TEXT("M_Cornea"),TEXT("M_Groom")}){
             FString file=FString::Printf(TEXT("/Game/Runtime/FieldLight/%s.%s"),name,name);
@@ -169,10 +174,18 @@ struct FResidentScene {
             bool witness=i==0;
             const auto id=town::castOrder[i];
             const auto& body=s.sim.residents[i];
-            const auto at=town::mark(s,i);
+            const auto arrival=rebuild::Return::sample(s,i);
+            const auto& form=Forms.forms[int(id)];
+            const bool forming=arrival.building()&&form.ready();
+            if(forming&&actor.LastDeath!=body.lastHit){
+                actor.Entrance=rebuild::Return::route(s,i);
+                actor.LastDeath=body.lastHit;
+            }
+            if(!body.dead())actor.LastDeath=-1.;
+            const auto at=forming?actor.Entrance.position(arrival):town::mark(s,i);
             auto to=s.head()-at;
             const double distance=length(to);
-            if(body.dead() || s.mode!=Entry::Field || distance>24. || dot(unit(to),-s.aim())<-.24){
+            if((body.dead()&&!forming) || s.mode!=Entry::Field || distance>24. || dot(unit(to),-s.aim())<-.24){
                 actor.Hide();continue;
             }
             const auto* controls=Portraits?Portraits->at(int(id)):nullptr;
@@ -201,7 +214,7 @@ struct FResidentScene {
                 if(distance<4. && id!=town::Local::Smith && id!=town::Local::Scout)yaw+=std::clamp(std::remainder(std::atan2(to.x,to.y)-yaw,2*ain::pi),-.62,.62);
             }
             auto lookAt=distance<3.?s.head():at+heading(yaw)*2.4+Z*1.55;
-            if(body.displaced){
+            if(body.displaced&&!forming){
                 const bool braced=body.braced(s.sim.now);
                 const auto bearing=braced?body.source-at:body.velocity;
                 if(length(flat(bearing))>.06)yaw=std::atan2(bearing.x,bearing.y);
@@ -216,8 +229,16 @@ struct FResidentScene {
             if(!face.ready()){actor.Hide();continue;}
             auto& hair=actor.State.hairFrame;
             hair.rain=s.sim.weather.rain();
-            town::perform(Cast,actor.State,face,id,at,yaw,stamp,s.sim.now+.44*i,m,lookAt,detailed,controls,drapeOnly,
-                          body.displaced?&body:nullptr,s.sim.now,&body.wind);
+            if(forming){
+                field::WindLoad breeze;
+                field::airflow::respond(breeze,field::airflow::at(s.sim,at+Z*1.22),.18);
+                const rebuild::Performance take{Cast,actor.State,face,id,yaw,stamp,s.sim.now+.44*i,m,
+                                                lookAt,detailed,controls,&breeze,form};
+                take.show(arrival,actor.Entrance,s.head());
+            }else{
+                town::perform(Cast,actor.State,face,id,at,yaw,stamp,s.sim.now+.44*i,m,lookAt,detailed,controls,drapeOnly,
+                              body.displaced?&body:nullptr,s.sim.now,&body.wind);
+            }
             if(drapeOnly)continue;
             actor.Buffeted=buffeted;
             Show(i+1,variant);

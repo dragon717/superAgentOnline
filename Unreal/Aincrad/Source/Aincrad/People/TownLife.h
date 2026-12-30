@@ -621,11 +621,12 @@ struct Life {
         case Local::Bard:instrument();break;
         }
     }
-    void play(Motion action,V look,const portrait::State* settings=nullptr){
-        actor.clear();
-        act(action);actor.pose=b;
+    struct Parts { size_t hands=0,head=0,hair=0,tools=0; };
+    void render(Motion action,V look,const portrait::State* settings,Parts* ranges=nullptr){
+        actor.clear();actor.pose=b;
         auto& mesh=actor.parts[Fabric];
         dress();
+        const auto palmStart=mesh.vertices.size();
         hands();
         if(!working){
             if(id==Local::Scout)look=tailoring::between(look,eyepiece+b.skull.y*9.,observation);
@@ -643,6 +644,11 @@ struct Life {
         const auto hairEnd=mesh.vertices.size();
         props(action);
         if(settings)finishResident(mesh,b,*settings,headStart,hairStart,hairEnd);
+        if(ranges)*ranges={palmStart,headStart,hairStart,hairEnd};
+    }
+    void play(Motion action,V look,const portrait::State* settings=nullptr){
+        act(action);
+        render(action,look,settings);
     }
 };
 inline void perform(const Cast& cast,Person& person,const FaceBase& face,Local id,V foot,double yaw,

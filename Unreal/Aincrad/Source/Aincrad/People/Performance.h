@@ -14,7 +14,7 @@ struct BodyPose {
 };
 // The resident material receives this tag through UV2; all other actors
 // continue using their existing material slots and ordinary garment UVs.
-enum class SurfaceGroup:uint8_t {Cloth, Skin, Globe, BrowLash, Hair, Accessory};
+enum class SurfaceGroup:uint8_t {Cloth, Skin, Globe, BrowLash, Hair, Accessory, Trace, Clay};
 // UV3 in the resident shader carries this finish and absorbed rain.
 // Keep both bytes in the existing vertex tail, including on mobile.
 enum class ClothFinish:uint8_t {None,Plain,Twill,Wool,Satin,Leather,Braid,Brocade,Metal,Timber,Glaze};

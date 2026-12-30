@@ -71,6 +71,10 @@ if(k<.5){
     float grazing=pow(1.-facing,3.)*(.22+.78*incidence)*fuzz*(1.-.55*Fabric.y);
     return Dye*.026+sqrt(max(Dye,.0))*grazing*K.y+rim*float3(.085,.113,.14);
 }
+// Short, world-space construction strokes. Preserve the wearer response
+// on all six original surface groups and avoid blowing out the gold edges.
+if(k>6.5)return Dye*float3(.39,.304,.239);
+if(k>5.5)return min(Dye*5.36,float3(4.6,3.76,1.86));
 if(k>4.5)return Dye*.035+rim*float3(.085,.113,.14);
 if(k<1.5) {
     float wrap=K.w*Style.y*.058*(1.-incidence);

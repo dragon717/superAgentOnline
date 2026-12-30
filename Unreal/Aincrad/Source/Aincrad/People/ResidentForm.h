@@ -16,6 +16,28 @@ struct FormLibrary {
         Point bind[17]{};
         std::vector<Point> skin;
         std::vector<uint16_t> indices;
+        // A dense hand can contain more vertices than the whole torso.
+        // Sample equal areas of the bind surface once and carry each site
+        // with its original triangle through every pose and LOD.
+        std::array<uint16_t,1024> sites{};
+        bool locate(){
+            std::vector<double> ends;
+            ends.reserve(indices.size()/3);
+            double area=0.;
+            for(size_t i=0;i<indices.size();i+=3){
+                const V a=skin[indices[i]].metres();
+                const V u=skin[indices[i+1]].metres()-a,v=skin[indices[i+2]].metres()-a;
+                area+=length(cross(u,v));ends.push_back(area);
+            }
+            if(area<.001||ends.size()>65535)return false;
+            size_t triangle=0;
+            for(size_t i=0;i<sites.size();++i){
+                const double at=(i+.5)*area/sites.size();
+                while(triangle+1<ends.size()&&ends[triangle]<at)++triangle;
+                sites[(i*419)%sites.size()]=uint16_t(triangle);
+            }
+            return true;
+        }
         struct Bone {
             V source,origin;
             Basis axis;
@@ -137,6 +159,7 @@ struct FormLibrary {
             if(!take(f.skin.data(),f.skin.size()*sizeof(Point)) ||
                !take(f.indices.data(),f.indices.size()*sizeof(uint16_t)))return false;
             for(auto k:f.indices)if(k>=f.skin.size())return false;
+            if(!f.locate())return false;
         }
         if(bytes)return false;
         *this=std::move(next);return true;

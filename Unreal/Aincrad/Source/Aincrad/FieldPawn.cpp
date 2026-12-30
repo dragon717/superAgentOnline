@@ -66,7 +66,7 @@
 #include "People/Grove.h"
 #include "People/Tour.h"
 #include "People/Trade.h"
-#include "People/TownLife.h"
+#include "People/ResidentReturn.h"
 #include "Play/Combustion.h"
 #include "Play/Storm.h"
 #include "Play/Environment.h"
