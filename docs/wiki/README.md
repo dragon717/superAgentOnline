@@ -6,6 +6,7 @@
 
 | 任务 | 入口 | 观察重点 |
 | --- | --- | --- |
+| 对照八位居民 | [居民塔罗牌](residents.html) · [按编号查图](../../Unreal/Aincrad/Design/Residents/FirstFloor/README.md) | 选择牌面，比较无发、带发、全身与职业装裁片。 |
 | 进入第一层 | [UE 工程](../../Unreal/Aincrad/README.md) · [玩法清单](游戏内功能与系统全景.md) | Mac 回车进场。头显分别验证语音、点按和回到房间。 |
 | 调整场景 | [GM 和地图](GM全景汇总.md) · [环境实验室](../../Unreal/Aincrad/Docs/第一层全局光影.md) | F9 开 GM，M 打开地图。固定眼高和时段再比较两岸。 |
 | 看角色与衣发 | [造型和尺度](../../Unreal/Aincrad/Docs/角色规范/README.md) · [NeDO](../../Unreal/Aincrad/Docs/NeDO衣发解算.md) | 核对无发、带发与动作，从急停和接触看穿插。 |

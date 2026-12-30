@@ -89,6 +89,7 @@ CIV_FIELD_MAX_LEN = {
 NAV_ITEMS = [
     ("README.md", "从这里开始", "home", "/#tower"),
     ("知识库.md", "知识库与分类", "book", "/#brain"),
+    ("residents.html", "居民塔罗牌", "layers", "/#node-characters"),
     ("渲染与角色术语.md", "渲染与角色术语", "radar", "/#brain"),
     ("游戏内功能与系统全景.md", "玩法与操作", "layers", "/#tour-3"),
     ("GM全景汇总.md", "GM 和地图", "sliders", "/#gm"),

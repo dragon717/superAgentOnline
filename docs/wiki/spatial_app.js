@@ -765,6 +765,7 @@ function focusBrainNode(nodeId, autoExpand = false, skipFly = false) {
     <p class="insp-summary">${escapeHtml(target.summary)}</p>
     <div class="action-bar">
       ${gmPortBtn}
+      ${parentMod.id === 'characters' ? '<a class="act-btn primary" href="/docs/wiki/residents.html" target="_blank" rel="noopener">居民塔罗牌 ↗</a>' : ''}
       <button type="button" class="act-btn" data-doc="${escapeHtml(target.docLink)}">内嵌阅读规范</button>
       <button type="button" class="act-btn" data-copy-brief="1">复制派活单</button>
     </div>

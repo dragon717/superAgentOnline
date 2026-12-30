@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>首层居民塔罗牌 · 风见原野 Wiki</title>
+  <link rel="stylesheet" href="residents.css">
+  <script defer src="residents.js"></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <path id="star" d="M0-11 2-2 9 0 2 2 0 11-2 2-9 0-2-2Z" fill="currentColor" stroke="none"/>
+      <g id="corner">
+        <path d="M0 50V0H50M5 36V5H36M5 25Q15 15 25 5M0 40Q7 33 12 40Q8 43 5 38M40 0Q33 7 40 12Q43 8 38 5"/>
+        <path d="M9 9 16 11 11 16Z" fill="currentColor"/>
+        <circle cx="22" cy="22" r="1.5" fill="currentColor"/>
+      </g>
+      <symbol id="frame" viewBox="0 0 240 390">
+        <rect x="5" y="5" width="230" height="380" rx="10" stroke-width="1.5"/>
+        <rect x="10" y="10" width="220" height="370" rx="6" opacity=".55"/>
+        <use href="#corner" transform="translate(13 13)"/>
+        <use href="#corner" transform="translate(227 13) scale(-1 1)"/>
+        <use href="#corner" transform="translate(13 377) scale(1 -1)"/>
+        <use href="#corner" transform="translate(227 377) scale(-1 -1)"/>
+        <path d="M15 111Q28 42 120 22Q212 42 225 111M15 117Q30 47 120 26Q210 47 225 117" opacity=".92"/>
+        <path d="M12 119V274M228 119V274M13 299Q40 333 95 316M227 299Q200 333 145 316"/>
+        <path d="M70 10H170L149 17 136 35H104L91 17Z" fill="#142239"/>
+        <use href="#star" transform="translate(84 24) scale(.5)"/>
+        <use href="#star" transform="translate(156 24) scale(.5)"/>
+        <path d="M26 309H92L101 315M214 309H148L139 315M67 377H106M134 377H173"/>
+        <circle cx="120" cy="311" r="18" stroke-width="1.3" fill="#111f32"/>
+        <circle cx="120" cy="311" r="15" opacity=".6"/>
+        <use href="#star" transform="translate(120 377) scale(.55)"/>
+        <use href="#star" transform="translate(13 197) scale(.6)"/>
+        <use href="#star" transform="translate(227 197) scale(.6)"/>
+      </symbol>
+    </defs>
+  </svg>
+  <header><a href="README.md">‹　风见原野 Wiki</a><span>AINCRAD　 /　FLOOR 01</span></header>
+  <main>
+    <section id="gallery">
+      <div class="heading">
+        <div class="rule"><i>✦</i> RESIDENTS OF AINCRAD <i>✦</i></div>
+        <h1>首层居民塔罗牌</h1>
+        <p>选择一张牌，查看三视图与职业装裁片</p>
+      </div>
+      <nav id="deck" aria-label="选择居民"></nav>
+      <noscript><a href="../../Unreal/Aincrad/Design/Residents/FirstFloor/README.md">按编号查看对照图</a></noscript>
+    </section>
+    <section id="detail" hidden>
+      <div class="topline">
+        <a href="#cards" id="back">‹　全部牌面</a>
+        <div class="stepper">
+          <button id="prev" aria-label="上一位居民">←</button>
+          <strong id="person" aria-live="polite"></strong>
+          <button id="next" aria-label="下一位居民">→</button>
+        </div>
+        <button id="compare" aria-pressed="false">双图对照</button>
+      </div>
+      <div class="layout">
+        <aside>
+          <button id="front" aria-label="放大牌面"></button>
+          <div class="notes">
+            <h2>造型辨识</h2><p id="face"></p>
+            <h2>衣装与动作</h2><p id="outfit"></p>
+            <small id="angle"></small>
+          </div>
+        </aside>
+        <div id="board"></div>
+      </div>
+      <footer>无发图按带发设定推定，裁片图用于观察衣装结构。<span>← → 切换人物　·　点图放大</span></footer>
+    </section>
+  </main>
+  <dialog id="viewer" aria-labelledby="view-title">
+    <div class="toolbar">
+      <strong id="view-title"></strong>
+      <button id="scale">原始尺寸</button>
+      <a id="source" target="_blank" rel="noopener">原图 ↗</a>
+      <button id="close" aria-label="关闭大图">✕</button>
+    </div>
+    <div id="stage"></div>
+    <div class="controls">
+      <button id="prev-large" aria-label="上一位居民">←</button>
+      <select id="kind" aria-label="大图类别"></select>
+      <button id="next-large" aria-label="下一位居民">→</button>
+    </div>
+  </dialog>
+</body>
+</html>

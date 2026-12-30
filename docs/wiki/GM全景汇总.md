@@ -87,7 +87,7 @@ F9 打开游戏内 GM，M 打开活点地图。尺度 GM 用于量体和试衣�
 对应文档：[05-居民表情与毛发.md](../../Unreal/Aincrad/Docs/角色规范/05-居民表情与毛发.md) · [GM面板复验.md](../../Unreal/Aincrad/Docs/GM面板复验.md)\
 进入第一层后按 `F9`，选择「表情」。
 
-以[信使原型](../../Unreal/Aincrad/Design/Residents/FirstFloor/HeadStudies/README.md)校准五官，再用游戏面板切换眨眼、侧光、无发和试风。
+先看[居民塔罗牌](residents.html)，再以[信使三视图](../../Unreal/Aincrad/Design/Residents/FirstFloor/HeadStudies/README.md)校准五官，再用游戏面板切换眨眼、侧光、无发和试风。
 
 | 分组（每组严格 5 项） | 5 项控制通道（按 `ResidentControls.h` `pageRows=5` 核对） | 快捷功能 |
 | :--- | :--- | :--- |
