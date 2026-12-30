@@ -527,6 +527,11 @@ struct FFieldDressing {
     TStrongObjectPtr<UMaterialInterface> Ground;
     // 动态材质实例：M_Grove、M_RealTree（真 3D 树木/灌木）、M_DreamWater/M_ShallowWater、M_Day、M_Facet、M_Firefly、M_HoloGrid
     TStrongObjectPtr<UMaterialInstanceDynamic> Leaf, RealLeaf, Water, Sky, Facet, Firefly, HoloGrid;
+    TStrongObjectPtr<UMaterialInstanceDynamic> Shallow;
+    void WaterVector(FName key,FLinearColor value){
+        Water->SetVectorParameterValue(key,value);
+        if(Shallow)Shallow->SetVectorParameterValue(key,value);
+    }
     UProceduralMeshComponent* Mist = nullptr;
     bool WetVisible = false;
     UProceduralMeshComponent* SkyShell = nullptr;
@@ -679,6 +684,7 @@ struct FFieldDressing {
         }
         if (Water) {
             Water->SetScalarParameterValue(TEXT("TimeMood"), TimeMood);
+            if(Shallow)Shallow->SetScalarParameterValue(TEXT("TimeMood"), TimeMood);
         }
     }
 
@@ -1255,6 +1261,15 @@ struct FFieldDressing {
             RealLeaf->SetScalarParameterValue(TEXT("TimeMood"), 1.0f);
         }
         Water.Reset(UMaterialInstanceDynamic::Create(wet, Owner));
+#if !AINCRAD_VISIONOS && !defined(SAO_UI_REHEARSAL)
+        // The 2.27 cm training pool lies below the depth window of the
+        // single-layer river. Keep both paths on the same interaction map.
+        const TCHAR* sheet=ReactiveWater?TEXT("/Game/Runtime/WaterResponse/M_ShallowWater.M_ShallowWater"):
+            TEXT("/Game/Runtime/FieldLight/M_ShallowWater.M_ShallowWater");
+        if(auto* surface=LoadObject<UMaterialInterface>(nullptr,sheet)){
+            if(surface!=wet)Shallow.Reset(UMaterialInstanceDynamic::Create(surface,Owner));
+        }else UE_LOG(LogTemp,Warning,TEXT("Missing shallow water surface %s"),sheet);
+#endif
         // Only the headset entry and cinematic wave actually use the grid.
         // Without it Page() keeps the authored page and skips hidden replicas.
         const bool wave=!live || (FParse::Param(FCommandLine::Get(),TEXT("FieldProof")) &&
@@ -1483,11 +1498,13 @@ struct FFieldDressing {
         auto* component = FieldMesh(Scene, Ground.Get(), shadow);
         FProcMeshSection solid, water, plate;
         TArray<uint8> solidSmooth;
+        bool thinSheet=Shallow.IsValid();
         solid.ProcVertexBuffer.Reserve(int(faces.size()) * 3);
         solid.ProcIndexBuffer.Reserve(int(faces.size()) * 3);
         solidSmooth.Reserve(int(faces.size()) * 3);
         for (const auto& f : faces) {
             bool wet = f.shade == field::dye::Pond;
+            if(wet)thinSheet=thinSheet && field::trainingPond(f.shade,f.tri.tone);
             const auto& t = f.tri;
             const bool ceiling = std::min({t.a.z, t.b.z, t.c.z}) > 89. &&
                 (f.shade == int(ain::Finish::Vault) || f.shade == int(ain::Finish::Hull) ||
@@ -1579,6 +1596,7 @@ struct FFieldDressing {
         // 为什么改为每个 64m 子区块独立组件（Solid 恒占 slot 0、Water 恒占 slot 1、Holo 恒占 slot 0）：
         // R4 实测发现 UProceduralMeshComponent 跳过空槽 0..2 从 section 3 开始塞截面会导致 UE 5.9
         // 回退绑定默认灰格子 WorldGridMaterial！改为独立子组件恒用 slot 0/1 彻底根治该引擎坑。
+        auto* surface=thinSheet?Shallow.Get():Water.Get();
         const FBox pageBounds = solid.SectionLocalBox + water.SectionLocalBox;
         const bool wantSplit = HoloGrid.IsValid() && pageBounds.IsValid &&
                                (pageBounds.GetSize().X > 7200.0 || pageBounds.GetSize().Y > 7200.0);
@@ -1603,7 +1621,7 @@ struct FFieldDressing {
                 waterSec = solidSec >= 0 ? 1 : 0;
                 water.bEnableCollision = false;
                 targetComp->SetProcMeshSection(waterSec, water);
-                targetComp->SetMaterial(waterSec, Water.Get());
+                targetComp->SetMaterial(waterSec, surface);
             }
             UProceduralMeshComponent* holoComp = nullptr;
             if (HoloGrid.IsValid() && (!solid.ProcIndexBuffer.IsEmpty() || !water.ProcIndexBuffer.IsEmpty())) {
@@ -1694,7 +1712,7 @@ struct FFieldDressing {
                 rec.WaterSection = rec.SolidSection >= 0 ? 1 : 0;
                 cb.Water.bEnableCollision = false;
                 secComp->SetProcMeshSection(rec.WaterSection, cb.Water);
-                secComp->SetMaterial(rec.WaterSection, Water.Get());
+                secComp->SetMaterial(rec.WaterSection, surface);
             }
             if (HoloGrid.IsValid() && !cb.Holo.ProcIndexBuffer.IsEmpty()) {
                 auto* holoComp = FieldMesh(Scene, HoloGrid.Get(), false);
@@ -1801,11 +1819,11 @@ struct FFieldDressing {
             if (s.elapsed - it->time > 3.2) break;
             if (it->cue == Sound::Splash) {
                 const auto p = FieldCM(it->pos);
-                Water->SetVectorParameterValue(TEXT("Ripple"), FLinearColor(p.X, p.Y, s.elapsed - it->time, sat(it->level)));
+                WaterVector(TEXT("Ripple"), FLinearColor(p.X, p.Y, s.elapsed - it->time, sat(it->level)));
                 break;
             }
         }
-        Water->SetVectorParameterValue(TEXT("Weather"), FLinearColor(float(s.sim.weather.shade()), 0, 0, 0));
+        WaterVector(TEXT("Weather"), FLinearColor(float(s.sim.weather.shade()), 0, 0, 0));
 
         // 同步清理已卸载页面的全息宿主与 64m 子区块，确保无内存泄漏
         for (int32 i = HoloHosts.Num() - 1; i >= 0; --i) {

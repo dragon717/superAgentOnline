@@ -57,13 +57,14 @@ struct FFieldSurf {
         MovingSheet=active;
     }
 #endif
-    void Start(AActor* stage,UMaterialInstanceDynamic* material){
+    void Start(AActor* stage,FFieldDressing& dressing){
         const int size=ain::water::Map::side;
         Texture.Reset(UTexture2D::CreateTransient(size,size*2,PF_B8G8R8A8));
         Texture->SRGB=false;Texture->NeverStream=true;
         Texture->AddressX=TA_Clamp;Texture->AddressY=TA_Clamp;
         Texture->Filter=TF_Bilinear;Texture->UpdateResource();
-        material->SetTextureParameterValue(TEXT("FlowMap"),Texture.Get());
+        dressing.Water->SetTextureParameterValue(TEXT("FlowMap"),Texture.Get());
+        if(dressing.Shallow)dressing.Shallow->SetTextureParameterValue(TEXT("FlowMap"),Texture.Get());
         auto* mist=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Runtime/WaterResponse/M_CreekSpray.M_CreekSpray"));
         if(mist){
             Spray=FieldMesh(stage,mist,false);
@@ -242,17 +243,16 @@ struct FFieldSurf {
 #if !AINCRAD_VISIONOS
         Sheet(s);
 #endif
-        auto* material=L.Dressing->Water.Get();
         const bool wet=Map.build(eye,fieldWaves,s.sim.now,waves,tideTime,tide::creekOffset);
         if(!wet){
             if(Active){
-                material->SetVectorParameterValue(TEXT("FlowWindow"),FLinearColor(0,0,0,0));
+                L.Dressing->WaterVector(TEXT("FlowWindow"),FLinearColor(0,0,0,0));
                 if(Spray)Spray->ClearAllMeshSections();
                 Active=false;
             }
             return;
         }
-        if(!Texture)Start(stage,material);
+        if(!Texture)Start(stage,*L.Dressing);
         Active=true;
         constexpr int side=ain::water::Map::side;
         static_assert(sizeof(ain::water::Texel)==4);
@@ -261,7 +261,7 @@ struct FFieldSurf {
         FMemory::Memcpy(data,Map.pixels.data(),bytes);
         Texture->UpdateTextureRegions(0,1,new FUpdateTextureRegion2D(0,0,0,0,side,side*2),side*4,4,data,
             [](uint8* stream,const FUpdateTextureRegion2D* region){FMemory::Free(stream);delete region;});
-        material->SetVectorParameterValue(TEXT("FlowWindow"),FLinearColor(Map.centre.x,Map.centre.y,
+        L.Dressing->WaterVector(TEXT("FlowWindow"),FLinearColor(Map.centre.x,Map.centre.y,
             1./ain::water::Map::diameter,1./ain::water::Map::detail));
         if(Spray){
             Drops.faces.clear();

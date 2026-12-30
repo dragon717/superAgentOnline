@@ -15,6 +15,11 @@ enum Id:int { Chalk=0,Setts=1,Stone=2,Basalt=4,Grass=5,Wall=6,Wood=7,Dirt=8,Slat
    Pink,Velvet,Clay,Deep,Inlay,Orange,Runes,Lichen,Reed,Ink,Teeth,RubyCut,Rime,Spray,WetFilm,Condensation,
    FreshWood,FreshStone,Last=FreshStone};
 }
+// Local scenery encodes the dye in the integral part. Baked lake and
+// river faces carry a plain fractional tone, even on the same floor.
+inline bool trainingPond(int id,double tone){
+    return id==dye::Pond && tone>=dye::Pond && tone<dye::Pond+1.;
+}
 inline double shade(int id,double value=.69){return id+std::clamp(value,.063,.91);}
 double noise(unsigned i);
 struct Model {

@@ -2,6 +2,7 @@
 #include "Spatial/Geography.h"
 #include <cassert>
 #include "Spatial/Finish.h"
+#include "Play/Draw.h"
 #include <map>
 #include <fstream>
 #include <iostream>
@@ -36,11 +37,22 @@ int main(){
         };
         // The display finish is independent of the v6 destructible kind.
         // Check every page so a different prop never borrows the peel palette.
+        size_t sheetCount=0,deepCount=0;
         std::map<uint32_t,K> produce;
         std::array<int,int(orchard::Finish::Count)> bands{};
         for(const auto& page:pages){
             if(page.kind==rf::Solid){check(page,solids,2);continue;}
             check(page,paint,1);
+            // A page has one water slot. A shallow sheet and a river
+            // must stay in different pages in the cooked world.
+            bool thin=false,deep=false;
+            for(const auto& t:paint)if(t.shade==dye::Pond){
+                if(trainingPond(t.shade,t.tone)){
+                    assert(inPond(t.a.vec()) && std::abs(t.a.z-.0227)<1.e-6);
+                    thin=true;++sheetCount;
+                }else{deep=true;++deepCount;}
+            }
+            assert(!(thin&&deep));
             for(const auto& t:paint){
                 if(!orchard::fruit(t.tone))continue;
                 const Finish id=Finish(t.shade);
@@ -55,6 +67,7 @@ int main(){
                 produce[t.piece]=kind;
             }
         }
+        assert(sheetCount && deepCount);
         assert(produce.size()==150);
         assert(std::count_if(produce.begin(),produce.end(),[](auto p){return p.second==K::Fabric;})==30);
         for(auto n:bands)assert(n>0);
