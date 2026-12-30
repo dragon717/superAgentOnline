@@ -462,7 +462,7 @@ function focusCivilization(civId) {
       summary: civ.livingStyle,
       extra: `资源循环：${civ.resourceLoop}；标志差异：${civ.signatureTwist}`,
       docLink: civ.docLink,
-      sourceFiles: ['Unreal/Aincrad/Source/Aincrad/Spatial/Envelope.cpp', 'docs/浮游城/持续开发提示词.md'],
+      sourceFiles: ['Unreal/Aincrad/Source/Aincrad/Spatial/Envelope.cpp', 'docs/浮游城/空间与交互验收.md'],
     }
   );
 

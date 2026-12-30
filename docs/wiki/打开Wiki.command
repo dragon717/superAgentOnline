@@ -27,7 +27,7 @@ if lsof -iTCP:"${PORT}" -sTCP:LISTEN -n -P >/dev/null 2>&1; then
     print -u2 "错误：端口 ${PORT} 已被其他非 SAO Wiki 进程占用，请设置 SAO_WIKI_PORT=46189 后重试。"
     exit 1
   fi
-  STATUS_LINE="$(python3 -c '
+  STATUS_LINE="$(/usr/bin/python3 -c '
 import json, sys
 try:
     d = json.loads(sys.argv[1])
@@ -76,7 +76,7 @@ else:
 fi
 
 if (( NEED_START == 1 )); then
-  nohup python3 "${PWD}/serve.py" --port "${PORT}" </dev/null >"${LOG_FILE}" 2>&1 &
+  nohup /usr/bin/python3 -B "${PWD}/serve.py" --port "${PORT}" </dev/null >"${LOG_FILE}" 2>&1 &
   SERVER_PID=$!
   disown "$SERVER_PID" 2>/dev/null || true
 

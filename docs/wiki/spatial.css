@@ -1,6 +1,6 @@
 /*
  * 木鸟领域 · SAO 3D 空间立体 Wiki 样式表（晴空实体微缩 + 双环液态玻璃 + 零折行响应安全区）。
- * 设计铁律（对齐 项目记忆.md 全局 UI 微动效）：
+ * 设计铁律（对齐 AGENTS.md 全局 UI 微动效）：
  * 1) 静止时精致，触碰时有生命；绝不对每帧驱动的 .pin3d transform 施加 CSS transition 防止漂移拖影；
  * 2) 全部文字与状态徽章对比度满足 WCAG AA (>4.8:1)，补全 :focus-visible 键盘可达性；
  * 3) 顶栏/底栏/左右面板采用安全区协同，1280x720 笔记本视口零单字折行、零抽屉撞车。
@@ -1344,7 +1344,7 @@ body.present-mode .tour-exit-btn { display: inline-flex; }
 #lightbox { z-index: 75; background: rgba(12, 22, 34, 0.86); cursor: zoom-out; }
 #lightbox img { max-width: 94vw; max-height: 90vh; border-radius: 12px; box-shadow: 0 22px 60px rgba(0, 0, 0, 0.55); }
 
-/* 液态玻璃 Toast 提示（遵循项目记忆：所有提示文字由液态玻璃承接） */
+/* 液态玻璃 Toast 提示（遵循项目规范：所有提示文字由液态玻璃承接） */
 #toast {
   position: fixed;
   top: 72px;

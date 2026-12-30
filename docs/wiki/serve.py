@@ -87,12 +87,12 @@ CIV_FIELD_MAX_LEN = {
 
 # 左侧固定导航栏（采用统一线性 SVG 图标键名，杜绝廉价彩色 Emoji 混杂）
 NAV_ITEMS = [
-    ("README.md", "项目全景总览", "home", "/#tower"),
-    ("GM全景汇总.md", "GM 与实验室图鉴", "sliders", "/#gm"),
-    ("游戏内功能与系统全景.md", "游戏内功能全景", "layers", "/#tour-3"),
-    ("全面调研报告与未覆盖盲区.md", "调研报告与盲区", "radar", "/#tour-5"),
-    ("项目规范总索引.md", "规范与文档总索引", "book", "/#brain"),
-    ("版本时间线与验证矩阵.md", "版本与验证矩阵", "shield", "/#node-engineering"),
+    ("README.md", "从这里开始", "home", "/#tower"),
+    ("知识库.md", "知识库与分类", "book", "/#brain"),
+    ("渲染与角色术语.md", "渲染与角色术语", "radar", "/#brain"),
+    ("游戏内功能与系统全景.md", "玩法与操作", "layers", "/#tour-3"),
+    ("GM全景汇总.md", "GM 和地图", "sliders", "/#gm"),
+    ("复验手册.md", "复验手册", "shield", "/#node-engineering"),
 ]
 
 SVG_ICONS = {
@@ -142,7 +142,7 @@ def resolve_safe_repo_file(raw_rel: str, allow_wiki_shorthand: bool = False) -> 
         clean = "docs/wiki/spatial.html"
     elif allow_wiki_shorthand and ".." not in pathlib.PurePosixPath(clean).parts:
         candidate_wiki = WIKI_DIR / clean
-        if candidate_wiki.is_file():
+        if candidate_wiki.is_file() and not (REPO_ROOT / clean).is_file():
             clean = f"docs/wiki/{clean}"
 
     try:
@@ -165,7 +165,17 @@ def resolve_safe_repo_file(raw_rel: str, allow_wiki_shorthand: bool = False) -> 
 
     ext = target.suffix.lower()
     if ext:
-        if ext not in ALLOWED_STATIC_EXTS:
+        # Additional file types are limited to the documented project resources.
+        audio_dir = pathlib.PurePosixPath("Unreal/Aincrad/Docs/声音")
+        extra = (
+            (ext == ".csv" and rel.parent in (audio_dir / "清单", audio_dir / "换音清单"))
+            or (ext == ".wav" and rel.parent == audio_dir / "试听")
+            or rel.as_posix() == "Unreal/Aincrad/Art/Score/welcome.csv"
+            or (ext in {".def", ".glsl", ".cjs"} and rel.parts[:3] in {
+                ("Unreal", "Aincrad", "Plugins"), ("Unreal", "Aincrad", "Validation")
+            })
+        )
+        if not extra and ext not in ALLOWED_STATIC_EXTS:
             return None, rel.as_posix(), 403
     elif low_name not in ALLOWED_EXTLESS_FILES:
         # 无扩展名文件严格走白名单，禁止默认放行二进制或未知敏感文件
@@ -246,6 +256,8 @@ def resolve_web_href(raw_url: str, current_rel: str) -> str:
     except ValueError:
         return "#"
 
+    if target.is_dir() and (target / "README.md").is_file():
+        rel_to_repo = (target / "README.md").relative_to(REPO_ROOT).as_posix()
     if rel_to_repo in ("", "."):
         url = "/"
     else:
@@ -374,6 +386,11 @@ def render_inline(text: str, current_rel: str) -> str:
                         label_fmt = _apply_emphasis(label_raw)
                         ext = ' target="_blank" rel="noopener noreferrer"' if href.startswith(("http://", "https://")) else ""
                         snippet = f'<a href="{_esc_attr(html.escape(href, quote=True))}"{ext}>{label_fmt}</a>'
+                        if href.startswith("/"):
+                            local = urllib.parse.unquote(urllib.parse.urlsplit(href).path).lstrip("/")
+                            # Finder bundles, private source archives and directories are local paths.
+                            if local and ((REPO_ROOT / local).is_dir() or local.endswith((".xz", ".glb"))):
+                                snippet = f'{label_fmt} <code>{html.escape(local)}</code>'
                         out.append(stash(snippet))
                         i = href_res[1] + 1
                         continue
@@ -1074,6 +1091,8 @@ aside.sidebar {{
 }}
 .back-3d-btn:hover {{ filter: brightness(1.07); transform: translateY(-1px); }}
 .back-3d-btn svg {{ width: 16px; height: 16px; flex-shrink: 0; }}
+[hidden] {{ display: none !important; }}
+#match-count:not(:empty) {{ padding: 0 16px 8px; font-size: 13px; }}
 .nav-search {{
   position: relative;
   margin-bottom: 10px;
@@ -1440,14 +1459,15 @@ hr {{ border: none; border-top: 1px solid var(--border); margin: 26px 0; }}
   <a class="back-3d-btn" href="{back_3d_href}">{cube_icon}<span>返回 3D 空间沙盘</span></a>
   <div class="nav-search">
     {search_icon}
-    <input type="search" id="nav-filter" placeholder="筛选分篇或跳转章节…" aria-label="筛选文档导航">
+    <input type="search" id="nav-filter" placeholder="筛选导航、章节和知识库条目…" aria-label="筛选文档导航">
   </div>
+  <output id="match-count" aria-live="polite"></output>
   <nav class="doc-nav" id="doc-nav">
     {nav_html}
   </nav>
   <div class="side-foot">
     点击任意截图可放大查看原图。<br>
-    单一真值源：<code>docs/wiki/</code>
+    目录与正文取自项目文件。
   </div>
 </aside>
 <div class="content-shell">
@@ -1456,7 +1476,7 @@ hr {{ border: none; border-top: 1px solid var(--border); margin: 26px 0; }}
       <div class="crumb">当前文件：<code>{current_rel}</code></div>
       <a class="crumb-3d-link" href="{back_3d_href}">在 3D 空间中聚焦相关节点 ↗</a>
     </div>
-    <article>{body_html}</article>
+    <article data-index="{current_rel}">{body_html}</article>
   </main>
   {toc_html}
 </div>
@@ -1490,6 +1510,23 @@ document.getElementById('btn-theme')?.addEventListener('click', () => {{
 // 左侧导航与 TOC 快速筛选
 document.getElementById('nav-filter')?.addEventListener('input', e => {{
   const q = e.target.value.trim().toLowerCase();
+  const index = document.querySelector('article[data-index="docs/wiki/知识库.md"]');
+  if (index) {{
+    index.querySelectorAll('li, tbody tr').forEach(row => {{
+      const heading = row.closest('ul,.table-wrap')?.previousElementSibling;
+      const group = heading?.matches('h2,h3') ? heading.textContent : '';
+      const paths = Array.from(row.querySelectorAll('a[href]'), a => decodeURI(a.pathname)).join(' ');
+      row.hidden = !!q && !(group + ' ' + row.textContent + ' ' + paths).toLowerCase().includes(q);
+    }});
+    const count = index.querySelectorAll('li:not([hidden]), tbody tr:not([hidden])').length;
+    const matches = document.getElementById('match-count');
+    matches.textContent = q ? (count ? '匹配 ' + count + ' 项' : '没有匹配项，试试角色、光影或清理') : '';
+    index.querySelectorAll('ul,.table-wrap').forEach(block => {{
+      const heading = block.previousElementSibling;
+      block.hidden = !!q && !block.querySelector('li:not([hidden]), tbody tr:not([hidden])');
+      if (heading?.matches('h3')) heading.hidden = block.hidden;
+    }});
+  }}
   document.querySelectorAll('#doc-nav a').forEach(a => {{
     a.style.display = !q || a.textContent.toLowerCase().includes(q) ? 'flex' : 'none';
   }});
@@ -1903,7 +1940,7 @@ class WikiHandler(http.server.BaseHTTPRequestHandler):
 
         # 5b) 仓库源码与脚本只读行号视图（避免 .inl/.cs/.command 强制下载或中文乱码，支持 #L16 跳转）
         raw_mode = (qs.get("raw") or [""])[0] == "1"
-        if ext in SOURCE_VIEW_EXTS and not raw_mode and target.stat().st_size <= 2 * 1024 * 1024:
+        if ext in SOURCE_VIEW_EXTS | {".csv", ".def", ".glsl", ".cjs"} and not raw_mode and target.stat().st_size <= 2 * 1024 * 1024:
             src_text = target.read_text(encoding="utf-8", errors="replace")
             body_html = render_source_file_html(src_text, rel_posix)
             page = self._render_doc_page(target.name, rel_posix, body_html, [])
