@@ -34,6 +34,99 @@ struct Envelope {
         assert(count>0);
     }
 };
+// M01.png is a fixed 2172 x 724 orthographic sheet. Compare the rendered
+// pupils, not the two anchors hidden underneath the coat. The two elevations
+// in the drawing differ slightly, so use their interval rather than forcing
+// a separate skull per view.
+struct Eyes {
+    V gaze[2]{},normal[2]{},nose{};
+    bool covered(const std::vector<Tri>& mesh,int side,V toward)const{
+        const V p=gaze[side];
+        for(const auto& tri:mesh){
+            if(std::max({tri.a.z,tri.b.z,tri.c.z})<p.z-.001 && toward.z>=0.)continue;
+            if(tri.tone==shade(dye::Pupil,.76)||tri.tone==shade(dye::Petal,.91))continue;
+            const V u=tri.b-tri.a,v=tri.c-tri.a,n=cross(u,v);
+            const double facing=dot(n,toward);
+            if(std::abs(facing)<1.e-13)continue;
+            const double d=dot(n,tri.a-p)/facing;
+            if(d<=.00012)continue;
+            const V hit=p+toward*d-tri.a;
+            const double a=dot(n,cross(hit,v)),b=dot(n,cross(u,hit));
+            if(a>=0.&&b>=0.&&a+b<=dot(n,n))return true;
+        }
+        return false;
+    }
+    Eyes(const Boar& animal,double t,double range){
+        Model model;
+        boarPose(model,animal,t,{0.,range,1.1});
+        const auto& mesh=model.w.parts.back().tris;
+        int faces=0,noseCount=0;
+        for(auto& tri:mesh){
+            if(tri.tone==shade(dye::Pupil,.76)){
+                const int eye=faces/24;
+                assert(eye<2);
+                gaze[eye]=gaze[eye]+tri.a/24.;
+                normal[eye]=normal[eye]+cross(tri.b-tri.a,tri.c-tri.a);
+                ++faces;
+            }
+            if(tri.tone==shade(dye::Nose,.52)&&tri.c.y>.854){
+                nose=nose+tri.c;++noseCount;
+            }
+        }
+        assert(faces==48);
+        if(noseCount)nose=nose/noseCount;
+        for(int side:{0,1}){
+            normal[side]=unit(normal[side]);
+            assert(length(normal[side])>.99);
+            assert(!covered(mesh,side,normal[side]));
+        }
+        if(t==0.){
+            assert(noseCount>0);
+            for(int i:{0,1})for(V direction:{Y,X*(i?1.:-1.),unit(Y+Z*.47)})
+                assert(!covered(mesh,i,direction));
+        }
+    }
+};
+void checkSockets(){
+    const auto& face=afedit::boarFace;
+    for(int sign:{-1,1}){
+        const auto phi=face.eyeArc(sign);
+        assert(std::abs(face.eyeOffset(phi+2*pi))<1.e-10);
+        const auto at=profileSite(face.eyeY,phi);
+        assert(std::abs(at.x-sign*face.eyeX(profile(face.eyeY)))<1.e-10);
+        assert(length(at-peltRest(face.eyeY,phi))>.01);
+    }
+    Boar animal;animal.p={};animal.facing=Y;
+    const Eyes idle(animal,0.,1.);
+    const double gap=length(idle.gaze[0]-idle.gaze[1]);
+    const auto midpoint=(idle.gaze[0]+idle.gaze[1])*.5;
+    const auto height=Envelope(0,0.,1.).support[13];
+    const double setback=idle.nose.y-midpoint.y;
+    assert(std::abs(gap/height-106./692.)<.005);
+    assert(std::abs(setback/height-125./692.)<.006);
+    assert(midpoint.z/height>.625 && midpoint.z/height<.685);
+    double worst=0.;
+    for(int sample=0;sample<42;sample++){
+        const double t=sample*.167;
+        Boar pose=animal;
+        if(sample>=21){
+            pose.phase=sample<28?Phase::Approach:sample<35?Phase::Rush:Phase::Tell;
+            pose.stride=t*1.61;
+            pose.track.turn=.67*std::sin(3.7*t);
+            pose.track.follow=.63*std::cos(2.2*t);
+        }
+        if(sample>=14&&sample<21){
+            pose.reaction=.47-.063*(sample-14);pose.force=1.;pose.sideImpulse=.82;
+        }
+        for(int tick=0;tick<40;tick++)pose.fur.advance({},0.,{12.,-9.,3.},.19,1./60.);
+        const Eyes near(pose,t,1.),far(pose,t,9.);
+        for(int i:{0,1})assert(length(near.gaze[i]-far.gaze[i])<.00001);
+        worst=std::max(worst,std::abs(length(near.gaze[0]-near.gaze[1])-gap));
+    }
+    assert(worst<.002);
+    std::printf("PASS M01 pupil spacing %.2f mm, setback %.2f mm, motion deviation %.2f mm\n",
+                gap*1000.,setback*1000.,worst*1000.);
+}
 void visibleBody(){
     const auto& head=afedit::boarFace;
     auto rib=profile(head.eyeY);
@@ -114,7 +207,7 @@ static void peltMotion(){
 }
 
 int main(){
-    visibleBody();peltMotion();
+    visibleBody();peltMotion();checkSockets();
     assert(afedit::boarBack.valid() && afedit::boarLegs.valid());
     // A second, tall, narrower profile is independent of the authored boar.
     constexpr af::animal::Profile<5> ungulate{{{

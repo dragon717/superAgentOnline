@@ -39,10 +39,19 @@ struct Profile {
 // cross sections as the skin. Values below are evaluated in rest metres.
 struct Snout {
     double eyeY,eyeRise,eyeYaw,muzzleY,discZ,width,height,tipY,tipZ,rootY,rootZ,bend,rise;
+    double eyePitch=.12,bridgeProjection=0.,socketDepth=0.;
     constexpr bool valid()const {
         return eyeRise>.0&&eyeRise<.99&&eyeYaw>.16&&eyeYaw<1.56&&
+               eyePitch> -1.3&&eyePitch<1.3&&bridgeProjection>=0.&&bridgeProjection<muzzleY-eyeY&&
+               socketDepth>=0.&&socketDepth<width&&
                eyeY<rootY&&rootY<muzzleY&&width>.01&&height>.005&&height<width&&
                tipY<eyeY&&tipZ>discZ&&rootZ<tipZ&&rise>0.&&bend>0.;
+    }
+    // The two eyes, follicles and cut traces share a single angular
+    // coordinate on the hide. The upper meridian is pi/2.
+    double eyeArc(int side)const{return 1.5707963267948966-side*std::acos(eyeRise);}
+    double eyeOffset(double phi)const{
+        return std::abs(std::remainder(phi-1.5707963267948966,6.283185307179586))-std::acos(eyeRise);
     }
     double eyeX(Rib r)const {
         return r.width*std::sqrt(std::max(0.,1.-eyeRise*eyeRise))*(1.-.086*eyeRise);
