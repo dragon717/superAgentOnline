@@ -109,7 +109,7 @@ struct FFieldVisit {
                 // frame before moving the camera. No simulation, audio or save
                 // changes yet. The next tracked frame consumes the same request.
                 Show(true,*L.Lighting);
-                for(auto& beast:Model->s.beasts)Giants[beast.id].draw(beast,0.,{});
+                for(auto& beast:Model->s.beasts)Giants[beast.id].draw(beast,0.,{},S.sim.weather.rain());
                 Trace.faces.clear();tide::effects(Trace,Model->s);SubmitSignals(Signals,Trace);
                 UI.crossing=cmd;
                 return;
@@ -189,7 +189,7 @@ struct FFieldVisit {
         for(auto& b:s.beasts){
             const auto wind=field::environment::sample(UI.settings,S.sim,tide::creekOffset+b.p);
             const auto breeze=wind.direction*field::environment::force(wind,UI.settings,tide::creekOffset+b.p,1.);
-            if(redraw)Giants[b.id].draw(b,s.time(),breeze);
+            if(redraw)Giants[b.id].draw(b,s.time(),breeze,S.sim.weather.rain());
             for(int j=0;j<4;++j){
                 const auto& foot=b.feet[j];
                 const double height=std::max(0.,foot.sole.z-s.stand(foot.sole));

@@ -25,6 +25,7 @@ void SubmitSignals(UProceduralMeshComponent* piece,const tide::Clay& m){
 }
 struct FTideSurface {
     tide::rig::Mesh mesh;
+    tide::rig::Trim trim;
     TArray<FVector> pts,normals;
     TArray<FColor> colors;
     TArray<FVector2D> uv;
@@ -44,6 +45,7 @@ struct FTideSurface {
             FVector::RightVector:FVector::UpVector).GetSafeNormal(),false);
     }
     void show(bool enabled){
+        if(!enabled)trim.reset();
         if(piece)piece->SetVisibility(enabled);
         for(auto& part:mounted)part.component->SetVisibility(enabled);
     }
@@ -102,6 +104,7 @@ struct FTideSurface {
         if(!FParse::Param(FCommandLine::Get(),TEXT("AllDeforming")))
 #endif
         mount();
+        trim.bind(mesh);
         int count=int(mesh.v.size());
         UE_LOG(LogTemp,Display,TEXT("ENV_GEOMETRY id=%d authored=%d moving=%d fixed_bodies=%d triangles=%d"),
             id,authored,count,mounted.Num(),triangles);
@@ -109,8 +112,9 @@ struct FTideSurface {
         UE_LOG(LogTemp,Display,TEXT("TIDE_SCULPT %d pts=%d triangles=%d"),id,authored,triangles);
         return true;
     }
-    void draw(const tide::Beast& b,double time,ain::V breeze){
-        tide::rig::Pose rig(b,time,breeze);
+    void draw(const tide::Beast& b,double time,ain::V breeze,double wet){
+        tide::rig::Pose rig(b,time);
+        trim.advance(rig,time,breeze,wet);
         for(auto& part:mounted){
             const auto& pose=rig.maps[part.bone];
             const auto q=FRotationMatrix::MakeFromXY(FieldCM(pose.y),FieldCM(pose.x)).ToQuat();
@@ -127,6 +131,12 @@ struct FTideSurface {
                 colors[i]=pigment(vert.ink,b.wind());
             }
           }
+        });
+        for(const auto& sheet:trim.cloth)sheet.transfer([&](unsigned i,const tide::rig::Trim::Output& delta){
+            pts[i]+=FieldCM(delta.offset);
+            const ain::V normal{normals[i].Y,normals[i].X,normals[i].Z};
+            const auto n=ain::unit(normal+ain::cross(delta.spin,normal));
+            normals[i]=FVector(n.y,n.x,n.z);
         });
         if(!visible){
             FProcMeshSection section;
