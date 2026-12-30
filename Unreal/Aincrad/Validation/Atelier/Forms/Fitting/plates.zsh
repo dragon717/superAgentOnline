@@ -9,6 +9,44 @@ batch="$root/LocalProof/Atelier/Field-$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$batch"
 cd "$batch"
 cp "$here/Woven.metal" .
+# Compare real meshes at the same pose, including the field's active
+# guide solver. Optional baseline is a local commit, never a remote fetch.
+if [[ "${1:-}" == residents ]];then
+    view="${2:-tailoring}"
+    case "$view" in neck|tailoring|full) ;; *) print -u2 'Expected neck, tailoring or full';exit 2;; esac
+    render_residents(){
+        local folder="$1" name="$2" caption="$3" model="$1/Source/Aincrad"
+        local opts=(-std=c++17 -O3 -ffp-contract=off -Wall -Wextra -Werror -DAINCRAD_VISIONOS=1
+            -I"$model" -I"$model/Play" -I"${here:h}" -I"$here/src")
+        clang++ "${opts[@]}" -fobjc-arc "$here/src/ResidentFilm.cpp" "$here/src/Colour.mm" \
+            "$model/Spatial/Space.cpp" "$model/Play/Draw.cpp" -Wl,-dead_strip \
+            -framework Foundation -framework Metal -framework CoreText -framework CoreGraphics -framework ImageIO -o "$name"
+        "./$name" "$root/Art/People" "$caption" "$view" | \
+            ffmpeg -nostdin -v error -f rawvideo -pixel_format rgba -video_size 960x1080 -framerate 30 -i pipe:0 \
+                -an -c:v ffv1 -level 3 -threads 4 -pix_fmt bgr0 "$name.mkv"
+    }
+    inputs=()
+    if [[ -n "${3:-}" ]];then
+        commit="$(git -C "$root" rev-parse --verify --end-of-options "${3}^{commit}")"
+        prefix="$(git -C "$root" rev-parse --show-prefix)"
+        mkdir Old
+        git -C "$(git -C "$root" rev-parse --show-toplevel)" archive "$commit:${prefix%/}" Source/Aincrad Plugins/AetherForge/CoreLib/include |tar -xf - -C Old
+        render_residents "$PWD/Old" Previous "修正前"
+        inputs=(-i Previous.mkv)
+    fi
+    render_residents "$root" Current "当前版"
+    filter="scale=out_color_matrix=bt709,format=yuv420p"
+    if (( ${#inputs} ));then filter="[0:v][1:v]hstack=inputs=2,$filter";fi
+    name="Residents-$view.mp4"
+    ffmpeg -nostdin -v error "${inputs[@]}" -i Current.mkv -filter_complex "${filter}[screen]" -map '[screen]' \
+        -color_primaries bt709 -colorspace bt709 -color_trc bt709 -an -c:v libx264 -crf 15 -preset fast -g 30 \
+        -threads 5 -movflags +faststart "$name"
+    ffmpeg -nostdin -v error -xerror -i "$name" -f null -
+    frames="$(ffprobe -v error -select_streams v:0 -show_entries stream=nb_frames -of csv=p=0 "$name")"
+    [[ "$frames" == 1440 ]] || { print -u2 "Incomplete film ($frames frames)";exit 1; }
+    print "Proof $batch/$name"
+    exit 0
+fi
 flags=(-std=c++17 -O3 -ffp-contract=off -Wall -Wextra -Werror -DAINCRAD_VISIONOS=1
     -I"$src" -I"$src/Play" -I"${here:h}" -I"$here/src")
 clang++ "${flags[@]}" -fobjc-arc -c "$here/src/Colour.mm" -o Colour.o

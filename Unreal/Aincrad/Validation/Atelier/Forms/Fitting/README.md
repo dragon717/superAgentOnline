@@ -36,3 +36,18 @@ python3 Validation/Atelier/Forms/Fitting/pack_hands.py "$FITTED_GLB_DIR" "$HAND_
 ## 修改与测试
 
 先改 cuts 下的参数副本，检查缝合边、摆长和袖宽。版型和解算在 `Source/Aincrad/Wear`，紧凑读取在 `Source/Aincrad/Animation`。衣物几何在 `Tailor.h`，分层护甲在 `Armour.h`，保护和限位参数在 `Protection.h`。不要把美术试片的帧率当作设备帧率。详见[服装和护甲规范](../../../../Docs/裁衣与护甲.md)。
+
+
+## 第一层居民试身
+
+在 `Unreal/Aincrad` 执行。角色在同一地面做各自的职业动作，按 A01 至 A04、K01 至 K04 排列，每人六秒。影片使用游戏 C++ 网格与默认动态发束，在 Mac Metal 工作室中渲染，无音轨。头显舒适度与 UE 场景的实际材质需分别复验。
+
+```zsh
+zsh Validation/Atelier/Forms/Fitting/plates.zsh residents full
+zsh Validation/Atelier/Forms/Fitting/plates.zsh residents neck 1bf7696
+zsh Validation/Atelier/Forms/Fitting/plates.zsh residents tailoring e47149e
+```
+
+最后一项是可选的本地基线提交。给出时，在本批次的独立目录编译该版本与当前源码。两边读取同一套当前 AFH4、动作、手部和机位，因此只能比较裁剪和摆姿代码。基线须与当前资产接口兼容。省略时只输出当前版本。文件在命令末尾打印的 `LocalProof/Atelier/Field-*/Residents-*.mp4`。脚本检查完整解码和 1,440 帧。
+
+`Townsfolk --fittings` 检查衣片在真实网格上共用同一圈袖窿索引、缝线两侧面朝向和袖山吃势。另有八组变化肩宽和纸样的试穿。`Townsfolk --levels` 复查完整动作的远近轮廓。两项复验需用本轮编译的 `Townsfolk`，并从 UE 工程目录运行。
