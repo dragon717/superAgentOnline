@@ -2,7 +2,12 @@
 #include "Draw.h"
 #include "Gait.h"
 namespace ain::play {
+struct PigLayers {
+    std::vector<size_t> torso;
+    size_t head=0,legs=0,tail=0;
+};
 struct PigFrame {
+    PigLayers* layers=nullptr;
     V center{},advance{0,1,0},rightSide{1,0,0};
     double coatRange=0;
     double dip=0.,sway=0.,heave=0.,lean=0.,age=0.,clock=0.,stride=0.,fall=0.;

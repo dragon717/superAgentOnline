@@ -285,6 +285,9 @@ struct HoofTrack {
 struct Boar {
     HoofTrack track{};
     nedo::Undercoat fur{};
+    // Presentation only. Restoring a trial never delays the next command
+    // or clears the creature's regular warning or reaction.
+    double assembledAt=-1.;
     Phase phase=Phase::Graze;
     V p{.24,8.68,0},facing{0,-1,0},push{};
     double hp=100,timer=0,frozen=0,stun=0,burn=0,wet=0,stride=0,flash=0;

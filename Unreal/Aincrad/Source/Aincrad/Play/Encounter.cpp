@@ -471,7 +471,31 @@ void Session::offline(double seconds){
 }
 void Session::resetTrial(){
     clearSpellMotion();
+    const bool returning=sim.boar.phase==Phase::Down||sim.boar.phase==Phase::Lost;
     sim.boar=Boar{};lastBash=-1.;
+    if(returning){
+        auto& b=sim.boar;
+        b.assembledAt=sim.now;
+        // An earlier victory may have placed its one reward at the
+        // starting mark. Keep the chest where it fell. Check both the
+        // new hoof plant and the first approach, before the AI resumes.
+        if(kept.chest.available&&!spilled()){
+            const V loot=flat(kept.chest.p),home=b.p;
+            const auto free=[&](V q){
+                const V end=q+clampLength(flat(feet()-q),3.2);
+                return length(closest(loot,q,end)-loot)>1.6;
+            };
+            if(!free(home))for(double distance:{1.94,2.6,3.4}){
+                bool found=false;
+                for(int j=0;j<16;++j){
+                    const V point=home+radial(2.*pi*j/16.)*distance;
+                    if(!free(point)||!passBoar(sim,point)||inPond(point)||length(feet()-point)<2.)continue;
+                    b.p=point;found=true;break;
+                }
+                if(found)break;
+            }
+        }
+    }
     sim.health=100;sim.lastContact={};sim.contactAge=0;lastArmourHit={};
     sim.combatAge=0;
     attack={};cooldown=0;history.clear();stopped=false;

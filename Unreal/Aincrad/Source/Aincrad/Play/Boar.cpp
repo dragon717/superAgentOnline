@@ -1,5 +1,6 @@
 #include "Pelt.h"
 #include "CutSurface.h"
+#include "BoarReturn.h"
 namespace ain::play {
 void boar(Model& g,const Session& session,int study){
     boarPose(g,session.sim.boar,session.sim.now,session.head(),study);
@@ -83,7 +84,14 @@ void boarPose(Model& g,const Boar& b,double now,[[maybe_unused]] V eye,int study
                 ((front?-1.:1.)*std::sqrt(std::max(.0,upper*upper-a*a)));
         }
     }
+    const auto cue=boarReturn::sample(b,now);
+    PigLayers layers;
+    if(cue.building()&&cue.light<1.){
+        layers.torso.reserve(2400);
+        shape.layers=&layers;
+    }
     quadruped(g,shape,b);
+    if(shape.layers)boarReturn::show(g.w.parts.back(),cue,layers,b.p,f,eye);
     cut::draw(g,shape,b,now);
     if(b.phase==Phase::Tell && study==0){
         double width=.92;

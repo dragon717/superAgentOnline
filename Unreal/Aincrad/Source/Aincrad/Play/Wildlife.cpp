@@ -122,6 +122,7 @@ void coat(Model& g,const PigFrame& b,const Boar& animal){
         V p=rings[i][j],q=rings[i+1][j],r=rings[i+1][(j+1)%N],s=rings[i][(j+1)%N];
         const auto& area=chart.panels[i][j];
         if(b.age>0 && noise((i*N+j)*341u+17)<b.age)continue;
+        if(b.layers)b.layers->torso.push_back(stream.size());
         g.quad(p,q,r,s,shade(warm,area.ash*wash));
         if(!area.count)continue;
         V outward=unit(cross(q-p,s-p));
@@ -467,8 +468,11 @@ void limbs(Model& g,const PigFrame& b,const nedo::Undercoat& hair){
 }
 void quadruped(Model& g,const PigFrame& b,const Boar& animal){
     coat(g,b,animal);
+    if(b.layers)b.layers->head=g.w.parts.back().tris.size();
     if(b.age<.74)skull(g,b,animal.fur);
+    if(b.layers)b.layers->legs=g.w.parts.back().tris.size();
     if(b.age<.68)limbs(g,b,animal.fur);
+    if(b.layers)b.layers->tail=g.w.parts.back().tris.size();
     if(b.age<.51){
         V prev=b.position(b.rig.deform({0,-.684,.685}));
         for(int i=0;i<11;i++){
